@@ -4,7 +4,7 @@ Ce dépôt est un instantané source dérivé ; sa provenance et les limites des
 
 Un point d'entrée local `open-model-router` pour choisir une route de modèle, conserver ce choix pendant une conversation et mesurer ce qui a réellement été exécuté.
 
-**État : prototype en qualification. Le contrat complet de `GOAL.md` n'est pas encore satisfait.** La préversion macOS Apple Silicon 0.3.0 signée et notarisée est disponible sur la landing, avec les quatre installateurs 0.1.0 conservés. Les preuves des quatre clients sur la version livrée restent à compléter ; cette publication n'est pas une promesse de compatibilité universelle.
+**État : prototype en qualification. Le contrat complet de `GOAL.md` n'est pas encore satisfait.** OMR Desktop 0.3.5 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Les preuves des quatre clients sur la version livrée restent à compléter ; cette publication n'est pas une promesse de compatibilité universelle.
 
 ## Lancer la passerelle
 
