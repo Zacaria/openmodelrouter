@@ -1,0 +1,1 @@
+Implement dedup_adjacent to remove only consecutive duplicate integers, preserving order and leaving nonadjacent duplicates intact.

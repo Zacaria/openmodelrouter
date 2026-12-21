@@ -1,7 +1,11 @@
 name: Offline checks
 on:
   push:
+    branches: [main]
   pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -31,9 +35,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           set -eu
-          for suite in . pilot-t_f21a25b3 loop-t_daf181c7 comparator-t_14313d5b integrated-t_dab1958b demo-t_a3c46d97; do
-            (cd "$suite" && python -B -m unittest discover -v)
-          done
+          python -B -m unittest discover -v
           python -B host-adapters/test_launch.py
           python -B tests/test_landing.py
       - name: Check whitespace

@@ -1,0 +1,586 @@
+{
+ "date": "2026-11-18",
+ "task_set": "external",
+ "task_count": 11,
+ "series_per_arm": 2,
+ "reference_arm": "sol",
+ "compared_arm": "ladder",
+ "price_baseline_model": "gpt-6.1-sol",
+ "setup": {
+  "client": "Codex CLI 0.166.0",
+  "gateway": "OMR Desktop engine (cf70917), headless, MacBook Apple Silicon"
+ },
+ "arms": {
+  "sol": {
+   "langfuse_environment": "omr-mac-real-sol",
+   "models": [
+    {
+     "upstream": "gpt-6.1-sol",
+     "quality": 3,
+     "effort": null,
+     "input_price": 1.25,
+     "output_price": 10
+    }
+   ],
+   "series": [
+    {
+     "series": 1,
+     "task_set": "external",
+     "solved": 10,
+     "unjudged": [],
+     "requests": 88,
+     "tokens": 2118845,
+     "unpriced_requests": 0,
+     "usd": 2.770951,
+     "usd_at_baseline_price": 2.770951,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 88
+     },
+     "tasks": [
+      {
+       "task": "r01",
+       "passed": true,
+       "seconds": 118.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.153133
+      },
+      {
+       "task": "r02",
+       "passed": true,
+       "seconds": 26.3,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "usd": 0.054667
+      },
+      {
+       "task": "r03",
+       "passed": true,
+       "seconds": 43.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.130367
+      },
+      {
+       "task": "r04",
+       "passed": true,
+       "seconds": 92.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 9
+       },
+       "usd": 0.304178
+      },
+      {
+       "task": "r05",
+       "passed": true,
+       "seconds": 289.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 21
+       },
+       "usd": 1.093105
+      },
+      {
+       "task": "r06",
+       "passed": true,
+       "seconds": 117.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 13
+       },
+       "usd": 0.330477
+      },
+      {
+       "task": "r07",
+       "passed": true,
+       "seconds": 136.7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 14
+       },
+       "usd": 0.449104
+      },
+      {
+       "task": "r08",
+       "passed": true,
+       "seconds": 66.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.091678
+      },
+      {
+       "task": "r09",
+       "passed": true,
+       "seconds": 47.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "usd": 0.065351
+      },
+      {
+       "task": "r10",
+       "passed": true,
+       "seconds": 41.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.084526
+      },
+      {
+       "task": "r11",
+       "passed": false,
+       "seconds": 13.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1
+       },
+       "usd": 0.014365
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "task_set": "external",
+     "solved": 9,
+     "unjudged": [],
+     "requests": 85,
+     "tokens": 1923984,
+     "unpriced_requests": 0,
+     "usd": 2.362611,
+     "usd_at_baseline_price": 2.362611,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 85
+     },
+     "tasks": [
+      {
+       "task": "r01",
+       "passed": true,
+       "seconds": 82.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.146837
+      },
+      {
+       "task": "r02",
+       "passed": true,
+       "seconds": 31.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "usd": 0.043045
+      },
+      {
+       "task": "r03",
+       "passed": true,
+       "seconds": 65.9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 11
+       },
+       "usd": 0.272237
+      },
+      {
+       "task": "r04",
+       "passed": true,
+       "seconds": 106.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 11
+       },
+       "usd": 0.363587
+      },
+      {
+       "task": "r05",
+       "passed": true,
+       "seconds": 248.9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 18
+       },
+       "usd": 0.814887
+      },
+      {
+       "task": "r06",
+       "passed": true,
+       "seconds": 95.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 10
+       },
+       "usd": 0.27173
+      },
+      {
+       "task": "r07",
+       "passed": false,
+       "seconds": 55.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.121459
+      },
+      {
+       "task": "r08",
+       "passed": true,
+       "seconds": 65.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.09705
+      },
+      {
+       "task": "r09",
+       "passed": true,
+       "seconds": 59.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.094722
+      },
+      {
+       "task": "r10",
+       "passed": true,
+       "seconds": 42.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.112725
+      },
+      {
+       "task": "r11",
+       "passed": false,
+       "seconds": 17.7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1
+       },
+       "usd": 0.024333
+      }
+     ]
+    }
+   ],
+   "mean_usd": 2.566781,
+   "solved": [
+    10,
+    9
+   ],
+   "mean_usd_at_baseline_price": 2.566781
+  },
+  "ladder": {
+   "langfuse_environment": "omr-mac-real-ladder",
+   "models": [
+    {
+     "upstream": "gpt-6-luna",
+     "quality": 1,
+     "effort": "low",
+     "input_price": 0.1,
+     "output_price": 0.5
+    },
+    {
+     "upstream": "gpt-6.1-terra",
+     "quality": 2,
+     "effort": "medium",
+     "input_price": 1.0,
+     "output_price": 5.0
+    },
+    {
+     "upstream": "gpt-6.1-sol",
+     "quality": 3,
+     "effort": null,
+     "input_price": 2.0,
+     "output_price": 10.0
+    }
+   ],
+   "series": [
+    {
+     "series": 1,
+     "task_set": "external",
+     "solved": 10,
+     "unjudged": [],
+     "requests": 77,
+     "tokens": 1549042,
+     "unpriced_requests": 0,
+     "usd": 0.564482,
+     "usd_at_baseline_price": 1.370734,
+     "requests_by_model": {
+      "gpt-6-luna low": 9,
+      "gpt-6.1-terra medium": 68
+     },
+     "tasks": [
+      {
+       "task": "r01",
+       "passed": true,
+       "seconds": 71.2,
+       "requests_by_model": {
+        "gpt-6-luna low": 9
+       },
+       "usd": 0.013617
+      },
+      {
+       "task": "r02",
+       "passed": true,
+       "seconds": 24.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.024013
+      },
+      {
+       "task": "r03",
+       "passed": true,
+       "seconds": 47.8,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.070208
+      },
+      {
+       "task": "r04",
+       "passed": true,
+       "seconds": 67.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 8
+       },
+       "usd": 0.071967
+      },
+      {
+       "task": "r05",
+       "passed": true,
+       "seconds": 80.8,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.079021
+      },
+      {
+       "task": "r06",
+       "passed": true,
+       "seconds": 156.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 13
+       },
+       "usd": 0.114714
+      },
+      {
+       "task": "r07",
+       "passed": true,
+       "seconds": 147.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 18
+       },
+       "usd": 0.139633
+      },
+      {
+       "task": "r08",
+       "passed": true,
+       "seconds": 19.0,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 1
+       },
+       "usd": 0.005618
+      },
+      {
+       "task": "r09",
+       "passed": true,
+       "seconds": 31.2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.018177
+      },
+      {
+       "task": "r10",
+       "passed": true,
+       "seconds": 25.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.019754
+      },
+      {
+       "task": "r11",
+       "passed": false,
+       "seconds": 13.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 1
+       },
+       "usd": 0.007761
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "task_set": "external",
+     "solved": 10,
+     "unjudged": [],
+     "requests": 68,
+     "tokens": 1294707,
+     "unpriced_requests": 0,
+     "usd": 0.478336,
+     "usd_at_baseline_price": 1.055054,
+     "requests_by_model": {
+      "gpt-6-luna low": 6,
+      "gpt-6.1-terra medium": 62
+     },
+     "tasks": [
+      {
+       "task": "r01",
+       "passed": true,
+       "seconds": 43.5,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "usd": 0.00569
+      },
+      {
+       "task": "r02",
+       "passed": true,
+       "seconds": 28.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.017768
+      },
+      {
+       "task": "r03",
+       "passed": true,
+       "seconds": 54.3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.044785
+      },
+      {
+       "task": "r04",
+       "passed": true,
+       "seconds": 68.3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 8
+       },
+       "usd": 0.077336
+      },
+      {
+       "task": "r05",
+       "passed": true,
+       "seconds": 76.0,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.091972
+      },
+      {
+       "task": "r06",
+       "passed": true,
+       "seconds": 74.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 10
+       },
+       "usd": 0.078991
+      },
+      {
+       "task": "r07",
+       "passed": true,
+       "seconds": 90.3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 13
+       },
+       "usd": 0.100489
+      },
+      {
+       "task": "r08",
+       "passed": true,
+       "seconds": 30.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.014912
+      },
+      {
+       "task": "r09",
+       "passed": true,
+       "seconds": 29.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.019698
+      },
+      {
+       "task": "r10",
+       "passed": true,
+       "seconds": 23.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.019041
+      },
+      {
+       "task": "r11",
+       "passed": false,
+       "seconds": 13.2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 1
+       },
+       "usd": 0.007653
+      }
+     ]
+    }
+   ],
+   "mean_usd": 0.521409,
+   "solved": [
+    10,
+    10
+   ],
+   "mean_usd_at_baseline_price": 1.212894
+  },
+  "ladder_with_redo": {
+   "series": [
+    {
+     "series": 1,
+     "failed_tasks": [
+      "r11"
+     ],
+     "redo_usd_taken_from_sol_series": 0.014365,
+     "usd": 0.578847,
+     "solved": 10
+    },
+    {
+     "series": 2,
+     "failed_tasks": [
+      "r11"
+     ],
+     "redo_usd_taken_from_sol_series": 0.024333,
+     "usd": 0.502669,
+     "solved": 10
+    }
+   ],
+   "mean_usd": 0.540758,
+   "solved": [
+    10,
+    10
+   ]
+  },
+  "saving_percent": 78.93,
+  "saving_percent_without_redo": 79.69
+ },
+ "subscription_usage": [
+  {
+   "when": "before series 1",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  },
+  {
+   "when": "after series 1",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  },
+  {
+   "when": "before series 2",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  },
+  {
+   "when": "after series 2",
+   "x-codex-primary-used-percent": "2",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  }
+ ]
+}

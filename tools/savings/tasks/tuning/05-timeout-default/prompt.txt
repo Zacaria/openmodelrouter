@@ -1,0 +1,1 @@
+Change the default timeout from 30 to 60 seconds in config.py and update the README to match.

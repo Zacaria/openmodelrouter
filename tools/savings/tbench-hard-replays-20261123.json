@@ -1,0 +1,351 @@
+{
+ "benchmark": "terminal-bench@2.0 (Harbor verifiers)",
+ "tasks": [
+  "bn-fit-modify",
+  "cancel-async-tasks",
+  "circuit-fibsqrt",
+  "configure-git-webserver",
+  "dna-assembly",
+  "extract-moves-from-video",
+  "feal-differential-cryptanalysis",
+  "feal-linear-cryptanalysis",
+  "fix-code-vulnerability",
+  "fix-ocaml-gc",
+  "gpt2-codegolf",
+  "install-windows-3.11",
+  "llm-inference-batching-scheduler",
+  "make-doom-for-mips",
+  "make-mips-interpreter",
+  "mcmc-sampling-stan",
+  "model-extraction-relu-logits",
+  "password-recovery",
+  "path-tracing-reverse",
+  "path-tracing",
+  "polyglot-rust-c",
+  "protein-assembly",
+  "regex-chess",
+  "sam-cell-seg",
+  "sparql-university",
+  "torch-pipeline-parallelism",
+  "torch-tensor-parallelism",
+  "train-fasttext",
+  "video-processing",
+  "write-compressor"
+ ],
+ "arms": {
+  "sol": {
+   "solved": [
+    1,
+    0
+   ],
+   "usd": [
+    3.886561,
+    0.092954
+   ],
+   "mean_usd": 1.989758,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-hard-replay-sol",
+     "window": [
+      "2026-11-23T12:32:53.529072Z",
+      "2026-11-23T12:54:05.123389Z"
+     ],
+     "solved": 1,
+     "trials": 2,
+     "usd": 3.886561,
+     "requests": 108,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 108
+     },
+     "requests_by_effort_sent": {
+      "None": 108
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {
+      "CancelledError": 1
+     },
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 1171,
+       "requests": 103,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 103
+       },
+       "requests_by_effort_sent": {
+        "None": 103
+       },
+       "usd": 3.869431,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "torch-pipeline-parallelism",
+       "solved": false,
+       "exception": "CancelledError",
+       "agent_seconds": 49,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "requests_by_effort_sent": {
+        "None": 5
+       },
+       "usd": 0.01713,
+       "unpriced_requests": 1,
+       "failed_receipts": [
+        {
+         "request_id": "77f1ab81-8b8e-48d8-ab6f-7740f53d421f",
+         "status": "cancelled",
+         "error": null,
+         "elapsed_ms": 33985.64686346799,
+         "ts": "2026-11-23T12:54:04.545+00:00"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-hard-replay-sol",
+     "window": [
+      "2026-11-23T12:22:22.190838Z",
+      "2026-11-23T12:46:05.886254Z"
+     ],
+     "solved": 0,
+     "trials": 2,
+     "usd": 0.092954,
+     "requests": 9,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 9
+     },
+     "requests_by_effort_sent": {
+      "None": 9
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "torch-pipeline-parallelism",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 94,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "requests_by_effort_sent": {
+        "None": 5
+       },
+       "usd": 0.051192,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "torch-tensor-parallelism",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 60,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "requests_by_effort_sent": {
+        "None": 4
+       },
+       "usd": 0.041762,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  },
+  "terra": {
+   "solved": [
+    2,
+    1
+   ],
+   "usd": [
+    0.058465,
+    0.329129
+   ],
+   "mean_usd": 0.193797,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-hard-replay-terra",
+     "window": [
+      "2026-11-23T11:55:01.282018Z",
+      "2026-11-23T12:13:51.772962Z"
+     ],
+     "solved": 2,
+     "trials": 3,
+     "usd": 0.058465,
+     "requests": 16,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 16
+     },
+     "requests_by_effort_sent": {
+      "medium": 16
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "model-extraction-relu-logits",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 98,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "requests_by_effort_sent": {
+        "medium": 6
+       },
+       "usd": 0.02475,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "torch-pipeline-parallelism",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 82,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "requests_by_effort_sent": {
+        "medium": 6
+       },
+       "usd": 0.018995,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "torch-tensor-parallelism",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 54,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "requests_by_effort_sent": {
+        "medium": 4
+       },
+       "usd": 0.01472,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-hard-replay-terra",
+     "window": [
+      "2026-11-23T11:55:01.480994Z",
+      "2026-11-23T12:45:47.346600Z"
+     ],
+     "solved": 1,
+     "trials": 4,
+     "usd": 0.329129,
+     "requests": 85,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 85
+     },
+     "requests_by_effort_sent": {
+      "medium": 85
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {
+      "NonZeroAgentExitCodeError": 1
+     },
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 757,
+       "requests": 70,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 70
+       },
+       "requests_by_effort_sent": {
+        "medium": 70
+       },
+       "usd": 0.275966,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "model-extraction-relu-logits",
+       "solved": true,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 87,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "requests_by_effort_sent": {
+        "medium": 6
+       },
+       "usd": 0.020103,
+       "unpriced_requests": 1,
+       "failed_receipts": [
+        {
+         "request_id": "81725189-e95a-4df2-a34c-95be44db84c6",
+         "status": "upstream_error",
+         "error": "request_failed",
+         "elapsed_ms": 3967.993738129735,
+         "ts": "2026-11-23T12:09:49.099+00:00"
+        }
+       ]
+      },
+      {
+       "task": "torch-pipeline-parallelism",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 56,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "requests_by_effort_sent": {
+        "medium": 4
+       },
+       "usd": 0.015779,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "torch-tensor-parallelism",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 58,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "requests_by_effort_sent": {
+        "medium": 5
+       },
+       "usd": 0.017281,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

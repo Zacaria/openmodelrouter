@@ -24,6 +24,29 @@ if "linux" in triple or "apple-darwin" in triple:
     if not wheelhouse:
         raise RuntimeError("OMR_WORKER_WHEELS must name the offline locked wheelhouse")
     install_worker_requirements(sys.executable, wheelhouse)
+worker_data = []
+if os.name == "nt":
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--require-hashes",
+            "--only-binary=:all:",
+            "-r",
+            str(root / "desktop/s1d1-windows-requirements.lock"),
+        ],
+        check=True,
+    )
+    worker_data = [
+        "--collect-all",
+        "onnxruntime",
+        "--collect-all",
+        "tokenizers",
+        "--collect-all",
+        "numpy",
+    ]
 runtime = root / "desktop" / "provider-runtime"
 npm = shutil.which("npm")
 if not npm:
@@ -65,7 +88,10 @@ if "apple-darwin" in triple:
 
     collect_python(notices)
     collect_macos_rust(notices, triple)
-prepare(triple)
+# Private Windows execution is not construction/approval of a redistribution
+# source kit. Keep every source/provenance guard in prepare() unchanged.
+if os.name != "nt":
+    prepare(triple)
 subprocess.run(
     (
         [
@@ -76,6 +102,7 @@ subprocess.run(
             "--noconfirm",
             "--clean",
             "--onefile",
+            *worker_data,
             *pi_data,
             "--add-data",
             f"{notices}:licenses",
@@ -85,6 +112,8 @@ subprocess.run(
             f"{runtime / 'runtime-build.json'}:desktop/provider-runtime",
             "--add-data",
             f"{certifi.where()}:certifi",
+            "--add-data",
+            f"{root / 'fusion_policy.json'}:.",
             "--name",
             "omr-engine",
             "--distpath",

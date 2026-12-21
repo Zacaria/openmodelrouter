@@ -1,8 +1,15 @@
 import json
+import os
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
+
+# Loopback provider whose URL host is outside the localhost-only allowlist.
+# macOS has no 127.0.0.2 without an alias, so it uses IPv4-mapped IPv6; Windows
+# cannot reach an IPv4 socket through ::ffff: but answers on all of 127/8.
+PROVIDER_BIND = "127.0.0.2" if os.name == "nt" else "127.0.0.1"
+PROVIDER_HOST = "127.0.0.2" if os.name == "nt" else "[::ffff:127.0.0.1]"
 
 
 def connection(model="synthetic-small", quality=1, price=1):
@@ -146,6 +153,67 @@ class DesktopConfigTest(unittest.TestCase):
                 runtime.select({"model": id_}, "chat", None, {}, None, 0)
 
 
+class ReasoningEffortTest(unittest.TestCase):
+    def test_automatic_effort_policy_and_continuity(self):
+        from desktop_engine import Runtime, default_config
+        with tempfile.TemporaryDirectory() as d:
+            runtime = Runtime(Path(d), "k" * 48)
+            config = default_config()
+            c = connection()
+            c["models"][0].update(effort="low", protocols=["responses"])
+            config["connections"] = [c]
+            config["reasoning_effort"] = "decider"
+            runtime.save_config(config, 0)
+            data = {"model": "omr/economy", "input": [{"role": "user", "content": "hi"}], "reasoning": {"effort": "high"}}
+            for score, effort in [(0.05, "minimal"), (0.8, "high")]:
+                runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple", "score": score, "effort": effort}
+                row = {}
+                _, route = runtime.select(data, "responses", "session", row, None, 0)
+                self.assertEqual((route["effort"], row["effort_transmitted"], row["effort_source"], row["decision_score"]), (effort, effort, "decider", score))
+            data["input"].append({"type": "function_call_output", "call_id": "a", "output": "ok"})
+            runtime.classifier = lambda *args: self.fail("pinned turn classified")
+            row = {}
+            _, route = runtime.select(data, "responses", "session", row, None, 0)
+            self.assertEqual((route["effort"], row["effort_source"]), ("high", "decider"))
+            data["input"] = [{"role": "user", "content": "hi"}]
+            runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple"}
+            row = {}
+            _, route = runtime.select(data, "responses", None, row, None, 0)
+            self.assertEqual((route["effort"], row["effort_transmitted"], row["effort_source"]), (None, "high", "harness"))
+            runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple", "effort": "bogus"}
+            with self.assertRaisesRegex(ValueError, "invalid_decision"):
+                runtime.select(data, "responses", None, {}, None, 0)
+
+    def test_managed_score_effort_tiers(self):
+        from desktop_managed import decode_quality
+        for score, effort in [(0.05, "minimal"), (0.3, "low"), (0.55, "medium"), (0.9, "high")]:
+            self.assertEqual(decode_quality((score - 0.5) / 0.25)["effort"], effort)
+
+    def test_old_saved_config_and_history_default_to_harness(self):
+        from desktop_engine import Runtime, default_config
+        with tempfile.TemporaryDirectory() as d:
+            runtime = Runtime(Path(d), "k" * 48)
+            runtime.save_config(default_config(), 0)
+            runtime.save_config(default_config(), 1)
+            path = Path(d, "config.json")
+            saved = json.loads(path.read_text())
+            saved["config"].pop("reasoning_effort")
+            for item in saved["history"]:
+                item["config"].pop("reasoning_effort")
+            path.write_text(json.dumps(saved))
+            restored = Runtime(Path(d), "k" * 48)
+            self.assertEqual(restored.config["reasoning_effort"], "harness")
+            self.assertTrue(all(item["config"]["reasoning_effort"] == "harness" for item in restored.history))
+
+    def test_setting_validation(self):
+        from desktop_engine import default_config, validate_config
+        config = default_config()
+        self.assertEqual(config["reasoning_effort"], "harness")
+        config["reasoning_effort"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "invalid_config"):
+            validate_config(config)
+
+
 class DesktopPolicyTest(unittest.TestCase):
     def test_bounded_context_preserves_turns_and_rejects_oversize(self):
         from desktop_engine import decision_context, default_config
@@ -163,10 +231,53 @@ class DesktopPolicyTest(unittest.TestCase):
         self.assertTrue(info["reduced"])
         self.assertLessEqual(info["total_estimated_tokens"], 1024)
         self.assertEqual(messages[1]["tool_calls"][0]["id"], "a")
-        with self.assertRaisesRegex(ValueError, "current_turn_over_budget"):
-            decision_context(
-                {"messages": [{"role": "user", "content": "x" * 257}]}, config, []
-            )
+        result, info = decision_context(
+            {"messages": [{"role": "user", "content": "x" * 257}]}, config, []
+        )
+        self.assertTrue(info['clipped'])
+        self.assertLessEqual(info['conversation_estimated_tokens'], 256)
+        self.assertLessEqual(info['total_estimated_tokens'], 1024)
+        self.assertIn('…', result['messages'][0]['content'])
+
+    def test_real_responses_current_turn_is_clipped(self):
+        from desktop_engine import decision_context, default_config
+        from desktop_managed import prompt_text
+        import copy
+        config = default_config()
+        text = 'head' + 'x' * 4819 + 'tail'
+        data = {'input': [
+            {'role': 'developer', 'content': 'd' * 2848},
+            {'role': 'user', 'content': 'u' * 746},
+            {'role': 'user', 'content': [{'type': 'input_text', 'text': text}]},
+        ]}
+        original = copy.deepcopy(data)
+        context, info = decision_context(data, config, ['a', 'b', 'c'])
+        self.assertTrue(info['clipped'])
+        self.assertLessEqual(info['conversation_estimated_tokens'], config['context_tokens'])
+        self.assertLessEqual(info['total_estimated_tokens'], config['total_tokens'])
+        self.assertTrue(prompt_text(context).startswith('head'))
+        self.assertTrue(prompt_text(context).endswith('tail'))
+        self.assertEqual(data, original)
+        context['candidates'].append('mutated')
+        self.assertEqual(data, original)
+
+    def test_clipping_images_total_budget_and_tiny_budget(self):
+        from desktop_engine import decision_context, default_config
+        config = default_config()
+        config.update(context_tokens=4096, total_tokens=1000)
+        data = {'messages': [{'role': 'user', 'content': [
+            {'type': 'text', 'text': 'start' + 'é' * 3000 + 'end'},
+            {'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + 'a' * 10000}},
+        ]}]}
+        result, info = decision_context(data, config, [])
+        self.assertTrue(info['clipped'])
+        self.assertLessEqual(info['total_estimated_tokens'], 1000)
+        self.assertEqual(result['messages'][0]['content'][1]['image_url']['url'], '[image]')
+        self.assertTrue(result['messages'][0]['content'][0]['text'].startswith('start'))
+        self.assertTrue(result['messages'][0]['content'][0]['text'].endswith('end'))
+        config['context_tokens'] = 1
+        with self.assertRaisesRegex(ValueError, 'current_turn_over_budget'):
+            decision_context(data, config, [])
 
     def test_profiles_reevaluate_cost_switch_tools_and_freeze(self):
         from desktop_engine import Runtime, default_config
@@ -262,15 +373,13 @@ class DesktopGatewayTest(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(body)
 
-        # IPv4-mapped IPv6 reaches loopback without requiring a 127.0.0.2 alias;
-        # its URL host is still outside the former localhost-only allowlist.
-        upstream = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
+        upstream = ThreadingHTTPServer((PROVIDER_BIND, 0), Upstream)
         threading.Thread(target=upstream.serve_forever, daemon=True).start()
         try:
             with tempfile.TemporaryDirectory() as d:
                 runtime = Runtime(Path(d), "x" * 48)
                 c = connection()
-                c["url"] = f"http://[::ffff:127.0.0.1]:{upstream.server_port}/v1"
+                c["url"] = f"http://{PROVIDER_HOST}:{upstream.server_port}/v1"
                 config = default_config()
                 config["connections"] = [c]
                 runtime.save_config(config, 0)

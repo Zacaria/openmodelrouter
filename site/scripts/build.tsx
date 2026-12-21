@@ -27,7 +27,7 @@ if (r15Materials) {
   );
 }
 for (const lang of ["en", "fr"] as const) {
-  const html = renderPage(lang, downloads, r15Materials);
+  const html = renderPage(lang, downloads);
   await mkdir(`dist/${lang}`, { recursive: true });
   await writeFile(`dist/${lang}/index.html`, html);
   if (lang === "en") await writeFile("dist/index.html", html);

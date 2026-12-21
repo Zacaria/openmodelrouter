@@ -1,0 +1,23 @@
+{
+  "source_sha": "74695fbbd290f8875dbf569254ede228bdfc4150",
+  "run_id": 41169302827,
+  "run_attempt": 1,
+  "targets": {
+    "aarch64-apple-darwin": {
+      "artifact_id": 13029954528,
+      "archive_sha256": "b55fdeca98e7b281d1422e882350fc0f7104dfca07d3f92759aa2e22032f98f0",
+      "manifest_sha256": "e7192d918092022241925d064fc532c51f1dd71299550a5e3cc6fdbf9abc90d4",
+      "package": "OMR-Desktop-0.1.0-aarch64-apple-darwin.dmg",
+      "sha256": "de15961a1549c152c3dbca2c328f884ed7dbdf577625bc421c8c3cee5345d65e",
+      "size": 14399831
+    },
+    "x86_64-apple-darwin": {
+      "artifact_id": 13030956432,
+      "archive_sha256": "90dfe9ade42b990a401652f5f94ce07316e3edb87f45d34d8a82cd51d31eb941",
+      "manifest_sha256": "30385830210aaadfb6076fed4cd7448274c8d36b9988f6ded3ff5237173e38f9",
+      "package": "OMR-Desktop-0.1.0-x86_64-apple-darwin.dmg",
+      "sha256": "741468b2844500f6b6fae917ff9cebfe67187ddb6297285c05f6b3ae02847b21",
+      "size": 15145657
+    }
+  }
+}

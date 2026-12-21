@@ -12,6 +12,31 @@ import omr
 
 
 class DeadlineTests(unittest.TestCase):
+    def test_active_stream_outlives_inactivity_timeout(self):
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                time.sleep(.5)
+                self.send_response(200); self.send_header('Content-Type', 'text/event-stream'); self.end_headers()
+                try:
+                    for _ in range(4):
+                        self.wfile.write(b'data: {"choices":[]}\n\n'); self.wfile.flush()
+                        time.sleep(.5)
+                    self.wfile.write(b'data: [DONE]\n\n'); self.wfile.flush()
+                except OSError: pass
+        with serve(Backend) as upstream:
+            config = {'routes': {'fixed': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'fixed', 'timeout_seconds': 1}
+            with serve(omr.handler(config)) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=5)
+                started = time.monotonic()
+                client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'stream': True}), {'Content-Type': 'application/json'})
+                response = client.getresponse(); body = response.read(); client.close()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(body.count(b'data: {"choices":[]}'), 4)
+                self.assertIn(b'data: [DONE]', body)
+                self.assertGreater(time.monotonic() - started, 2)
+
     def test_deadline_shutdown_before_upstream_getresponse_returns_504(self):
         closed = threading.Event()
         class Backend(BaseHTTPRequestHandler):

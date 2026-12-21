@@ -1,0 +1,1 @@
+Rename calc_tot to calculate_total in totals.py, invoice.py, and test_invoice.py. Keep its behavior unchanged.

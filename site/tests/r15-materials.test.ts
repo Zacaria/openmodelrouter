@@ -7,14 +7,12 @@ import { join } from "node:path";
 import { stageR15Materials } from "../scripts/r15-materials.ts";
 import { renderPage } from "../scripts/render-ready.ts";
 
-test("source links appear only when the archive was staged", () => {
-  for (const lang of ["en", "fr"] as const) {
+test("the landing does not link old source materials", () => {
+  for (const lang of ["en", "fr"] as const)
     assert.doesNotMatch(
-      renderPage(lang, [], false),
-      /assets\/materials\/0\.3\.2\//,
+      renderPage(lang, []),
+      /assets\/materials\/|materials-3/,
     );
-    assert.match(renderPage(lang, [], true), /assets\/materials\/0\.3\.2\//);
-  }
 });
 
 test("stage only the exact selected source archive", async () => {

@@ -61,6 +61,37 @@ class TransportTests(unittest.TestCase):
             self.assertTrue(all(body['reasoning_effort']=='none' for body, _ in seen))
             self.assertTrue(all('Authorization' not in headers for _, headers in seen))
 
+    def test_disconnect_after_responses_terminal_records_completed(self):
+        closed = threading.Event()
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200); self.send_header('Content-Type', 'text/event-stream'); self.end_headers()
+                self.wfile.write(b'event: response.completed\ndata: {"type":"response.completed","response":{"usage":{"input_tokens":3,"output_tokens":2}}}\n\n'); self.wfile.flush()
+                ready, _, _ = select.select([self.connection], [], [], 3)
+                if ready and not self.connection.recv(1): closed.set()
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1/responses', 'model': 'actual', 'protocol': 'responses'}}, 'default_route': 'local', 'decision': {'type': 'fixed'}, 'timeout_seconds': 5, 'receipts': str(receipt)}
+            with serve(omr.handler(config)) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=2)
+                client.request('POST', '/v1/responses', json.dumps({'model':'open-model-router','input':'hello','stream':True}), {'Content-Type':'application/json'})
+                response = client.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertIn(b'response.completed', response.readline())
+                self.assertIn(b'response.completed', response.readline())
+                self.assertEqual(response.readline(), b'\n')
+                response.close(); client.close()
+                self.assertTrue(closed.wait(1.5), 'upstream not cancelled promptly')
+                for _ in range(30):
+                    if receipt.exists() and receipt.stat().st_size: break
+                    time.sleep(.02)
+                row = json.loads(receipt.read_text())
+                self.assertEqual(row['status'], 'completed')
+                self.assertNotIn('error', row)
+                self.assertEqual(row['upstream_status'], 200)
+
     def test_stream_is_live_and_disconnect_aborts_stalled_upstream(self):
         closed = threading.Event()
         class Backend(BaseHTTPRequestHandler):

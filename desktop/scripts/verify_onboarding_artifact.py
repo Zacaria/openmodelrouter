@@ -57,6 +57,7 @@ for module in (
     "desktop_engine",
     "desktop_managed",
     "desktop_deciders",
+    "desktop_fusion",
     "desktop_pi",
     "desktop_native",
     "jev_decider",

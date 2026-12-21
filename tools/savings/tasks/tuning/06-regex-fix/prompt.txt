@@ -1,0 +1,1 @@
+Fix is_valid_email in email_validation.py so it accepts ordinary dotted and plus-tagged addresses, including a.b+tag@example.co.uk. Reject malformed addresses, spaces, and domains without a dotted suffix.

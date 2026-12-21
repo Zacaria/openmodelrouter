@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, mkdtemp, rm, mkdir } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -29,7 +29,11 @@ const server = createServer(async (req, res) => {
       "Content-Type",
       file.endsWith(".html")
         ? "text/html; charset=utf-8"
-        : "application/octet-stream",
+        : file.endsWith(".css")
+          ? "text/css; charset=utf-8"
+          : /\.(?:m?js)$/.test(file)
+            ? "text/javascript; charset=utf-8"
+            : "application/octet-stream",
     );
     res.end(bytes);
   } catch {
@@ -45,68 +49,173 @@ try {
     headless: true,
     chromiumSandbox: true,
   });
-  const context = await browser.newContext({
-    acceptDownloads: true,
-    viewport: { width: 320, height: 800 },
-  });
-  for (const lang of ["en", "fr"]) {
-    const page = await context.newPage();
-    await page.goto(`http://127.0.0.1:${server.address().port}/${lang}/`);
-    const source = page.locator('a[href="/assets/materials/0.3.2/"]');
-    assert.equal(await source.count(), 1);
-    assert.equal(await page.locator('a[href*="github.com"]').count(), 0);
-    await source.click();
-    assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2/");
-    const dimensions = await page.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      content: document.documentElement.scrollWidth,
-    }));
-    assert.ok(
-      dimensions.content <= dimensions.viewport,
-      `source page overflows at ${dimensions.viewport}px`,
-    );
-    const href = await page
-      .locator('a[href="/assets/materials/0.3.2/rebuild.tar"]')
-      .getAttribute("href");
-    assert.equal(
-      new URL(href!, "http://localhost/assets/materials/0.3.2").pathname,
-      "/assets/materials/0.3.2/rebuild.tar",
-    );
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator('a[href="/assets/materials/0.3.2/rebuild.tar"]').click(),
-    ]);
-    const path = join(tmp, `${lang}.tar`);
-    await download.saveAs(path);
-    assert.equal(
-      createHash("sha256")
-        .update(await readFile(path))
-        .digest("hex"),
-      R15_SOURCE_DELTA_SHA256,
-    );
-    await page.goto(
-      `http://127.0.0.1:${server.address().port}/assets/materials/0.3.2`,
-    );
-    assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2");
-    const directLink = page.locator(
-      'a[href="/assets/materials/0.3.2/rebuild.tar"]',
-    );
-    assert.equal(await directLink.count(), 1);
-    const [directDownload] = await Promise.all([
-      page.waitForEvent("download"),
-      directLink.click(),
-    ]);
-    const directPath = join(tmp, `${lang}-direct.tar`);
-    await directDownload.saveAs(directPath);
-    assert.equal(
-      createHash("sha256")
-        .update(await readFile(directPath))
-        .digest("hex"),
-      R15_SOURCE_DELTA_SHA256,
-    );
-    await page.close();
-    console.log(`${lang}: source route and exact download PASS`);
-  }
+  const context = await browser.newContext({ acceptDownloads: true });
+  for (const lang of ["en", "fr"])
+    for (const width of [320, 390, 1280]) {
+      const page = await context.newPage();
+      await page.setViewportSize({ width, height: 800 });
+      const css = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/styles.css",
+      );
+      const js = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/landing.mjs",
+      );
+      await page.goto(`http://127.0.0.1:${server.address().port}/${lang}/`);
+      assert.match((await css).headers()["content-type"], /^text\/css/);
+      assert.match((await js).headers()["content-type"], /^text\/javascript/);
+      assert.ok(
+        await page.evaluate(() =>
+          [...document.styleSheets].some(
+            (sheet) =>
+              sheet.href?.endsWith("/styles.css") && sheet.cssRules.length > 0,
+          ),
+        ),
+        "stylesheet must be applied",
+      );
+      const github = page
+        .locator("footer")
+        .getByRole("link", { name: "GitHub", exact: true });
+      const headerGithub = page
+        .locator("header")
+        .getByRole("link", { name: "GitHub", exact: true });
+      assert.equal(await headerGithub.count(), 1);
+      assert.ok(await headerGithub.isVisible());
+      assert.equal(
+        await headerGithub.getAttribute("href"),
+        "https://github.com/Zacaria/openmodelrouter",
+      );
+      const alignment = await github.evaluate((el) => {
+        const svg = el.querySelector("svg")!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el.lastChild!);
+        const text = range.getBoundingClientRect();
+        return {
+          display: getComputedStyle(el).display,
+          difference: Math.abs(
+            (svg.top + svg.bottom - text.top - text.bottom) / 2,
+          ),
+        };
+      });
+      assert.equal(alignment.display, "flex");
+      assert.ok(alignment.difference <= 2, JSON.stringify(alignment));
+      assert.equal(await github.count(), 1);
+      assert.ok(await github.isVisible());
+      assert.equal(
+        await github.getAttribute("href"),
+        "https://github.com/Zacaria/openmodelrouter",
+      );
+      const output = process.env.OMR_BROWSER_OUTPUT;
+      if (output) {
+        await mkdir(output, { recursive: true });
+        await page.screenshot({
+          path: join(output, `${lang}-${width}-header.png`),
+        });
+        await github.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: join(output, `${lang}-${width}-footer.png`),
+        });
+      }
+      const headerBox = await headerGithub.boundingBox();
+      const menu = page.locator(".menu-toggle");
+      if (width <= 640) {
+        assert.ok(await menu.isVisible());
+        const menuBox = await menu.boundingBox();
+        assert.ok(headerBox!.x + headerBox!.width <= menuBox!.x);
+        await menu.click();
+        assert.equal(await menu.getAttribute("aria-expanded"), "true");
+        await menu.click();
+      } else {
+        const downloadBox = await page.locator(".header-cta").boundingBox();
+        assert.ok(
+          downloadBox && headerBox!.x + headerBox!.width <= downloadBox.x,
+        );
+      }
+      await headerGithub.focus();
+      assert.ok(
+        await headerGithub.evaluate((el) => document.activeElement === el),
+      );
+      await github.focus();
+      assert.ok(await github.evaluate((el) => document.activeElement === el));
+      await page.route("https://github.com/Zacaria/openmodelrouter", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html",
+          body: "GitHub test",
+        }),
+      );
+      await Promise.all([
+        page.waitForURL("https://github.com/Zacaria/openmodelrouter"),
+        page.keyboard.press("Enter"),
+      ]);
+      assert.equal(page.url(), "https://github.com/Zacaria/openmodelrouter");
+      await page.goBack();
+      await headerGithub.click();
+      assert.equal(page.url(), "https://github.com/Zacaria/openmodelrouter");
+      await page.goBack();
+      await headerGithub.focus();
+      await Promise.all([
+        page.waitForURL("https://github.com/Zacaria/openmodelrouter"),
+        page.keyboard.press("Enter"),
+      ]);
+      assert.equal(page.url(), "https://github.com/Zacaria/openmodelrouter");
+      await page.goBack();
+      await github.click();
+      assert.equal(page.url(), "https://github.com/Zacaria/openmodelrouter");
+      await page.goBack();
+      await page.goto(
+        `http://127.0.0.1:${server.address().port}/assets/materials/0.3.2/`,
+      );
+      assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2/");
+      const dimensions = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }));
+      assert.ok(
+        dimensions.content <= dimensions.viewport,
+        `source page overflows at ${dimensions.viewport}px`,
+      );
+      const href = await page
+        .locator('a[href="/assets/materials/0.3.2/rebuild.tar"]')
+        .getAttribute("href");
+      assert.equal(
+        new URL(href!, "http://localhost/assets/materials/0.3.2").pathname,
+        "/assets/materials/0.3.2/rebuild.tar",
+      );
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator('a[href="/assets/materials/0.3.2/rebuild.tar"]').click(),
+      ]);
+      const path = join(tmp, `${lang}.tar`);
+      await download.saveAs(path);
+      assert.equal(
+        createHash("sha256")
+          .update(await readFile(path))
+          .digest("hex"),
+        R15_SOURCE_DELTA_SHA256,
+      );
+      await page.goto(
+        `http://127.0.0.1:${server.address().port}/assets/materials/0.3.2`,
+      );
+      assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2");
+      const directLink = page.locator(
+        'a[href="/assets/materials/0.3.2/rebuild.tar"]',
+      );
+      assert.equal(await directLink.count(), 1);
+      const [directDownload] = await Promise.all([
+        page.waitForEvent("download"),
+        directLink.click(),
+      ]);
+      const directPath = join(tmp, `${lang}-direct.tar`);
+      await directDownload.saveAs(directPath);
+      assert.equal(
+        createHash("sha256")
+          .update(await readFile(directPath))
+          .digest("hex"),
+        R15_SOURCE_DELTA_SHA256,
+      );
+      await page.close();
+      console.log(`${lang} ${width}px: source route and exact download PASS`);
+    }
   await context.close();
 } finally {
   if (browser) await browser.close();

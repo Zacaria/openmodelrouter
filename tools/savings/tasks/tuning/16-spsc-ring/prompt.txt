@@ -1,0 +1,1 @@
+Implement ring.hpp as a bounded single-producer single-consumer lock-free queue of integers. Ring(capacity), push(value) and pop(value) must use nonblocking bool results for full and empty, preserve FIFO order, and support the concurrency exercised by test.cpp.

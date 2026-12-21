@@ -1,0 +1,60 @@
+{
+  "artifacts": [
+    {
+      "version": "0.3.5",
+      "os": "macos",
+      "arch": "arm64",
+      "file": "omr-0.3.5-macos-arm64.dmg",
+      "bytes": 147386980,
+      "sha256": "c4df81a51285b255bf4f2ecb3f8702601b58188350072e4d0ed1d0c281b5cf92",
+      "sourceCommit": "6d0ca2ee1c679e0fd6fdefcefc4a8c8fdec30697",
+      "prerelease": null,
+      "releaseApproved": true,
+      "native": "verified",
+      "generation": "verified",
+      "trust": "macos-notarized"
+    },
+    {
+      "version": "0.3.5",
+      "os": "linux",
+      "arch": "x64",
+      "file": "omr-0.3.5-linux-x64.deb",
+      "bytes": 176622282,
+      "sha256": "6c70506fe1a9c4b1decda4c83178aa21c29ba286c09bacb6ecb7d22f1f8838b6",
+      "sourceCommit": "6d0ca2ee1c679e0fd6fdefcefc4a8c8fdec30697",
+      "prerelease": true,
+      "releaseApproved": true,
+      "native": "verified",
+      "generation": "verified",
+      "trust": "linux-unsigned"
+    },
+    {
+      "version": "0.3.5",
+      "os": "linux",
+      "arch": "x64",
+      "file": "omr-0.3.5-linux-x64.AppImage",
+      "bytes": 255146488,
+      "sha256": "6c1f3418c5c1c8b4291d2e3f139451deedaa6228939b23248ff794534fb486c2",
+      "sourceCommit": "6d0ca2ee1c679e0fd6fdefcefc4a8c8fdec30697",
+      "prerelease": true,
+      "releaseApproved": true,
+      "native": "verified",
+      "generation": "verified",
+      "trust": "linux-unsigned"
+    },
+    {
+      "version": "0.3.5",
+      "os": "windows",
+      "arch": "x64",
+      "file": "omr-0.3.5-windows-x64.exe",
+      "bytes": 157624310,
+      "sha256": "442afa36b577eb13c92a4350bd2f03c6a6800246e7cfacc396a4224133d8c1f9",
+      "sourceCommit": "6d0ca2ee1c679e0fd6fdefcefc4a8c8fdec30697",
+      "prerelease": true,
+      "releaseApproved": true,
+      "native": "verified",
+      "generation": "verified",
+      "trust": "windows-unsigned"
+    }
+  ]
+}

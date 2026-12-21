@@ -19,7 +19,7 @@ Les boutons, champs, listes et cases à cocher utilisent les tokens clair/sombre
 
 Un `<Field>` ou un `<label>` enveloppant nomme le trigger bouton. Les listes sont portalisées hors des panneaux et dialogues scrollables, mais restent dans le thème actif porté par `html[data-theme]`. Leur hauteur suit l’espace disponible ; les longs libellés restent lisibles sans déborder.
 
-Les appelants restent dans la lane `t_702b81af` : importer `Select` depuis `./components/ui`, remplacer `onChange={(e) => …e.target.value}` par `onValueChange={(value) => …value}` et convertir les anciens enfants `option` en tableau `options`. Conserver les conversions numériques et `value || null`. Cette carte ne modifie pas `App.tsx`. La composition doit vérifier qu’aucun ancien `<select>` visible ne reste dans les formulaires.
+Côté appelant : importer `Select` depuis `./components/ui`, remplacer `onChange={(e) => …e.target.value}` par `onValueChange={(value) => …value}` et convertir les anciens enfants `option` en tableau `options`. Conserver les conversions numériques et `value || null`. Vérifier qu’aucun ancien `<select>` visible ne reste dans les formulaires.
 
 Les champs HTML conservent labels, Tab, saisie numérique, validation, readonly et disabled. Les switches utilisent Radix. Le focus visible reste distinct du survol. En couleurs forcées, les champs natifs et les couleurs système préservent la lisibilité ; le menu Radix reste accessible et adopte Canvas/Highlight.
 

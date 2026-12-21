@@ -107,30 +107,36 @@ class DeciderModesTest(unittest.TestCase):
             response = {
                 "model": "jev-1.13.0",
                 "answers": {
-                    "route": {
+                    "quality": {
                         "type": "choice",
-                        "choice": "reasoning",
-                        "probabilities": {"direct": 0.1, "reasoning": 0.9},
-                        "confidence": 0.9,
+                        "choice": "2",
+                        "probabilities": {"1": 0.1, "2": 0.8, "3": 0.1},
+                        "confidence": 0.8,
                     }
                 },
                 "usage": {"input_tokens": 11, "output_tokens": 1},
             }
+            context = {
+                "messages": [{"role": "user", "content": "public fixture"}],
+                "candidates": [
+                    {"id": "gpt-6-luna", "quality": 1},
+                    {"id": "gpt-6.1-terra", "quality": 2},
+                ],
+            }
             with patch.object(runtime, "api", return_value=response) as api:
                 result = runtime.http_classify(
-                    {"messages": [{"role": "user", "content": "public fixture"}]},
-                    runtime.config,
-                    threading.Event(),
-                    time.monotonic() + 3,
-                    {},
+                    context, runtime.config, threading.Event(), time.monotonic() + 3, {}
                 )
-            self.assertEqual(result["required_quality"], 3)
+            # Jev may now pick the middle model: the brief names every candidate.
+            self.assertEqual(result["required_quality"], 2)
             args = api.call_args.args
             self.assertEqual(args[2], "/systemone")
-            self.assertIn("questions", args[3])
             self.assertNotIn("messages", args[3])
-            response["answers"]["route"]["abstained"] = True
-            response["answers"]["route"]["unknown_probability"] = 0.95
+            criteria = args[3]["questions"]["quality"]["criteria"]
+            self.assertIn("gpt-6-luna", criteria["1"])
+            self.assertIn("gpt-6.1-terra", criteria["2"])
+            response["answers"]["quality"]["abstained"] = True
+            response["answers"]["quality"]["unknown_probability"] = 0.95
             with patch.object(
                 runtime, "api", return_value=response
             ), self.assertRaisesRegex(ValueError, "invalid_decision"):
@@ -208,7 +214,7 @@ class DeciderModesTest(unittest.TestCase):
     def test_recorded_imajev_abstentions_remain_fail_closed(self):
         from desktop_deciders import decode_imajev
 
-        fixture = Path(__file__).parent / "evidence/imajev-t_5794a3e9/native-probe.jsonl"
+        fixture = Path(__file__).parent / "tests/fixtures/imajev-native-probe.jsonl"
         rows = [json.loads(line) for line in fixture.read_text().splitlines()]
         self.assertEqual(len(rows), 3)
         self.assertEqual(decode_imajev(rows[0]["response"], "imajev-4b")["required_quality"], 1)
@@ -220,7 +226,7 @@ class DeciderModesTest(unittest.TestCase):
     def test_ollama_observed_contract_and_refusals(self):
         from desktop_deciders import decode_imajev, decode_ollama_systemone
 
-        fixture = Path(__file__).parent / "evidence/ollama-systemone-t_0622f1f2/d3-observed.ndjson"
+        fixture = Path(__file__).parent / "tests/fixtures/ollama-systemone-observed.ndjson"
         self.assertEqual(hashlib.sha256(fixture.read_bytes()).hexdigest(), "37cfe753c8352cee734f6fe4a39f6ed215e052289b5d988beadfe9865a927b2d")
         rows = [json.loads(line) for line in fixture.read_text().splitlines()]
         self.assertEqual(len(rows), 3)
@@ -251,7 +257,7 @@ class DeciderModesTest(unittest.TestCase):
             config["connections"] = [c]
             config["decider"] = {"mode": "server", "protocol": "ollama-systemone", "connection": c["id"], "model": "d3:4b", "consent": True}
             runtime.save_config(config, 0, decider_identity(config))
-            row = json.loads((Path(__file__).parent / "evidence/ollama-systemone-t_0622f1f2/d3-observed.ndjson").read_text().splitlines()[0])
+            row = json.loads((Path(__file__).parent / "tests/fixtures/ollama-systemone-observed.ndjson").read_text().splitlines()[0])
             deadline = time.monotonic() + 75
             stopped = threading.Event()
             with patch.object(runtime, "api", return_value=json.loads(row["body"])) as api:
@@ -546,6 +552,19 @@ class ManagedModelTest(unittest.TestCase):
         for value in (float("nan"), float("inf"), "1", True):
             with self.assertRaisesRegex(ValueError, "invalid_decision"):
                 decode_quality(value)
+
+    def test_coding_tasks_of_the_tuning_set_do_not_go_to_the_small_local_model(self):
+        # s1d1 scores of tools/savings/tasks/tuning prompts: the lowest is 0.211 (04-cli-flag), and the local
+        # 4B model alone solved 1/20 then 4/20 of them in Codex. Level 1 must stop below that.
+        from desktop_managed import decode_quality
+
+        def level(score):
+            return decode_quality((score - 0.5) / 0.25)["required_quality"]
+
+        for score in (0.211, 0.257, 0.278, 0.29, 0.338, 0.36):
+            self.assertGreater(level(score), 1, score)
+        for score in (0.01, 0.104, 0.19):  # greetings, short factual questions
+            self.assertEqual(level(score), 1, score)
 
 
 @unittest.skipUnless(
@@ -852,3 +871,33 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(
+    __import__("os").environ.get("OMR_S1D1_MODEL_DIR"),
+    "set OMR_S1D1_MODEL_DIR to a downloaded s1d1 checkpoint directory",
+)
+class ManagedWorkerLongPromptTest(unittest.TestCase):
+    def test_prompt_over_1024_tokens_is_truncated_not_rejected(self):
+        import os
+        import subprocess
+
+        directory = os.environ["OMR_S1D1_MODEL_DIR"]
+        process = subprocess.Popen(
+            [sys.executable, "-c",
+             "import desktop_managed, pathlib, sys; "
+             f"sys.exit(desktop_managed.worker(pathlib.Path({directory!r})))"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            cwd=Path(__file__).resolve().parent,
+        )
+        try:
+            self.assertEqual(json.loads(process.stdout.readline()), {"ready": True})
+            prompt = "def f(x):\n    return x * 2\n" * 600
+            process.stdin.write(json.dumps({"prompt": prompt}).encode() + b"\n")
+            process.stdin.flush()
+            result = json.loads(process.stdout.readline())
+        finally:
+            process.stdin.close()
+            process.wait(10)
+        self.assertIn(result["required_quality"], (1, 2, 3))
+        self.assertEqual(result["usage"]["input_tokens"], 1024)

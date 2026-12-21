@@ -1,0 +1,1 @@
+Implement slugify(text) in slug.py: lowercase, fold accents to ASCII, replace runs of non-ASCII-alphanumeric characters with one hyphen, and trim hyphens.

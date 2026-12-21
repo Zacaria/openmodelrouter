@@ -539,7 +539,10 @@ def engine_rebuild_inputs(root):
         "desktop_engine.py",
         "desktop_managed.py",
         "desktop_deciders.py",
+        "desktop_fusion.py",
+        "fusion_policy.json",
         "desktop_pi.py",
+        "desktop_windows.py",
         "desktop_native.py",
         "desktop_subscriptions.py",
         "desktop_portal.py",
@@ -548,6 +551,7 @@ def engine_rebuild_inputs(root):
         "omr.py",
         "requirements-s1d1.txt",
         "desktop/s1d1-requirements.lock",
+        "desktop/s1d1-windows-requirements.lock",
     ] + [
         p.relative_to(root).as_posix() for p in sorted((root / "advanced").glob("*.py"))
     ]

@@ -1,0 +1,1 @@
+Implement parse_records for CSV text using the first row as field names. Preserve quoted commas, quotes and embedded newlines; return a list of dictionaries and return an empty list for empty input.

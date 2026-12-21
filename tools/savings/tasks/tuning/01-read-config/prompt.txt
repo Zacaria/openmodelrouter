@@ -1,0 +1,1 @@
+Look at config.json and write the staging service port, and nothing else, into answer.txt.

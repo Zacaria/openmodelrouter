@@ -4,15 +4,13 @@
 
 Cette révision remplace la palette citron de la direction historique ci-dessous : papier `#f7f6f2`, panneau `#fdfcf9`, encre `#202b25`, forêt `#245642`, sélection `#e8eee7`. Le sombre utilise des surfaces vert-noir et un accent sauge accessible. Un titre serif local contraste avec les contrôles sans-serif et les métadonnées monospace. Aucun changement de logo ou d’icône native.
 
-Référence réellement générée par Codex : `image_gen.imagegen`, PNG 1568 × 1003 conservé dans `/srv/omr-private/artifacts/open-model-router/desktop-redesign-20261106/omr-desktop-concept.png`, avec prompt et reçu `receipt.json` adjacents. Le modèle d’image exact n’est pas exposé par l’outil. Composition retenue : navigation calme, fil de contexte compact, résumé de service horizontal, action Chat visible, topologie sans grille décorative, activité et connexions. Les radios de profil, connexions fictives, compteurs et raccourcis illustratifs de l’image ne sont pas transposés comme fonctions ou faits.
+Composition : navigation calme, fil de contexte compact, résumé de service horizontal, action Chat visible, topologie sans grille décorative, activité et connexions.
 
 Les sections suivantes décrivent la provenance et les contraintes de la direction antérieure ; la palette et composition présentes ici les remplacent. Les frontières natives, de consentement, de secrets et de release restent identiques.
 
-## Source et périmètre
+## Source
 
-Le delta visuel part du candidat figé `53af7f470a6d1a430b34f7c047a62351b274067f`. Il possède uniquement `desktop/` : aucune modification du moteur ni du socle en revue parallèle. La release compose les deux deltas finaux revus, sans remplacer les corrections du socle par cette base antérieure.
-
-La consigne originale et les deux PNG sont conservés inchangés dans `design/originals/`. Le logo produit est `upload_3smffdyj.png`, pas le symbole décoratif de la maquette. Aucun chiffre, fournisseur, score ou test simulé de la référence ne devient une donnée produit.
+Le logo produit est `design/originals/upload_3smffdyj.png`. Aucun chiffre, fournisseur, score ou test simulé d’une maquette ne devient une donnée produit.
 
 ## Langage visuel
 
@@ -46,14 +44,6 @@ Les PNG desktop, ICO Windows et ICNS macOS sont dérivés du logo fourni, propor
 
 Menus, tray, fermeture, arrêt confirmé, coffre OS, consentement aux générations et à l’envoi de contexte restent inchangés. La barre de menus macOS utilise le template natif ; Windows/Linux gardent l’icône contrastée. Les nouveaux réglages d’apparence ne déclenchent aucune commande moteur.
 
-## Composition avec le socle corrigé
+## Vérification
 
-`desktop/src/App.tsx` est un hotspot avec `t_01bf8649`. Ce delta ne modifie pas `changeConnection`, le consentement du décideur ni les handlers `setQuitting` / `setForce` de la base. Il ajoute le thème en mémoire, déplace l’autostart dans Réglages, remplace le hero décoratif, traduit les statuts des reçus et ouvre leur détail structuré. `components/ui.tsx` rend le focus au déclencheur après fermeture ; cette restauration ne doit pas remplacer l’invalidation de l’accord d’arrêt forcé dans le socle corrigé.
-
-La base `53af7f4` n’est **pas livrable seule** : le reviewer du socle (commentaire 182) a reproduit le consentement réutilisé après changement de destination/décideur, l’accord d’arrêt forcé retenu après annulation et un changement concret de route pendant un cycle d’outils après hot-config. Leur correction appartient au candidat socle. Release doit préserver ses handlers et sa continuité moteur, intégrer seulement ce delta visuel, puis revoir/tester les octets composés. Les tests verts du restylage ne constituent pas une levée de ces trois réserves.
-
-`src-tauri/src/main.rs` ne change que l’image et le flag template du tray. `scripts/native_replay.py` se déplace vers Réglages pour l’autostart et appelle le replay visuel optionnel ; conserver aussi les nouvelles régressions du socle lors de la composition. Aucun fichier moteur, IPC, capability ou manifeste de sécurité n’est modifié ici.
-
-## Vérification et frontière release
-
-Tests frontend de la topologie et des reçus sans valeurs inventées ; contrôles de provenance/formats et de contraste. Rejouer les parcours natifs Linux existants sur profil isolé avec API synthétique locale effectivement appelée, puis parcourir tous les écrans clair/sombre et le minimum de fenêtre. Comparer les captures fraîches avec la référence et les icônes aux tailles 16/24/32/64 px sur les deux fonds. Une capture WebKit Linux ne qualifie ni macOS ni Windows : build, installation et surfaces système de ces OS restent dans `t_a3a76415`. Le mandat ultérieur [DESKTOP-DELIVERY.md](design/delivery/DESKTOP-DELIVERY.md), avec sa [distribution mise à jour](design/delivery/DESKTOP-DISTRIBUTION-20261031-public.md), autorise les installateurs/checksums publics depuis le site existant. La chaîne continue jusqu’au téléchargement anonyme et à l’installation réelle dans `t_29098b54`, sans nouvel accord public et sans rendre le dépôt public.
+Tests frontend de la topologie et des reçus sans valeurs inventées ; contrôles de provenance, de formats et de contraste. Rejouer les parcours natifs Linux sur un profil isolé avec une API synthétique locale, puis parcourir tous les écrans en clair, en sombre et à la taille minimale de fenêtre. Comparer les icônes à 16/24/32/64 px sur les deux fonds. Une capture WebKit Linux ne qualifie ni macOS ni Windows.

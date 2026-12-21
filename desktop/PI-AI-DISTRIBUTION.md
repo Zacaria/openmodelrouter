@@ -1,5 +1,9 @@
 # pi-ai runtime distribution materials
 
+## Private Windows candidate
+
+The Windows native-testing lane freezes the pinned runtime and wheel dependencies and inventories their actual DLLs, addon and license files. It does not construct or attest a full redistribution source kit. `prepare` and its integrity/provenance checks remain unchanged; they are not a prerequisite to private native execution. Public distribution is a separate reviewed action.
+
 ## Boundary
 
 This contract covers the provider runtime introduced in candidate `b55ce49`:

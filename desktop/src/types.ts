@@ -22,11 +22,17 @@ export type Connection = {
 export type Config = {
   connections: Connection[];
   reevaluate: boolean;
+  reasoning_effort: "harness" | "decider";
   context_tokens: number;
   total_tokens: number;
   max_messages: number | null;
   expected_output: number;
   switch_margin: number;
+  effort_tier: "standard" | "high" | "max" | null;
+  cascade_accept: number;
+  conversation_messages: number;
+  new_task_threshold: number;
+  tool_delegation: 1 | 2 | null;
   baseline: string | null;
   decider: {
     connection?: string;
@@ -34,6 +40,7 @@ export type Config = {
     consent: boolean;
     mode?: "byok" | "server" | "managed";
     protocol?: "chat-json" | "jev" | "imajev" | "ollama-systemone";
+    conversation?: boolean;
   } | null;
 };
 export type Usage = { [key: string]: number | Record<string, number> };
@@ -47,6 +54,10 @@ export type Receipt = {
   route?: string;
   connection?: string;
   model_requested?: string;
+  effort_requested?: string | null;
+  effort_transmitted?: string | null;
+  effort_source?: "harness" | "decider" | "model" | null;
+  decision_score?: number | null;
   model_observed?: string | null;
   elapsed_ms?: number;
   usage: Usage;

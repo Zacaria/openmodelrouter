@@ -4,13 +4,15 @@ import { Check } from "lucide-react";
 import { Button, Field, Input } from "./ui";
 import type { Connection, Model } from "../types";
 
-export function newModel(upstream = ""): Model {
+// The Codex subscription backend only speaks Responses, with tools: Codex CLI cannot use it otherwise.
+export function newModel(upstream = "", connection?: Connection): Model {
+  const codex = connection?.subscription === "codex";
   return {
     id: crypto.randomUUID(),
     upstream,
-    protocols: ["chat"],
+    protocols: codex ? ["responses"] : ["chat"],
     enabled: true,
-    tools: false,
+    tools: codex,
     quality: 0,
     quality_mode: "benchmark",
     input_price: null,
@@ -22,13 +24,16 @@ export function selectModels(
   models: Model[],
   ids: string[],
   selected: boolean,
+  connection?: Connection,
 ): Model[] {
   const targets = new Set(ids);
   if (!selected) return models.filter((model) => !targets.has(model.upstream));
   const existing = new Set(models.map((model) => model.upstream));
   return [
     ...models,
-    ...[...targets].filter((id) => !existing.has(id)).map((id) => newModel(id)),
+    ...[...targets]
+      .filter((id) => !existing.has(id))
+      .map((id) => newModel(id, connection)),
   ];
 }
 export function catalogueGroups(
@@ -76,7 +81,7 @@ export function ModelCatalogue({
   function choose(ids: string[], value: boolean) {
     change({
       ...connection,
-      models: selectModels(connection.models, ids, value),
+      models: selectModels(connection.models, ids, value, connection),
     });
   }
   return (

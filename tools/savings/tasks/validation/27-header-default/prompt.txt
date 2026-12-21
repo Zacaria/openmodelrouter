@@ -1,0 +1,1 @@
+Use the fallback only when the header value is absent (None), not when it is an empty string.

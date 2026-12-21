@@ -1,0 +1,2 @@
+DEFAULT_TIMEOUT = 30
+def timeout(): return DEFAULT_TIMEOUT

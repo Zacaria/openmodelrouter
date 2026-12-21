@@ -22,6 +22,8 @@ const messages: Record<string, string> = {
     "Aucun modèle disponible n’atteint le niveau requis pour ce profil. Vérifiez le classement et les modèles actifs.",
   no_compatible_candidates:
     "Aucun modèle actif n’est compatible avec ce profil.",
+  continuity_route_unavailable:
+    "La route de cette conversation n’est plus disponible ou compatible. Rétablissez la route exacte, ou ouvrez une nouvelle conversation pour une nouvelle tâche. Ne rejouez pas un résultat d’outil sur une autre route.",
   credential_destination_changed:
     "Cette destination utilise un identifiant de connexion existant. Créez une nouvelle connexion (nouvel UUID dans le fichier) pour ne pas réutiliser sa clé sur un autre serveur.",
   catalogue_too_large:
@@ -60,6 +62,8 @@ const messages: Record<string, string> = {
     "Le test a été annulé. La génération n’est pas vérifiée.",
   generation_unavailable:
     "Le test a rencontré une erreur de transport ou de serveur. Consultez le reçu.",
+  upstream_timeout:
+    "Le fournisseur n’a rien envoyé pendant 5 minutes. OMR a arrêté la requête, sans nouvel essai.",
   upstream_unavailable:
     "L’API ne répond pas ou a refusé la requête. Aucune relance automatique.",
   requests_active:
@@ -83,8 +87,8 @@ const messages: Record<string, string> = {
     "Ce contexte n’est pas pris en charge par le décideur local (texte seul, 1024 tokens maximum).",
 };
 export function errorMessage(error: unknown) {
-  return (
-    messages[String(error)] ??
-    "Action impossible. Vérifiez les réglages et l’état du moteur."
-  );
+  const code = String(error);
+  return Object.hasOwn(messages, code)
+    ? messages[code]
+    : "Action impossible. Vérifiez les réglages et l’état du moteur.";
 }

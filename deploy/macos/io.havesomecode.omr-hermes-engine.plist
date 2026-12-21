@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Replace __DIR__ with ~/omr-hermes (src/ = git archive of the repo with desktop/provider-runtime/omr-pi built, venv/ with requirements-s1d1.txt). USE-WITH-HERMES.md section 3. -->
+<plist version="1.0"><dict>
+<key>Label</key><string>io.havesomecode.omr-hermes-engine</string>
+<key>ProgramArguments</key><array>
+<string>__DIR__/venv/bin/python</string><string>-B</string><string>__DIR__/src/tools/hermes_omr.py</string><string>serve</string><string>--port</string><string>8766</string>
+</array>
+<key>KeepAlive</key><true/><key>RunAtLoad</key><true/><key>ThrottleInterval</key><integer>10</integer>
+<key>Umask</key><integer>63</integer>
+<key>StandardErrorPath</key><string>__DIR__/engine.log</string><key>StandardOutPath</key><string>__DIR__/engine.log</string>
+</dict></plist>

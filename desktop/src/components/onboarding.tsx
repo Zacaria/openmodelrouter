@@ -42,6 +42,9 @@ export function deciderTarget(config?: Config) {
         model: d.model,
         ...(d.mode ? { mode: d.mode } : {}),
         ...(d.protocol ? { protocol: d.protocol } : {}),
+        ...(d.conversation !== undefined
+          ? { conversation: d.conversation }
+          : {}),
       }
     : null;
 }
@@ -201,11 +204,19 @@ export function DeciderPanel({
             · modèle <code>{d.model || "non renseigné"}</code>
           </p>
           {d.protocol === "jev" && (
-            <p className="muted">
-              SystemOne /systemone, pas Chat Completions. Jev mappe « direct » à
-              1 et « reasoning » à 3. URL habituelle :
-              https://api.typesafe.ai/v1.
-            </p>
+            <>
+              <p className="muted">
+                SystemOne /systemone, pas Chat Completions. URL habituelle :
+                https://api.typesafe.ai/v1.
+              </p>
+              <Switch
+                label="Envoyer aussi les messages précédents à TypeSafe"
+                checked={d.conversation === true}
+                onCheckedChange={(conversation) =>
+                  change({ ...config, decider: { ...d, conversation } })
+                }
+              />
+            </>
           )}
         </>
       )}
@@ -234,7 +245,7 @@ export function DeciderPanel({
             vérifiés par SHA-256, installation atomique, poids sur cet appareil.
           </p>
           <p className="muted">
-            Dernier message utilisateur textuel, 1024 tokens maximum. Seuils
+            Messages utilisateur textuels, 1024 tokens maximum. Seuils
             expérimentaux de complexité, pas une mesure de qualité garantie.
             Aucun démarrage automatique. Arrêter interrompt les décisions
             locales en cours.

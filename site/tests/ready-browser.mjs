@@ -51,7 +51,6 @@ if (!origin) {
 }
 const report = {
   layouts: [],
-  scenarios: [],
   detection: [],
   screenshots: [],
   axe: [],
@@ -141,32 +140,6 @@ async function checkDownloads(page, release) {
   }
 }
 const locationOrigin = (page) => new URL(page.url()).origin;
-async function assertScenario(page, scenario) {
-  assert.deepEqual(
-    await page
-      .locator("[data-route].active")
-      .evaluateAll((es) => es.map((e) => e.dataset.route)),
-    [scenario.key],
-  );
-  assert.equal(
-    await page
-      .locator('.scenario-options [aria-pressed="true"]')
-      .getAttribute("data-scenario"),
-    scenario.key,
-  );
-  assert.equal(
-    await page.locator("[data-request]").innerText(),
-    `“${scenario.request}”`,
-  );
-  assert.equal(
-    await page.locator("[data-short-family]").innerText(),
-    scenario.short,
-  );
-  assert.equal(
-    (await page.evaluate(() => window.OMR.getState())).scenario,
-    scenario.key,
-  );
-}
 try {
   browser = await chromium.launch({
     executablePath: process.env.BROWSER_PATH || "/usr/bin/brave-browser",
@@ -190,21 +163,22 @@ try {
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator("html").getAttribute("lang"), lang);
       assert.equal(
-        await page
-          .locator(
-            '.footer-bottom a[href="https://open-model-router-materials-3.vercel.app/"]',
-          )
-          .isVisible(),
-        true,
-        `${lang}/${width} source materials link is hidden`,
-      );
-      assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
         true,
         `${lang}/${width} horizontal overflow`,
       );
+      await page.locator("img[loading=lazy]").evaluateAll((imgs) =>
+        imgs.forEach((img) => {
+          img.loading = "eager";
+        }),
+      );
+      await page
+        .locator("img")
+        .evaluateAll((imgs) =>
+          Promise.all(imgs.map((img) => img.decode().catch(() => {}))),
+        );
       assert.deepEqual(
         await page
           .locator("img")
@@ -222,54 +196,21 @@ try {
           .count(),
         2,
       );
+      const mac = (
+        await page.evaluate(() => window.OMR.getRelease())
+      ).packages.find((p) => p.os === "macos");
       assert.deepEqual(
         await ctas(page).evaluateAll((es) =>
           es.map((e) => e.getAttribute("href")),
         ),
-        [null, null],
-        "generic Mac chip must not be inferred",
+        [mac?.url ?? null, mac?.url ?? null],
+        "a Mac is offered the Apple Silicon package",
       );
-      const scenarios = await page
-        .locator("#scenario-data")
-        .evaluate((el) => JSON.parse(el.textContent));
-      assert.deepEqual(
-        scenarios.map((s) => s.key),
-        ["quick", "chat", "reason", "vision"],
-      );
-      assert.equal(
-        await page.locator(".scenario-options [data-scenario]").count(),
-        4,
-      );
-      for (const scenario of scenarios) {
-        await page
-          .locator(`.scenario-options [data-scenario="${scenario.key}"]`)
-          .click();
-        await assertScenario(page, scenario);
-        report.scenarios.push(`${lang}/${width}/${scenario.key}`);
+      assert.equal(await page.locator('img[src^="/assets/app/"]').count(), 4);
+      for (const id of ["route", "effort", "recu"]) {
+        assert.equal(await page.locator(`#${id} img`).count(), 1);
+        assert.equal(await page.locator(`#${id} h2 em`).count(), 1);
       }
-      const options = page.locator(".scenario-options [data-scenario]");
-      await options.first().focus();
-      for (const [key, index] of [
-        ["End", 3],
-        ["Home", 0],
-        ["ArrowRight", 1],
-        ["ArrowLeft", 0],
-        ["ArrowDown", 1],
-        ["ArrowUp", 0],
-      ]) {
-        await page.keyboard.press(key);
-        assert.equal(
-          await options
-            .nth(index)
-            .evaluate((el) => document.activeElement === el),
-          true,
-          `${key} focus`,
-        );
-        await assertScenario(page, scenarios[index]);
-      }
-      await options.nth(2).focus();
-      await page.keyboard.press("Enter");
-      await assertScenario(page, scenarios[2]);
       const release = await page.evaluate(() => window.OMR.getRelease());
       assert.ok(
         Array.isArray(release.packages),
@@ -522,7 +463,7 @@ try {
             version: "0.1.0",
             sourceCommit: "a".repeat(40),
             os: matrix.os,
-            arch: "x64",
+            arch: matrix.os === "macos" ? "arm64" : "x64",
             format: matrix.format,
             bytes: 1024,
             file: `synthetic-control.${matrix.format}`,
@@ -537,17 +478,9 @@ try {
         ...packages[0],
         version: "0.3.0",
         sourceCommit: "b".repeat(40),
-        arch: "arm64",
         file: "synthetic-control-arm64.dmg",
         url: "/synthetic-controls/package-arm64.dmg",
         checksumUrl: "/synthetic-controls/package-arm64.dmg.sha256",
-      });
-      packages.push({
-        ...packages[0],
-        arch: "arm64",
-        file: "synthetic-control-arm64-old.dmg",
-        url: "/synthetic-controls/package-arm64-old.dmg",
-        checksumUrl: "/synthetic-controls/package-arm64-old.dmg.sha256",
       });
     }
     const locale = matrix.lang || "en";
@@ -573,74 +506,61 @@ try {
         "no live architecture control when no macOS package exists",
       );
       assert.equal(await fixture.locator(".download-cta[href]").count(), 0);
-    } else {
-      if (matrix.os === "macos") {
-        if (!matrix.mixed)
+    } else if (matrix.os === "macos") {
+      assert.equal(
+        await fixture.locator("[data-arch]").count(),
+        0,
+        "macOS has no architecture choice",
+      );
+      assert.ok(
+        (await panel.locator(".package-fixed").innerText()).includes(
+          "Apple Silicon",
+        ),
+      );
+      await checkDownloads(fixture, { packages });
+      assert.equal(
+        await panel.locator(".download-cta").getAttribute("href"),
+        packages[0].url,
+      );
+      if (matrix.mixed) {
+        for (const width of [320, 390, 1280]) {
+          await fixture.setViewportSize({ width, height: 900 });
+          const labels = await panel
+            .locator("[data-package-format]")
+            .allTextContents();
           assert.equal(
-            await fixture.locator('[data-arch="arm64"]:not(:disabled)').count(),
-            0,
-            "missing Apple Silicon package cannot leave an inert enabled control",
+            new Set(labels).size,
+            2,
+            "Retained and new versions must have distinct labels",
           );
-      } else {
-        const label = await panel.locator('[data-arch="x64"]').innerText();
-        assert.ok(
-          label.includes(`.${matrix.format}`),
-          `fallback must show actual ${matrix.format}, received ${label}`,
-        );
+          for (const pkg of packages) {
+            const option = panel.locator(`[data-package-format="${pkg.file}"]`);
+            assert.ok((await option.textContent()).includes(`v${pkg.version}`));
+            await option.click();
+            await checkDownloads(fixture, { packages });
+          }
+          assert.equal(
+            await fixture.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
+        }
+        await screenshot(fixture, `synthetic-mixed-versions-${locale}`);
       }
+    } else {
       const option = panel.locator('[data-arch="x64"]');
+      const label = await option.innerText();
+      assert.ok(
+        label.includes(`.${matrix.format}`),
+        `fallback must show actual ${matrix.format}, received ${label}`,
+      );
       await option.click();
       await checkDownloads(fixture, { packages });
       assert.equal(
         await panel.locator(".download-cta").getAttribute("href"),
         packages[0].url,
       );
-      await panel.locator('[data-arch="x64"]').press("Home");
-      assert.equal(
-        await fixture.evaluate(() => document.activeElement.dataset.arch),
-        matrix.mixed ? "arm64" : "x64",
-        "keyboard skips unavailable architectures",
-      );
-      if (matrix.mixed) {
-        for (const width of [320, 390, 1280]) {
-          await fixture.setViewportSize({ width, height: 900 });
-          for (const arch of ["arm64", "x64"]) {
-            await panel.locator(`[data-arch="${arch}"]`).click();
-            await checkDownloads(fixture, { packages });
-            if (arch === "arm64") {
-              const formats = panel.locator("[data-package-format]");
-              const labels = await formats.allTextContents();
-              assert.equal(
-                new Set(labels).size,
-                2,
-                "Retained and new versions must have distinct labels",
-              );
-              for (const pkg of packages.filter((p) => p.arch === arch)) {
-                const option = panel.locator(
-                  `[data-package-format="${pkg.file}"]`,
-                );
-                assert.ok(
-                  (await option.textContent()).includes(`v${pkg.version}`),
-                );
-                await option.click();
-                await checkDownloads(fixture, { packages });
-              }
-            }
-            assert.equal(
-              await fixture.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-              ),
-              true,
-            );
-          }
-        }
-        await panel.locator('[data-arch="arm64"]').click();
-        await panel
-          .locator('[data-package-format="synthetic-control-arm64.dmg"]')
-          .click();
-        await checkDownloads(fixture, { packages });
-        await screenshot(fixture, `synthetic-mixed-versions-${locale}`);
-      }
     }
     syntheticControls.push(matrix);
     await fixtureContext.close();
@@ -659,7 +579,6 @@ try {
     JSON.stringify({
       result: "PASS",
       layouts: report.layouts.length,
-      scenarios: report.scenarios.length,
       detection: report.detection.length,
       screenshots: report.screenshots.length,
       skipped: report.skipped,

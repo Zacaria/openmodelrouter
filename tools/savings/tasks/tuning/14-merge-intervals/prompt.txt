@@ -1,0 +1,1 @@
+Implement merge(intervals) in intervals.py. Merge overlapping or touching intervals, return sorted pairs as lists, and do not mutate the input.

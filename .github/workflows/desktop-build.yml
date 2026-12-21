@@ -8,6 +8,35 @@ on:
         required: true
         type: boolean
         default: false
+      target_filter:
+        description: 'Build all existing targets or Windows alone'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - windows
+          - windows-replay
+      replay_run_id:
+        description: 'Existing verified native build run (replay only)'
+        type: string
+      replay_artifact_id:
+        description: 'Immutable verified candidate artifact ID (replay only)'
+        type: string
+      replay_source_sha:
+        description: 'Exact source SHA of that installer (replay only)'
+        type: string
+      replay_manifest_sha256:
+        description: 'Independent verification.json hash (replay only)'
+        type: string
+      replay_installer_sha256:
+        description: 'Independent installer hash (replay only)'
+        type: string
+      target:
+        description: 'Build one target triple only (empty = Linux and Windows; macOS is built and signed on a Mac)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -17,8 +46,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    if: inputs.existing_quota_confirmed && (inputs.target_filter == 'all' || inputs.target_filter == 'windows')
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Select targets
+        id: pick
+        env:
+          ONLY: ${{ inputs.target_filter == 'windows' && 'x86_64-pc-windows-msvc' || inputs.target }}
+        run: |
+          set -euo pipefail
+          all='[{"runner":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","bundles":"deb,appimage"},{"runner":"windows-2022","target":"x86_64-pc-windows-msvc","bundles":"nsis"}]'
+          if [ -n "$ONLY" ]; then
+            all=$(printf '%s' "$all" | python3 -c 'import json,os,sys; m=[e for e in json.load(sys.stdin) if e["target"]==os.environ["ONLY"]]; assert m, "unknown target"; print(json.dumps(m))')
+          fi
+          echo "matrix=$all" >> "$GITHUB_OUTPUT"
+
   native:
-    if: inputs.existing_quota_confirmed
+    needs: plan
     name: ${{ matrix.target }} (build candidate)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -26,19 +73,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        include:
-          - runner: macos-14
-            target: aarch64-apple-darwin
-            bundles: dmg
-          - runner: macos-15-intel
-            target: x86_64-apple-darwin
-            bundles: dmg
-          - runner: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            bundles: deb,appimage
-          - runner: windows-2022
-            target: x86_64-pc-windows-msvc
-            bundles: nsis
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -72,6 +107,12 @@ jobs:
           rustup override set 1.91.1
           rustc -vV
 
+      - name: Free runner disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
         run: |
@@ -103,10 +144,17 @@ jobs:
           npm run build
 
       - name: Python desktop and CI regressions (synthetic only)
-        run: python -B -m unittest test_desktop test_desktop_security test_desktop_ci -v
+        run: python -B -m unittest test_desktop test_desktop_security test_desktop_ci test_windows_worker test_windows_replay test_windows_private_build -v
 
       - name: Freeze native Python engine
-        run: python desktop/scripts/build_sidecar.py
+        run: |
+          set -euo pipefail
+          if [ "${{ runner.os }}" != Windows ]; then
+            python -m pip install uv==0.12.14
+            python -m pip download --require-hashes --only-binary=:all: --no-deps -r desktop/s1d1-requirements.lock -d "$RUNNER_TEMP/wheelhouse"
+            export OMR_WORKER_WHEELS="$RUNNER_TEMP/wheelhouse"
+          fi
+          python desktop/scripts/build_sidecar.py
 
       - name: Exercise real pi-ai adapters and the frozen transport without runtimes on PATH
         run: |
@@ -129,14 +177,7 @@ jobs:
         working-directory: desktop
         env:
           CARGO_NET_OFFLINE: 'true'
-          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
-        run: |
-          set -euo pipefail
-          if [ "${{ runner.os }}" = macOS ]; then
-            npm run native:build -- --ci --target "$TARGET" --bundles "$BUNDLES" --config '{"bundle":{"macOS":{"hardenedRuntime":false}}}'
-          else
-            npm run native:build -- --ci --target "$TARGET" --bundles "$BUNDLES"
-          fi
+        run: npm run native:build -- --ci --target "$TARGET" --bundles "$BUNDLES"
 
       - name: Real linuxdeploy sidecar identity regression
         if: runner.os == 'Linux'
@@ -145,11 +186,84 @@ jobs:
       - name: Verify packaged sidecars and create checksummed candidates
         run: python ci/desktop.py collect --target "$TARGET" --output "dist/desktop-$TARGET"
 
+      - name: Inventory actual frozen Windows dependencies
+        if: runner.os == 'Windows'
+        run: python ci/windows_payload.py "desktop/src-tauri/binaries/omr-engine-$TARGET.exe" "dist/desktop-$TARGET/windows-payload.json"
+
       - name: Upload only verified candidate packages and evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: omr-desktop-${{ matrix.target }}-${{ github.sha }}
           path: dist/desktop-${{ matrix.target }}/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
           compression-level: 0
+
+      # GUI replay needs an interactive desktop session.
+      # Qualify an installer on GitHub with target_filter=windows-replay.
+      - name: Exercise installed Windows bytes on this disposable runner
+        if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+        run: |
+          set -euo pipefail
+          python ci/windows_replay.py "dist/desktop-$TARGET" --report "dist/windows-replay/results.json"
+
+      - name: Upload Windows replay evidence even on failure
+        if: always() && runner.os == 'Windows' && runner.environment == 'github-hosted'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: omr-windows-replay-${{ github.sha }}
+          path: dist/windows-replay/
+          if-no-files-found: warn
+          retention-days: 1
+
+  windows-replay:
+    if: inputs.existing_quota_confirmed && inputs.target_filter == 'windows-replay'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+      OMR_CANDIDATE_SOURCE: ${{ inputs.replay_source_sha }}
+      OMR_REPLAY_RUN: ${{ inputs.replay_run_id }}
+      OMR_REPLAY_ARTIFACT: ${{ inputs.replay_artifact_id }}
+      OMR_MANIFEST_SHA256: ${{ inputs.replay_manifest_sha256 }}
+      OMR_INSTALLER_SHA256: ${{ inputs.replay_installer_sha256 }}
+    steps:
+      - name: Checkout exact replay harness
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Setup native replay Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13.5'
+          architecture: x64
+      - name: Validate independent pins before download
+        shell: bash
+        run: |
+          python -c 'import os,re; assert all(re.fullmatch(r"[1-9][0-9]*",os.environ[k]) for k in ("OMR_REPLAY_RUN","OMR_REPLAY_ARTIFACT")); assert re.fullmatch(r"[0-9a-f]{40}",os.environ["OMR_CANDIDATE_SOURCE"]); assert all(re.fullmatch(r"[0-9a-f]{64}",os.environ[k]) for k in ("OMR_MANIFEST_SHA256","OMR_INSTALLER_SHA256"))'
+      - name: Download exact existing candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.replay_run_id }}
+          artifact-ids: ${{ inputs.replay_artifact_id }}
+          merge-multiple: true
+          path: candidate
+      - name: Replay existing Windows installer without rebuilding
+        shell: bash
+        run: |
+          python -B -m unittest test_windows_replay -q
+          pwsh -NoLogo -NoProfile -NonInteractive -File ci/test_windows_tray.ps1
+          python ci/windows_replay.py candidate --manifest-sha256 "$OMR_MANIFEST_SHA256" --installer-sha256 "$OMR_INSTALLER_SHA256" --report dist/windows-replay/results.json
+      - name: Preserve replay evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: omr-windows-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/windows-replay/
+          if-no-files-found: warn
+          retention-days: 1

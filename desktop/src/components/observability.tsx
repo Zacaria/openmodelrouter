@@ -1,6 +1,7 @@
 import { ArrowRight, GitBranch, ShieldCheck } from "lucide-react";
 import { Badge, Card } from "./ui";
 import type { Config, Receipt } from "../types";
+import { errorMessage } from "../api";
 
 export const profileNames: Record<string, string> = {
   economy: "Économie",
@@ -98,8 +99,15 @@ const reasons: Record<string, string> = {
   continuity_cost: "Coût de continuité",
   task_requirement: "Exigence de la tâche",
   simple: "Tâche simple",
+  reasoning: "Raisonnement",
+  coding: "Code",
   fixed: "Route fixe",
+  tool_delegation: "Tour d’outil délégué",
+  tool_failure: "Échec d’outil · retour au modèle de la session",
+  tool_continuity: "Suite d’un appel d’outil · même route",
+  reevaluation_disabled: "Session gardée sur sa route",
 };
+const levels = ["", "1 · simple", "2 · intermédiaire", "3 · complexe"];
 export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
   const unreconciledNative =
     r.native &&
@@ -135,6 +143,24 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
           <dt>Modèle confirmé</dt>
           <dd>{r.model_observed || "Non confirmé"}</dd>
         </div>
+        <div>
+          <dt>Effort demandé</dt>
+          <dd>{r.effort_requested ?? "Aucun"}</dd>
+        </div>
+        <div>
+          <dt>Effort transmis</dt>
+          <dd>
+            {r.effort_transmitted ?? "Aucun"}
+            {r.effort_source &&
+              ` · ${r.effort_source === "decider" ? "décideur" : r.effort_source === "model" ? "modèle" : "agent"}`}
+          </dd>
+        </div>
+        {r.decision_score != null && (
+          <div>
+            <dt>Score du décideur</dt>
+            <dd>{r.decision_score}</dd>
+          </div>
+        )}
         <div>
           <dt>Mode</dt>
           <dd>
@@ -205,6 +231,12 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
                   ? "Accès direct · décideur contourné"
                   : "Non renseigné"}
             </dd>
+            <dt>Niveau requis</dt>
+            <dd>
+              {typeof r.required_quality === "number"
+                ? levels[r.required_quality] || r.required_quality
+                : "Non évalué"}
+            </dd>
             <dt>Modèles candidats</dt>
             <dd>
               {Array.isArray(r.candidates)
@@ -226,9 +258,10 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
         </div>
       )}
       {r.error && (
-        <p className="inline-error" role="alert">
-          {r.error}
-        </p>
+        <div className="inline-error" role="alert">
+          <p>{errorMessage(r.error)}</p>
+          <code>{r.error}</code>
+        </div>
       )}
       <details>
         <summary>Métadonnées complètes</summary>

@@ -184,27 +184,28 @@ class NoticesTest(unittest.TestCase):
                     Path(directory), {"tokenizers": "0.23.3"}, config
                 )
 
-    def test_product_sources_identify_new_version(self):
+    def test_product_sources_agree_on_version(self):
         desktop = ROOT / "desktop"
-        for path in ("package.json", "src-tauri/tauri.conf.json"):
-            self.assertEqual(
-                json.loads((desktop / path).read_text())["version"], "0.3.2", path
-            )
+        version = json.loads((desktop / "package.json").read_text())["version"]
+        self.assertRegex(version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+        self.assertEqual(
+            json.loads((desktop / "src-tauri/tauri.conf.json").read_text())["version"],
+            version,
+        )
         lock = json.loads((desktop / "package-lock.json").read_text())
-        self.assertEqual(lock["version"], "0.3.2")
-        self.assertEqual(lock["packages"][""]["version"], "0.3.2")
+        self.assertEqual(lock["version"], version)
+        self.assertEqual(lock["packages"][""]["version"], version)
         self.assertEqual(
             tomllib.loads((desktop / "src-tauri/Cargo.toml").read_text())["package"][
                 "version"
             ],
-            "0.3.2",
+            version,
         )
         cargo = tomllib.loads((desktop / "src-tauri/Cargo.lock").read_text())
         self.assertEqual(
             next(p for p in cargo["package"] if p["name"] == "omr-desktop")["version"],
-            "0.3.2",
+            version,
         )
-
 
 if __name__ == "__main__":
     unittest.main()

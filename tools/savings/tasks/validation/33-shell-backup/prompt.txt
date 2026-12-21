@@ -1,0 +1,1 @@
+Write backup.sh to copy the single file argument to the same path with .bak appended, preserving the original; paths may contain spaces and existing backups should be overwritten.

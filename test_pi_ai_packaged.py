@@ -174,7 +174,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 for name in (
                     "test_responses_allowed_tools_cannot_weaken_required_allowlist",
                     "test_anthropic_parallel_control_cannot_be_dropped",
-                    "test_chat_explicit_strictness_cannot_be_rewritten",
+                    "test_chat_strict_false_preserves_schema_and_true_is_refused",
                     "test_anthropic_does_not_request_cache_without_client_policy",
                     "test_explicit_cache_policy_is_refused_at_every_envelope",
                     "test_unqualified_content_tools_and_nested_controls_fail_before_network",

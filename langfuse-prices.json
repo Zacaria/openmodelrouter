@@ -1,0 +1,22 @@
+{
+  "models": [
+    {
+      "modelName": "omr-hermes-qwen3-4b:ctx8192",
+      "prices": {
+        "input": 0,
+        "output": 0,
+        "input_cache_read": 0,
+        "input_cache_creation": 0
+      }
+    },
+    {
+      "modelName": "omr-hermes-qwen3-4b-think:ctx8192",
+      "prices": {
+        "input": 0,
+        "output": 0,
+        "input_cache_read": 0,
+        "input_cache_creation": 0
+      }
+    }
+  ]
+}

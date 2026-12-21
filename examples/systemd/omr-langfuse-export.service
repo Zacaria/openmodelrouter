@@ -1,0 +1,7 @@
+[Unit]
+Description=Export OMR receipts to Langfuse (cost in dollars)
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -B %h/.local/share/omr/omr_langfuse.py export --receipts %h/.local/share/omr/omr-receipts.jsonl

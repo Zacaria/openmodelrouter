@@ -40,6 +40,7 @@ import { version } from "../package.json";
 import { command, errorMessage, saveSecret } from "./api";
 import { useErrorToast, useNotify } from "./notifications";
 import { NativeStrategies } from "./components/native-strategies";
+import { ContextMode } from "./components/context-mode";
 import { ChatPlayground } from "./chat-playground";
 import { SetupTour, readTour, saveTour } from "./setup-tour";
 import { SubscriptionAccess } from "./subscription-access";
@@ -69,6 +70,41 @@ import {
   routeStats,
   usageTotals,
 } from "./metrics";
+
+export function ReasoningEffortSettings({
+  draft,
+  edit,
+}: {
+  draft: Config;
+  edit: (config: Config) => void;
+}) {
+  return (
+    <Card>
+      <h2>Niveau de réflexion</h2>
+      <p>
+        Celui de l’agent : OMR transmet au modèle choisi l’effort demandé par
+        Codex, Hermes ou Claude Code. Choisi par OMR : le décideur choisit
+        l’effort de chaque requête. Si le décideur n’en choisit pas, celui de
+        l’agent est transmis.
+      </p>
+      <Field label="Effort transmis au modèle">
+        <Select
+          value={draft.reasoning_effort}
+          onValueChange={(value) =>
+            edit({
+              ...draft,
+              reasoning_effort: value as Config["reasoning_effort"],
+            })
+          }
+          options={[
+            { value: "harness", label: "Celui de l’agent" },
+            { value: "decider", label: "Choisi par OMR" },
+          ]}
+        />
+      </Field>
+    </Card>
+  );
+}
 
 const pages = [
   "État",
@@ -811,6 +847,7 @@ export default function App() {
                       </Button>
                     </Card>
                   </div>
+                  <ContextMode />
                 </details>
               </>
             )}
@@ -819,6 +856,7 @@ export default function App() {
             )}
             {page === "Réglages" && (
               <>
+                <ReasoningEffortSettings draft={draft} edit={edit} />
                 <Card>
                   <h2>Apparence</h2>
                   <p>
@@ -1036,6 +1074,68 @@ export default function App() {
                         />
                       </Field>
                     ))}
+                    <Field label="Niveau d’effort (Fusion)">
+                      <Select
+                        value={draft.effort_tier ?? ""}
+                        onValueChange={(value) =>
+                          edit({
+                            ...draft,
+                            effort_tier: (value ||
+                              null) as Config["effort_tier"],
+                          })
+                        }
+                        options={[
+                          { value: "", label: "Désactivé" },
+                          { value: "standard", label: "Standard" },
+                          { value: "high", label: "High" },
+                          { value: "max", label: "Max" },
+                        ]}
+                      />
+                    </Field>
+                    <Field label="Note minimale acceptée par le juge">
+                      <Input
+                        type="number"
+                        min="1"
+                        max="5"
+                        step="1"
+                        value={draft.cascade_accept}
+                        onChange={(e) =>
+                          edit({
+                            ...draft,
+                            cascade_accept: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Messages précédents lus par le décideur · 0 = dernier seul, au-delà le niveau ne baisse plus dans la session">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="8"
+                        value={draft.conversation_messages}
+                        onChange={(e) =>
+                          edit({
+                            ...draft,
+                            conversation_messages: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Seuil nouvelle tâche (Jev) · %">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={Math.round(draft.new_task_threshold * 100)}
+                        onChange={(e) =>
+                          edit({
+                            ...draft,
+                            new_task_threshold: Number(e.target.value) / 100,
+                          })
+                        }
+                      />
+                    </Field>
                     <Field label="Économie minimale avant changement · %">
                       <Input
                         type="number"
@@ -1052,6 +1152,11 @@ export default function App() {
                       />
                     </Field>
                   </div>
+                  <p className="muted">
+                    Choix de l’agent, à l’essai. Plus le niveau monte, plus les
+                    tours vont aux modèles forts. L’app ne lance pas encore de
+                    juge : la note minimale ne sert qu’aux essais Cascade.
+                  </p>
                   <p className="muted">
                     Estimateur conservateur : octets UTF-8, pas un tokenizer
                     exact. Les tours et groupes outils restent entiers ; un tour
@@ -1442,7 +1547,7 @@ export function ConnectionCard({
       models: c.models.map((m) => (m.id === model.id ? model : m)),
     });
   function addModel(upstream = "") {
-    const model = newModel(upstream);
+    const model = newModel(upstream, c);
     setExpanded((value) => ({ ...value, [model.id]: true }));
     change({
       ...c,
@@ -1711,14 +1816,14 @@ export function ConnectionCard({
                         ]}
                       />
                     </Field>
-                    <Field label="Effort transmis">
+                    <Field label="Effort en accès direct">
                       <Select
                         value={m.effort ?? ""}
                         onValueChange={(value) =>
                           updateModel({ ...m, effort: value || null })
                         }
                         options={[
-                          { value: "", label: "Client / non imposé" },
+                          { value: "", label: "Celui de l’agent" },
                           ...[
                             "none",
                             "minimal",

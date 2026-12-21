@@ -1,0 +1,25 @@
+{
+ "version": "fusion-v1",
+ "source": "GitHub Copilot Fusion (blog, 2026-12): an effort tier is a cost weight plus the plans it allows. Every number below is an agent choice (choix de l'agent), measured in docs/savings.md.",
+ "decider_cut": [0.2, 0.625],
+ "tiers": {
+  "standard": {
+   "cost_weight": 1.0,
+   "qualities": [1, 2, 3],
+   "cascade": {"judge_quality": 2, "repair_quality": 3},
+   "critique": null
+  },
+  "high": {
+   "cost_weight": 0.6,
+   "qualities": [1, 2, 3],
+   "cascade": {"judge_quality": 2, "repair_quality": 3},
+   "critique": {"reviewers": ["claude-cli:claude-haiku-5-5", "claude-cli:claude-sonnet-5-6"]}
+  },
+  "max": {
+   "cost_weight": 0.3,
+   "qualities": [2, 3],
+   "cascade": {"judge_quality": 3, "repair_quality": 3},
+   "critique": {"reviewers": ["claude-cli:claude-haiku-5-5", "claude-cli:claude-sonnet-5-6", "claude-cli:claude-opus-5-6"]}
+  }
+ }
+}

@@ -1,0 +1,1 @@
+Add pagination to the GET /items endpoint in server.py. Accept positive integer page and size query parameters (defaults 1 and 3); return the selected items and a next_page number or null when there is no next page, and return HTTP 400 for invalid pagination parameters.

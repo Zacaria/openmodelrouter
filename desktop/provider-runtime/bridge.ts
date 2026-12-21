@@ -68,9 +68,11 @@ function observeWire(data: string) {
 }
 
 let began = false;
+let transmittedEffort: string | undefined;
+let sse = false; // native Codex SSE already started
 function head(status: number, type = "application/json") {
   began = true;
-  process.stdout.write(JSON.stringify({ status, type }) + "\n");
+  process.stdout.write(JSON.stringify({ status, type, ...(status === 200 && transmittedEffort ? { effort: transmittedEffort } : {}) }) + "\n");
 }
 function fail() {
   if (!began) head(502);
@@ -78,6 +80,7 @@ function fail() {
 }
 
 class UnsupportedInput extends Error {}
+class EffortRefused extends Error {}
 
 type ObjectValue = Record<string, unknown>;
 function object(value: unknown): value is ObjectValue {
@@ -89,17 +92,25 @@ function fields(value: unknown, keys: string[]): value is ObjectValue {
 function list(value: unknown, valid: (item: unknown) => boolean): boolean {
   return Array.isArray(value) && value.every(valid);
 }
-function text(value: unknown, types: string[]): boolean {
+function cache(value: ObjectValue, codex: boolean): boolean {
+  if (!("cache_control" in value)) return true;
+  const cc = value.cache_control;
+  // Codex caches prefixes automatically; no explicit breakpoint is forwarded.
+  return codex && fields(cc, ["type", "ttl"]) && cc.type === "ephemeral" &&
+    (!("ttl" in cc) || cc.ttl === "5m");
+}
+function text(value: unknown, types: string[], codex = false): boolean {
   return (
-    fields(value, ["type", "text", "annotations"]) &&
+    fields(value, ["type", "text", "annotations", ...(codex ? ["cache_control"] : [])]) &&
+    cache(value, codex) &&
     types.includes(String(value.type)) &&
     typeof value.text === "string" &&
     (value.annotations === undefined ||
       (Array.isArray(value.annotations) && value.annotations.length === 0))
   );
 }
-function content(value: unknown, types: string[]): boolean {
-  return typeof value === "string" || list(value, (part) => text(part, types));
+function content(value: unknown, types: string[], codex = false): boolean {
+  return typeof value === "string" || list(value, (part) => text(part, types, codex));
 }
 
 // Only the single-provider, no-fallback, zero-price Chat contract is qualified.
@@ -123,7 +134,19 @@ function qualifiedProvider(value: unknown): boolean {
 // Validate wire envelopes, not arbitrary JSON inside arguments/parameter schemas.
 // The upstream parsers intentionally accept/flatten more variants than this
 // text/function-only transport qualifies. Never let that become silent success.
-function qualifiedInput(protocol: string, body: ObjectValue): boolean {
+function qualifiedInput(protocol: string, body: ObjectValue, codex: boolean): boolean {
+  if (protocol === "anthropic") {
+    if (body.thinking !== undefined && !(fields(body.thinking, ["type", "display"]) &&
+      ((body.thinking.type === "adaptive" && (!("display" in body.thinking) || ["updates", "summarized"].includes(String(body.thinking.display)))) ||
+       (body.thinking.type === "disabled" && !("display" in body.thinking))))) return false;
+    if (body.output_config !== undefined && !(fields(body.output_config, ["effort"]) &&
+      ["low", "medium", "high", "xhigh", "max"].includes(String(body.output_config.effort)))) return false;
+    if (body.context_management !== undefined && !(fields(body.context_management, ["edits"]) &&
+      list(body.context_management.edits, (edit) => fields(edit, ["type", "keep"]) &&
+        edit.type === "clear_thinking_20251015" && edit.keep === "all"))) return false;
+    if (body.metadata !== undefined && !(fields(body.metadata, ["user_id"]) &&
+      (!("user_id" in body.metadata) || typeof body.metadata.user_id === "string"))) return false;
+  }
   if (
     body.tools !== undefined &&
     !list(body.tools, (tool) => {
@@ -131,7 +154,8 @@ function qualifiedInput(protocol: string, body: ObjectValue): boolean {
         return (
           fields(tool, ["type", "function"]) &&
           tool.type === "function" &&
-          fields(tool.function, ["name", "description", "parameters"])
+          fields(tool.function, ["name", "description", "parameters", "strict"]) &&
+          (!("strict" in tool.function) || tool.function.strict === false)
         );
       if (protocol === "responses")
         return (
@@ -143,7 +167,8 @@ function qualifiedInput(protocol: string, body: ObjectValue): boolean {
             "strict",
           ]) && tool.type === "function"
         );
-      return fields(tool, ["name", "description", "input_schema"]);
+      return fields(tool, ["name", "description", "input_schema", "defer_loading", ...(codex ? ["cache_control"] : [])]) &&
+        (!("defer_loading" in tool) || typeof tool.defer_loading === "boolean") && cache(tool, codex);
     })
   )
     return false;
@@ -159,6 +184,8 @@ function qualifiedInput(protocol: string, body: ObjectValue): boolean {
           : "name" in choice)
       )
         return false;
+      if (choice.type === "tool" && Array.isArray(body.tools) &&
+        body.tools.some((tool) => object(tool) && tool.name === choice.name && tool.defer_loading === true)) return false;
     } else if (typeof choice === "string") {
       if (!["auto", "none", "required"].includes(choice)) return false;
     } else if (protocol === "responses") {
@@ -224,7 +251,10 @@ function qualifiedInput(protocol: string, body: ObjectValue): boolean {
           "tool_calls",
           "tool_call_id",
           "name",
+          "reasoning_content",
         ]) ||
+        ("reasoning_content" in message &&
+          (message.role !== "assistant" || (message.reasoning_content !== null && typeof message.reasoning_content !== "string"))) ||
         !["system", "developer", "user", "assistant", "tool"].includes(
           String(message.role),
         ) ||
@@ -248,26 +278,34 @@ function qualifiedInput(protocol: string, body: ObjectValue): boolean {
       );
     });
   }
-  if (body.system !== undefined && !content(body.system, ["text"]))
+  if (body.system !== undefined && !content(body.system, ["text"], codex))
     return false;
   return list(body.messages, (message) => {
     if (
       !fields(message, ["role", "content"]) ||
-      !["user", "assistant"].includes(String(message.role))
+      !["user", "assistant", "system"].includes(String(message.role))
     )
       return false;
     if (typeof message.content === "string") return true;
     return list(message.content, (block) => {
-      if (text(block, ["text"])) return true;
+      if (text(block, ["text"], codex)) return true;
       if (!object(block)) return false;
+      // Clients echo the thinking this bridge streamed; pi-ai replays its signature as-is.
+      if (message.role === "assistant" && block.type === "thinking")
+        return (
+          fields(block, ["type", "thinking", "signature"]) && typeof block.thinking === "string" &&
+          (!("signature" in block) || typeof block.signature === "string")
+        );
+      if (message.role === "assistant" && block.type === "redacted_thinking")
+        return fields(block, ["type", "data"]) && typeof block.data === "string";
       if (message.role === "assistant" && block.type === "tool_use")
         return (
-          fields(block, ["type", "id", "name", "input"]) && object(block.input)
+          fields(block, ["type", "id", "name", "input", ...(codex ? ["cache_control"] : [])]) && cache(block, codex) && object(block.input)
         );
       if (message.role === "user" && block.type === "tool_result")
         return (
-          fields(block, ["type", "tool_use_id", "content", "is_error"]) &&
-          (block.content === undefined || content(block.content, ["text"]))
+          fields(block, ["type", "tool_use_id", "content", "is_error", ...(codex ? ["cache_control"] : [])]) && cache(block, codex) &&
+          (block.content === undefined || content(block.content, ["text"], codex))
         );
       return false;
     });
@@ -285,7 +323,13 @@ try {
   const { protocol, url, key, body } = request;
   const codex = request.subscription === "codex";
   if (request.subscription && !codex) throw new Error();
-  if (codex && (url !== "https://chatgpt.com/backend-api/codex" || !key)) throw new Error();
+  // The gateway's validated client session. Codex keys prompt-cache affinity on it.
+  const session = request.session;
+  if (session !== undefined && !(typeof session === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(session)))
+    throw new Error();
+  if (codex && (url !== "https://chatgpt.com/backend-api/codex" || !key))
+    throw new Error();
   const formats = {
     responses:
       await import("@oh-my-pi/pi-ai/providers/openai-responses-server"),
@@ -339,33 +383,65 @@ try {
       "top_p",
       "top_k",
       "stop_sequences",
+      "thinking",
+      "output_config",
+      "context_management",
+      "metadata",
     ],
   }[protocol as "responses" | "chat" | "anthropic"];
+  // Native Codex streaming: the client body is the wire body. Never parsed or pruned.
+  const native =
+    codex && protocol === "responses" && object(body) && body.stream === true;
+  const nativeValid =
+    native &&
+    body.store === false &&
+    typeof body.model === "string" &&
+    body.model.length > 0 &&
+    (typeof body.input === "string" || Array.isArray(body.input));
   const unsupportedReasoning =
     body.reasoning && Object.keys(body.reasoning).some((k) => k !== "effort");
   const unsupportedStreamOptions =
     body.stream_options &&
     Object.keys(body.stream_options).some((k) => k !== "include_usage");
   if (
-    Object.keys(body).some((k) => !allowed.includes(k)) ||
-    ("store" in body && body.store !== false) ||
-    unsupportedReasoning ||
-    unsupportedStreamOptions ||
-    ("provider" in body && !qualifiedProvider(body.provider)) ||
-    !qualifiedInput(protocol, body)
+    native
+      ? !nativeValid
+      : Object.keys(body).some((k) => !allowed.includes(k)) ||
+        ("store" in body && body.store !== false) ||
+        unsupportedReasoning ||
+        unsupportedStreamOptions ||
+        ("provider" in body && !qualifiedProvider(body.provider)) ||
+        !qualifiedInput(protocol, body, codex)
   ) {
     head(400);
     emit(
       '{"error":{"type":"unsupported_pi_ai_option","message":"Request option is not supported by this transport."}}',
     );
   } else {
-    const parsed = (() => {
-      try {
-        return format.parseRequest(body, new Headers());
-      } catch {
-        throw new UnsupportedInput();
-      }
-    })();
+    // Deferred tools are not loaded. Metadata is a client identifier, never exported.
+    const parseBody = protocol === "anthropic" && Array.isArray(body.tools)
+      ? { ...body, tools: body.tools.filter((tool: ObjectValue) => tool.defer_loading !== true) }
+      : body;
+    const nonStrict = new Set<string>(protocol === "chat" && Array.isArray(body.tools)
+      ? body.tools.filter((tool: any) => tool.function.strict === false).map((tool: any) => tool.function.name)
+      : []);
+    const parsed: ReturnType<typeof format.parseRequest> = native
+      ? {
+          modelId: body.model as string,
+          context: { messages: [] },
+          options: {},
+          stream: true,
+        }
+      : (() => {
+          try {
+            return format.parseRequest(parseBody, new Headers());
+          } catch {
+            throw new UnsupportedInput();
+          }
+        })();
+    for (const tool of parsed.context.tools ?? []) {
+      if (nonStrict.has(tool.name)) tool.strict = false;
+    }
     const { buildModel } = await import("@oh-my-pi/pi-catalog/build");
     const { streamSimple } = await import("@oh-my-pi/pi-ai/stream");
     const api = {
@@ -373,25 +449,73 @@ try {
       chat: "openai-completions",
       anthropic: "anthropic-messages",
     }[protocol as "responses" | "chat" | "anthropic"];
+    const requestedEffort = protocol === "chat" ? body.reasoning_effort :
+      protocol === "responses" ? body.reasoning?.effort : body.output_config?.effort;
     const model = buildModel({
       id: body.model,
       name: body.model,
       api: codex ? "openai-codex-responses" : api,
-      provider: codex ? "openai-codex" : protocol === "anthropic" ? "anthropic" : "openai",
+      provider: codex
+        ? "openai-codex"
+        : protocol === "anthropic"
+          ? "anthropic"
+          : "openai",
       baseUrl: url,
-      reasoning: !!parsed.options.reasoning,
+      reasoning: !!parsed.options.reasoning || (codex && requestedEffort != null),
       input: ["text"],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: 32000,
       maxTokens: 32000,
-    });
+      // Chat clients echo the model's own reasoning_content; replay it instead of dropping it.
+      ...(!codex && protocol === "chat" ? { compat: { replayReasoningContent: true } } : {}),
+    } as Parameters<typeof buildModel>[0]);
+    // Refuse an effort the Codex catalog says this model does not take, instead of a
+    // generic provider failure. A model the catalog does not know is left to the backend.
+    if (codex && requestedEffort != null) {
+      const { getSupportedEfforts, clampThinkingLevelForModel } = await import("@oh-my-pi/pi-catalog/model-thinking");
+      const efforts = getSupportedEfforts(model);
+      if (efforts.length && !efforts.includes(requestedEffort as never)) {
+        if (request.clamp_effort === true) {
+          const clamped = clampThinkingLevelForModel(model, requestedEffort as never);
+          if (!clamped) throw new UnsupportedInput();
+          if (protocol === "chat") body.reasoning_effort = clamped;
+          else if (protocol === "responses") body.reasoning.effort = clamped;
+          else body.output_config.effort = clamped;
+          parsed.options.reasoning = clamped;
+          transmittedEffort = clamped;
+        } else {
+          head(400);
+          emit('{"error":{"type":"unsupported_effort"}}');
+          throw new EffortRefused();
+        }
+      }
+    }
+    if (codex && protocol === "anthropic") {
+      // An Anthropic client echoes the Codex reasoning this bridge streamed as a thinking
+      // signature. pi-ai stamps the turn as Anthropic and would demote it to plain text;
+      // a turn carrying a Codex reasoning item is this subscription's own turn.
+      const codexItem = (signature: unknown) => {
+        try {
+          const item = JSON.parse(signature as string);
+          return item?.type === "reasoning" && typeof item.encrypted_content === "string";
+        } catch {
+          return false;
+        }
+      };
+      for (const message of parsed.context.messages) {
+        if (message.role === "assistant" && message.content.some((c: any) => c.type === "thinking" && codexItem(c.thinkingSignature)))
+          Object.assign(message, { api: model.api, provider: model.provider, model: model.id });
+      }
+    }
     const endpoint =
       url +
-      (codex ? "/responses" : {
-        responses: "/responses",
-        chat: "/chat/completions",
-        anthropic: "/messages",
-      }[protocol as "responses" | "chat" | "anthropic"]);
+      (codex
+        ? "/responses"
+        : {
+            responses: "/responses",
+            chat: "/chat/completions",
+            anthropic: "/messages",
+          }[protocol as "responses" | "chat" | "anthropic"]);
     let fetched = false;
     // Every retry/fallback is denied at the actual network boundary. No redirects,
     // ambient auth, proxy env, alternate URL, or second inference request.
@@ -401,12 +525,14 @@ try {
         throw new Error("pi_ai_network_policy");
       if (
         body.store === false &&
-        (typeof init?.body !== "string" || JSON.parse(init.body).store !== false)
+        (typeof init?.body !== "string" ||
+          JSON.parse(init.body).store !== false)
       )
         throw new UnsupportedInput();
       fetched = true;
       const headers = new Headers(
-        init?.headers ?? (input instanceof Request ? input.headers : undefined),
+        init?.headers ??
+          (input instanceof Request ? input.headers : undefined),
       );
       if (!key) {
         headers.delete("authorization");
@@ -421,21 +547,96 @@ try {
       return response;
     };
     const o = parsed.options;
+    const abort = new AbortController();
+    let nativeFailed = false;
+    let nativeCompleted: string | null = null;
     const options: SimpleStreamOptions = {
+      signal: abort.signal,
       preferWebsockets: false,
       apiKey: key || "omr-no-auth",
       fetch: guardedFetch,
-      onSseEvent: (event) => observeWire(event.data),
+      codexSseMaxAttempts: 1,
+      onSseEvent: native
+        ? (event) => {
+            if (nativeFailed) return;
+            try {
+              const value = JSON.parse(event.data);
+              if (
+                !object(value) ||
+                typeof value.type !== "string" ||
+                !/^[a-zA-Z0-9_.]+$/.test(value.type) ||
+                (event.event && event.event !== value.type) ||
+                (!sse && value.type !== "response.created") ||
+                (sse && value.type === "response.created") ||
+                nativeCompleted ||
+                [value, value.response, value.item,
+                  ...(object(value.response) && Array.isArray(value.response.output) ? value.response.output : [])].some(
+                  (envelope) =>
+                    object(envelope) &&
+                    (envelope.error != null ||
+                      ["failed", "cancelled", "incomplete"].includes(
+                        String(envelope.status),
+                      )),
+                ) ||
+                [
+                  "error",
+                  "response.failed",
+                  "response.incomplete",
+                  "response.cancelled",
+                ].includes(value.type)
+              )
+                throw new Error();
+              if (
+                value.type === "response.created" ||
+                value.type === "response.completed"
+              ) {
+                const response = value.response;
+                if (
+                  !object(response) ||
+                  typeof response.id !== "string" ||
+                  !response.id ||
+                  !Array.isArray(response.output) ||
+                  response.status !==
+                    (value.type === "response.created"
+                      ? "in_progress"
+                      : "completed")
+                )
+                  throw new Error();
+              }
+              observeWire(event.data);
+              if (!began) head(200, "text/event-stream");
+              sse = true;
+              const packet = `event: ${value.type}\ndata: ${JSON.stringify(value)}\n\n`;
+              if (value.type === "response.completed") nativeCompleted = packet;
+              else emit(packet);
+            } catch {
+              // pi-utils catches observer exceptions, so latch failure explicitly.
+              nativeFailed = true;
+              abort.abort();
+            }
+          }
+        : (event) => observeWire(event.data),
       maxRetryDelayMs: 0,
-      cacheRetention: "none",
+      // Codex only: session headers, and prompt_cache_key on analyzed requests.
+      sessionId: codex ? session : undefined,
+      cacheRetention: codex && session ? "short" : "none",
       // This public hook runs after SDK request conversion, before serialization.
-      onPayload:
-        body.provider === undefined && body.store === undefined
+      onPayload: native
+        ? () => body
+        : body.provider === undefined && body.store === undefined && nonStrict.size === 0
           ? undefined
           : (payload) => {
               if (!object(payload)) throw new UnsupportedInput();
-              if (body.provider !== undefined) payload.provider = body.provider;
+              if (body.provider !== undefined)
+                payload.provider = body.provider;
               if (body.store === false) payload.store = false;
+              if (nonStrict.size && Array.isArray(payload.tools)) {
+                for (const tool of payload.tools) {
+                  if (!object(tool)) continue;
+                  const fn = object(tool.function) ? tool.function : tool;
+                  if (typeof fn.name === "string" && nonStrict.has(fn.name)) fn.strict = false;
+                }
+              }
               return payload;
             },
       maxTokens: o.maxOutputTokens,
@@ -453,7 +654,17 @@ try {
           : o.toolChoice,
     };
     const events = streamSimple(model, parsed.context, options);
-    if (parsed.stream) {
+    if (native) {
+      const message = await events.result();
+      if (
+        nativeFailed ||
+        !nativeCompleted ||
+        message.stopReason === "error" ||
+        message.stopReason === "aborted"
+      )
+        throw new Error();
+      emit(nativeCompleted);
+    } else if (parsed.stream) {
       // Prime the adapter before emitting HTTP success. Failures never carry raw
       // provider bodies through pi-ai's error encoder.
       const iterator = events[Symbol.asyncIterator]();
@@ -493,13 +704,19 @@ try {
   }
   }
 } catch (error) {
-  if (control) {
+  if (error instanceof EffortRefused) {
+    // The explicit 400 has already been emitted.
+  } else if (control) {
     process.stdout.write('{"error":"subscription_failed"}\n');
     process.exitCode = 1;
   } else if (error instanceof UnsupportedInput && !began) {
     head(400);
     emit(
       '{"error":{"type":"unsupported_pi_ai_option","message":"Request option is not supported by this transport."}}',
+    );
+  } else if (sse) {
+    emit(
+      'event: error\ndata: {"type":"error","error":{"type":"pi_ai_error","message":"Provider stream failed."}}\n\n',
     );
   } else fail();
 } finally {

@@ -169,6 +169,8 @@ class DistributionTest(unittest.TestCase):
             "jev_decider.py",
             "requirements-s1d1.txt",
             "desktop/s1d1-requirements.lock",
+            "desktop_windows.py",
+            "desktop/s1d1-windows-requirements.lock",
         ):
             self.assertIn(name, inputs)
             self.assertTrue((ROOT / name).is_file())

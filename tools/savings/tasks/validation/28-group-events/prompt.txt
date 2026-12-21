@@ -1,0 +1,1 @@
+Implement group_events to group event dictionaries by their type while retaining input order within each group.

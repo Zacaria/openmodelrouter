@@ -488,6 +488,34 @@ header {
   padding: 20px 0 0;
   margin-bottom: 10px;
 }
+.client-access .context-mode {
+  border-top: 1px solid var(--line);
+}
+.context-mode .switch-label {
+  min-height: 44px;
+}
+.context-mode-row {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.context-mode-row small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.context-mode-command {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.context-mode-command code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.context-mode-command button {
+  min-height: 44px;
+  min-width: 44px;
+}
 .overview-panels h2,
 .topology h2 {
   font-family: var(--font-editorial);

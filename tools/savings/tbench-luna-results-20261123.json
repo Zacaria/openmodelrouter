@@ -1,0 +1,1704 @@
+{
+ "benchmark": "terminal-bench@2.0 (Harbor verifiers)",
+ "tasks": [
+  "adaptive-rejection-sampler",
+  "break-filter-js-from-html",
+  "build-cython-ext",
+  "build-pmars",
+  "caffe-cifar-10",
+  "chess-best-move",
+  "cobol-modernization",
+  "code-from-image",
+  "constraints-scheduling",
+  "count-dataset-tokens",
+  "crack-7z-hash",
+  "custom-memory-heap-crash",
+  "db-wal-recovery",
+  "dna-insert",
+  "extract-elf",
+  "filter-js-from-html",
+  "financial-document-processor",
+  "fix-git",
+  "gcode-to-text",
+  "git-leak-recovery",
+  "git-multibranch",
+  "headless-terminal",
+  "hf-model-inference",
+  "kv-store-grpc",
+  "large-scale-text-editing",
+  "largest-eigenval",
+  "log-summary-date-ranges",
+  "mailman",
+  "merge-diff-arc-agi-task",
+  "modernize-scientific-stack",
+  "mteb-retrieve",
+  "multi-source-data-merger",
+  "nginx-request-logging",
+  "openssl-selfsigned-cert",
+  "overfull-hbox",
+  "polyglot-c-py",
+  "prove-plus-comm",
+  "pypi-server",
+  "pytorch-model-cli",
+  "pytorch-model-recovery",
+  "qemu-alpine-ssh",
+  "qemu-startup",
+  "query-optimize",
+  "raman-fitting",
+  "regex-log",
+  "sanitize-git-repo",
+  "sqlite-db-truncate",
+  "sqlite-with-gcov",
+  "tune-mjcf",
+  "vulnerable-secret"
+ ],
+ "arms": {
+  "luna": {
+   "solved": [
+    17,
+    13
+   ],
+   "usd": [
+    0.398461,
+    0.40012
+   ],
+   "mean_usd": 0.39929,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-luna-luna",
+     "window": [
+      "2026-11-23T08:29:45.146075Z",
+      "2026-11-23T12:10:13.427216Z"
+     ],
+     "solved": 17,
+     "trials": 50,
+     "usd": 0.398461,
+     "requests": 560,
+     "requests_by_model": {
+      "gpt-6-luna low": 560
+     },
+     "requests_by_effort_sent": {
+      "low": 560
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {
+      "AgentTimeoutError": 2,
+      "EnvironmentStartTimeoutError": 4,
+      "VerifierTimeoutError": 3
+     },
+     "tasks": [
+      {
+       "task": "adaptive-rejection-sampler",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 422,
+       "requests": 18,
+       "requests_by_model": {
+        "gpt-6-luna low": 18
+       },
+       "requests_by_effort_sent": {
+        "low": 18
+       },
+       "usd": 0.01377,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "break-filter-js-from-html",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 12,
+       "requests": 1,
+       "requests_by_model": {
+        "gpt-6-luna low": 1
+       },
+       "requests_by_effort_sent": {
+        "low": 1
+       },
+       "usd": 0.000751,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "build-cython-ext",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 526,
+       "requests": 37,
+       "requests_by_model": {
+        "gpt-6-luna low": 37
+       },
+       "requests_by_effort_sent": {
+        "low": 37
+       },
+       "usd": 0.041233,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "build-pmars",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 226,
+       "requests": 13,
+       "requests_by_model": {
+        "gpt-6-luna low": 13
+       },
+       "requests_by_effort_sent": {
+        "low": 13
+       },
+       "usd": 0.011008,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "caffe-cifar-10",
+       "solved": false,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 1224,
+       "requests": 53,
+       "requests_by_model": {
+        "gpt-6-luna low": 53
+       },
+       "requests_by_effort_sent": {
+        "low": 53
+       },
+       "usd": 0.073442,
+       "unpriced_requests": 4,
+       "failed_receipts": []
+      },
+      {
+       "task": "chess-best-move",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 84,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.003105,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "cobol-modernization",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 125,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6-luna low": 12
+       },
+       "requests_by_effort_sent": {
+        "low": 12
+       },
+       "usd": 0.007656,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "code-from-image",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 78,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.001342,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "constraints-scheduling",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 72,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.002515,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "count-dataset-tokens",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 355,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6-luna low": 12
+       },
+       "requests_by_effort_sent": {
+        "low": 12
+       },
+       "usd": 0.005152,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "crack-7z-hash",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 503,
+       "requests": 19,
+       "requests_by_model": {
+        "gpt-6-luna low": 19
+       },
+       "requests_by_effort_sent": {
+        "low": 19
+       },
+       "usd": 0.008026,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "custom-memory-heap-crash",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 123,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.003988,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "db-wal-recovery",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 218,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.002023,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "dna-insert",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 355,
+       "requests": 18,
+       "requests_by_model": {
+        "gpt-6-luna low": 18
+       },
+       "requests_by_effort_sent": {
+        "low": 18
+       },
+       "usd": 0.012476,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "extract-elf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 116,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.001792,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "filter-js-from-html",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 100,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.003,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "financial-document-processor",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 249,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6-luna low": 11
+       },
+       "requests_by_effort_sent": {
+        "low": 11
+       },
+       "usd": 0.005146,
+       "unpriced_requests": 3,
+       "failed_receipts": []
+      },
+      {
+       "task": "fix-git",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 104,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6-luna low": 8
+       },
+       "requests_by_effort_sent": {
+        "low": 8
+       },
+       "usd": 0.002633,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "gcode-to-text",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 163,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6-luna low": 14
+       },
+       "requests_by_effort_sent": {
+        "low": 14
+       },
+       "usd": 0.007353,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "git-leak-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 66,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.000908,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "git-multibranch",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 68,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.002078,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "headless-terminal",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 107,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.003384,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "hf-model-inference",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "kv-store-grpc",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 91,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.001808,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "large-scale-text-editing",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 232,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6-luna low": 8
+       },
+       "requests_by_effort_sent": {
+        "low": 8
+       },
+       "usd": 0.002165,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "largest-eigenval",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 369,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6-luna low": 14
+       },
+       "requests_by_effort_sent": {
+        "low": 14
+       },
+       "usd": 0.007076,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "log-summary-date-ranges",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 93,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.001434,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "mailman",
+       "solved": true,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 2570,
+       "requests": 39,
+       "requests_by_model": {
+        "gpt-6-luna low": 39
+       },
+       "requests_by_effort_sent": {
+        "low": 39
+       },
+       "usd": 0.049242,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "merge-diff-arc-agi-task",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 247,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6-luna low": 14
+       },
+       "requests_by_effort_sent": {
+        "low": 14
+       },
+       "usd": 0.007053,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "modernize-scientific-stack",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "mteb-retrieve",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "multi-source-data-merger",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 44,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6-luna low": 4
+       },
+       "requests_by_effort_sent": {
+        "low": 4
+       },
+       "usd": 0.001697,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "nginx-request-logging",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 62,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.004233,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "openssl-selfsigned-cert",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 37,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.002505,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "overfull-hbox",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 169,
+       "requests": 17,
+       "requests_by_model": {
+        "gpt-6-luna low": 17
+       },
+       "requests_by_effort_sent": {
+        "low": 17
+       },
+       "usd": 0.024074,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "polyglot-c-py",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 21,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.001469,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "prove-plus-comm",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 23,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.001249,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pypi-server",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 79,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6-luna low": 9
+       },
+       "requests_by_effort_sent": {
+        "low": 9
+       },
+       "usd": 0.005397,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pytorch-model-cli",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 201,
+       "requests": 24,
+       "requests_by_model": {
+        "gpt-6-luna low": 24
+       },
+       "requests_by_effort_sent": {
+        "low": 24
+       },
+       "usd": 0.020794,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pytorch-model-recovery",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "qemu-alpine-ssh",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 121,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6-luna low": 15
+       },
+       "requests_by_effort_sent": {
+        "low": 15
+       },
+       "usd": 0.004961,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "qemu-startup",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 633,
+       "requests": 21,
+       "requests_by_model": {
+        "gpt-6-luna low": 21
+       },
+       "requests_by_effort_sent": {
+        "low": 21
+       },
+       "usd": 0.007675,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "query-optimize",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 593,
+       "requests": 20,
+       "requests_by_model": {
+        "gpt-6-luna low": 20
+       },
+       "requests_by_effort_sent": {
+        "low": 20
+       },
+       "usd": 0.007871,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "raman-fitting",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 122,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6-luna low": 9
+       },
+       "requests_by_effort_sent": {
+        "low": 9
+       },
+       "usd": 0.002701,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "regex-log",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 72,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.0015,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "sanitize-git-repo",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 78,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.004239,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "sqlite-db-truncate",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 124,
+       "requests": 17,
+       "requests_by_model": {
+        "gpt-6-luna low": 17
+       },
+       "requests_by_effort_sent": {
+        "low": 17
+       },
+       "usd": 0.007992,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "sqlite-with-gcov",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 250,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6-luna low": 12
+       },
+       "requests_by_effort_sent": {
+        "low": 12
+       },
+       "usd": 0.003583,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "tune-mjcf",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 337,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6-luna low": 15
+       },
+       "requests_by_effort_sent": {
+        "low": 15
+       },
+       "usd": 0.009709,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "vulnerable-secret",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 62,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6-luna low": 9
+       },
+       "requests_by_effort_sent": {
+        "low": 9
+       },
+       "usd": 0.005253,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-luna-luna",
+     "window": [
+      "2026-11-23T08:29:45.372506Z",
+      "2026-11-23T12:01:01.829097Z"
+     ],
+     "solved": 13,
+     "trials": 50,
+     "usd": 0.40012,
+     "requests": 557,
+     "requests_by_model": {
+      "gpt-6-luna low": 557
+     },
+     "requests_by_effort_sent": {
+      "low": 557
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {
+      "AgentTimeoutError": 2,
+      "EnvironmentStartTimeoutError": 3,
+      "VerifierTimeoutError": 5
+     },
+     "tasks": [
+      {
+       "task": "adaptive-rejection-sampler",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 804,
+       "requests": 26,
+       "requests_by_model": {
+        "gpt-6-luna low": 26
+       },
+       "requests_by_effort_sent": {
+        "low": 26
+       },
+       "usd": 0.02759,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "break-filter-js-from-html",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 11,
+       "requests": 1,
+       "requests_by_model": {
+        "gpt-6-luna low": 1
+       },
+       "requests_by_effort_sent": {
+        "low": 1
+       },
+       "usd": 0.00075,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "build-cython-ext",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 488,
+       "requests": 26,
+       "requests_by_model": {
+        "gpt-6-luna low": 26
+       },
+       "requests_by_effort_sent": {
+        "low": 26
+       },
+       "usd": 0.033416,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "build-pmars",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 321,
+       "requests": 23,
+       "requests_by_model": {
+        "gpt-6-luna low": 23
+       },
+       "requests_by_effort_sent": {
+        "low": 23
+       },
+       "usd": 0.020885,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "caffe-cifar-10",
+       "solved": false,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 1211,
+       "requests": 50,
+       "requests_by_model": {
+        "gpt-6-luna low": 50
+       },
+       "requests_by_effort_sent": {
+        "low": 50
+       },
+       "usd": 0.057757,
+       "unpriced_requests": 2,
+       "failed_receipts": [
+        {
+         "request_id": "1c59892f-efca-48cf-a441-fa3fbf8fe9bf",
+         "status": "cancelled",
+         "error": "request_failed",
+         "elapsed_ms": 35063.108414411545,
+         "ts": "2026-11-23T09:08:49.702+00:00"
+        }
+       ]
+      },
+      {
+       "task": "chess-best-move",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 74,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.002456,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "cobol-modernization",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 81,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.003501,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "code-from-image",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 77,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.000961,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "constraints-scheduling",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 77,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.002915,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "count-dataset-tokens",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 350,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6-luna low": 12
+       },
+       "requests_by_effort_sent": {
+        "low": 12
+       },
+       "usd": 0.00524,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "crack-7z-hash",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 641,
+       "requests": 21,
+       "requests_by_model": {
+        "gpt-6-luna low": 21
+       },
+       "requests_by_effort_sent": {
+        "low": 21
+       },
+       "usd": 0.009188,
+       "unpriced_requests": 4,
+       "failed_receipts": []
+      },
+      {
+       "task": "custom-memory-heap-crash",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 374,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6-luna low": 11
+       },
+       "requests_by_effort_sent": {
+        "low": 11
+       },
+       "usd": 0.009387,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "db-wal-recovery",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 134,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6-luna low": 8
+       },
+       "requests_by_effort_sent": {
+        "low": 8
+       },
+       "usd": 0.002124,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "dna-insert",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 284,
+       "requests": 20,
+       "requests_by_model": {
+        "gpt-6-luna low": 20
+       },
+       "requests_by_effort_sent": {
+        "low": 20
+       },
+       "usd": 0.013287,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "extract-elf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 78,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.00241,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "filter-js-from-html",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 83,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.001505,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "financial-document-processor",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 68,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6-luna low": 4
+       },
+       "requests_by_effort_sent": {
+        "low": 4
+       },
+       "usd": 0.000912,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "fix-git",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 151,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6-luna low": 10
+       },
+       "requests_by_effort_sent": {
+        "low": 10
+       },
+       "usd": 0.006892,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "gcode-to-text",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 136,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6-luna low": 12
+       },
+       "requests_by_effort_sent": {
+        "low": 12
+       },
+       "usd": 0.009284,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "git-leak-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 42,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.000998,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "git-multibranch",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 121,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6-luna low": 10
+       },
+       "requests_by_effort_sent": {
+        "low": 10
+       },
+       "usd": 0.00676,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "headless-terminal",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 140,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6-luna low": 10
+       },
+       "requests_by_effort_sent": {
+        "low": 10
+       },
+       "usd": 0.006506,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "hf-model-inference",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "kv-store-grpc",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 68,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.002537,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "large-scale-text-editing",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 301,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6-luna low": 10
+       },
+       "requests_by_effort_sent": {
+        "low": 10
+       },
+       "usd": 0.003079,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "largest-eigenval",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 186,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6-luna low": 8
+       },
+       "requests_by_effort_sent": {
+        "low": 8
+       },
+       "usd": 0.002584,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "log-summary-date-ranges",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 86,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.001803,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "mailman",
+       "solved": false,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 2582,
+       "requests": 37,
+       "requests_by_model": {
+        "gpt-6-luna low": 37
+       },
+       "requests_by_effort_sent": {
+        "low": 37
+       },
+       "usd": 0.044686,
+       "unpriced_requests": 3,
+       "failed_receipts": []
+      },
+      {
+       "task": "merge-diff-arc-agi-task",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 347,
+       "requests": 13,
+       "requests_by_model": {
+        "gpt-6-luna low": 13
+       },
+       "requests_by_effort_sent": {
+        "low": 13
+       },
+       "usd": 0.003804,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "modernize-scientific-stack",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 47,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.002282,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "mteb-retrieve",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "multi-source-data-merger",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 54,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.002652,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "nginx-request-logging",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 51,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.002492,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "openssl-selfsigned-cert",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 44,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.002076,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "overfull-hbox",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 175,
+       "requests": 19,
+       "requests_by_model": {
+        "gpt-6-luna low": 19
+       },
+       "requests_by_effort_sent": {
+        "low": 19
+       },
+       "usd": 0.022582,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "polyglot-c-py",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 21,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "low": 3
+       },
+       "usd": 0.000883,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "prove-plus-comm",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 23,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "requests_by_effort_sent": {
+        "low": 5
+       },
+       "usd": 0.001685,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pypi-server",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 60,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.002858,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pytorch-model-cli",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 407,
+       "requests": 22,
+       "requests_by_model": {
+        "gpt-6-luna low": 22
+       },
+       "requests_by_effort_sent": {
+        "low": 22
+       },
+       "usd": 0.014796,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "pytorch-model-recovery",
+       "solved": false,
+       "exception": "EnvironmentStartTimeoutError",
+       "agent_seconds": null,
+       "requests": 0,
+       "requests_by_model": {},
+       "requests_by_effort_sent": {},
+       "usd": 0,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "qemu-alpine-ssh",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 64,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6-luna low": 10
+       },
+       "requests_by_effort_sent": {
+        "low": 10
+       },
+       "usd": 0.002659,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "qemu-startup",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 97,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.003247,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "query-optimize",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 493,
+       "requests": 17,
+       "requests_by_model": {
+        "gpt-6-luna low": 17
+       },
+       "requests_by_effort_sent": {
+        "low": 17
+       },
+       "usd": 0.007191,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "raman-fitting",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 241,
+       "requests": 20,
+       "requests_by_model": {
+        "gpt-6-luna low": 20
+       },
+       "requests_by_effort_sent": {
+        "low": 20
+       },
+       "usd": 0.015233,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "regex-log",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 32,
+       "requests": 2,
+       "requests_by_model": {
+        "gpt-6-luna low": 2
+       },
+       "requests_by_effort_sent": {
+        "low": 2
+       },
+       "usd": 0.000676,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "sanitize-git-repo",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 54,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "requests_by_effort_sent": {
+        "low": 6
+       },
+       "usd": 0.004266,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "sqlite-db-truncate",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 64,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6-luna low": 9
+       },
+       "requests_by_effort_sent": {
+        "low": 9
+       },
+       "usd": 0.004659,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "sqlite-with-gcov",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 497,
+       "requests": 30,
+       "requests_by_model": {
+        "gpt-6-luna low": 30
+       },
+       "requests_by_effort_sent": {
+        "low": 30
+       },
+       "usd": 0.015046,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "tune-mjcf",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 167,
+       "requests": 16,
+       "requests_by_model": {
+        "gpt-6-luna low": 16
+       },
+       "requests_by_effort_sent": {
+        "low": 16
+       },
+       "usd": 0.00677,
+       "unpriced_requests": 2,
+       "failed_receipts": []
+      },
+      {
+       "task": "vulnerable-secret",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 43,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "requests_by_effort_sent": {
+        "low": 7
+       },
+       "usd": 0.00485,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

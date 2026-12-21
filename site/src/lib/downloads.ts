@@ -27,11 +27,6 @@ export const platforms = [
     label: "macOS · Apple Silicon (arm64)",
   },
   {
-    os: "macos",
-    arch: "x64",
-    label: "macOS · Intel (x64)",
-  },
-  {
     os: "windows",
     arch: "x64",
     label: "Windows · x64",

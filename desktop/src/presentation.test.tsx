@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { invoke } from "@tauri-apps/api/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Topology, ReceiptDetails } from "./components/observability";
 import type { Config, Receipt } from "./types";
-import App from "./App";
+import App, { ReasoningEffortSettings } from "./App";
 import { version } from "../package.json";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 export const config: Config = {
   connections: [],
@@ -13,6 +16,12 @@ export const config: Config = {
   max_messages: null,
   expected_output: 500,
   switch_margin: 0.1,
+  effort_tier: null,
+  cascade_accept: 3,
+  conversation_messages: 0,
+  new_task_threshold: 0.5,
+  tool_delegation: null,
+  reasoning_effort: "harness",
   baseline: null,
   decider: null,
 };
@@ -25,6 +34,40 @@ const receipt: Receipt = {
   model_observed: null,
   usage: {},
 };
+
+describe("reasoning effort settings", () => {
+  it("renders the selected value and updates the draft", () => {
+    const edit = vi.fn();
+    const tree = ReasoningEffortSettings({ draft: config, edit });
+    const html = renderToStaticMarkup(tree);
+    expect(html).toContain("Niveau de réflexion");
+    expect(html).toContain("Celui de l’agent");
+    expect(html).toContain("le décideur choisit");
+    expect(html).toContain("l’effort de chaque requête");
+    const field = tree.props.children[2];
+    const select = field.props.children;
+    select.props.onValueChange("decider");
+    expect(edit).toHaveBeenCalledWith({
+      ...config,
+      reasoning_effort: "decider",
+    });
+  });
+});
+
+it("shows decision effort provenance and score", () => {
+  const html = renderToStaticMarkup(
+    <ReceiptDetails
+      receipt={{
+        ...receipt,
+        effort_transmitted: "medium",
+        effort_source: "decider",
+        decision_score: 0.55,
+      }}
+    />,
+  );
+  expect(html).toContain("décideur");
+  expect(html).toContain("0.55");
+});
 
 describe("local routing presentation", () => {
   it("separates the local breadcrumb from the editorial page heading", () => {
@@ -66,6 +109,7 @@ describe("local routing presentation", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("Connexion au moteur…");
     expect(html).toContain("/brand/app-128.png");
+    expect(html).toContain(`v${version}`);
     expect(html).not.toContain("12 840");
   });
   it("shows empty topology without fabricating a route or available decider", () => {
@@ -111,6 +155,57 @@ describe("local routing presentation", () => {
     expect(html).toContain("Coût de continuité");
     expect(html).toContain("candidate-a");
     expect(html).toContain("Métadonnées complètes");
+  });
+  it.each([
+    ["decider_not_configured", "Le mode direct reste disponible."],
+    ["invalid_decision", "Aucun modèle n’a été lancé."],
+    ["no_compatible_candidates", "Aucun modèle actif n’est compatible"],
+    [
+      "continuity_route_unavailable",
+      "Ne rejouez pas un résultat d’outil sur une autre route.",
+    ],
+  ])("explains %s while keeping its technical code", (error, guidance) => {
+    const html = renderToStaticMarkup(
+      <ReceiptDetails receipt={{ ...receipt, status: "blocked", error }} />,
+    );
+    const alert =
+      html.match(/<div[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(alert).toContain(guidance);
+    expect(alert).toContain(`<code>${error}</code>`);
+    expect(alert).not.toContain("<button");
+  });
+  it.each(["future_error", "constructor", "toString", "__proto__"])(
+    "does not invent a cause for unknown code %s",
+    (error) => {
+      const html = renderToStaticMarkup(
+        <ReceiptDetails receipt={{ ...receipt, status: "error", error }} />,
+      );
+      expect(html).toContain(
+        "Action impossible. Vérifiez les réglages et l’état du moteur.",
+      );
+      expect(html).toContain(`<code>${error}</code>`);
+    },
+  );
+  it("escapes an unknown error without sending a request or invoking IPC", () => {
+    const network = vi.spyOn(globalThis, "fetch");
+    vi.mocked(invoke).mockClear();
+    try {
+      const html = renderToStaticMarkup(
+        <ReceiptDetails
+          receipt={{
+            ...receipt,
+            status: "error",
+            error: "<img src=x onerror=alert(1)>",
+          }}
+        />,
+      );
+      expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+      expect(html).not.toContain("<img");
+      expect(network).not.toHaveBeenCalled();
+      expect(invoke).not.toHaveBeenCalled();
+    } finally {
+      network.mockRestore();
+    }
   });
   it("keeps native session receipts out of HTTP topology selection", () => {
     const html = renderToStaticMarkup(

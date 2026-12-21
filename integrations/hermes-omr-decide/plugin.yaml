@@ -1,0 +1,15 @@
+name: omr-decide
+version: 0.2.0
+api_version: 1
+description: Let OMR pick the Claude model and effort for each chat turn; Claude is still called directly.
+config_schema:
+  url:
+    type: string
+    default: "http://127.0.0.1:8767/v1/decide"
+    label: OMR decide endpoint
+    description: Loopback URL of an OMR gateway serving POST /v1/decide.
+  providers:
+    type: string
+    default: "claude-subscription-directsdk-experimental"
+    label: Providers routed by OMR
+    description: Comma-separated Hermes provider ids whose requests get the OMR model.

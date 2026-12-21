@@ -1,0 +1,75 @@
+django__django-10999	<15 min fix
+django__django-11490	<15 min fix
+django__django-11880	<15 min fix
+django__django-13410	<15 min fix
+django__django-13741	<15 min fix
+django__django-13821	<15 min fix
+matplotlib__matplotlib-13989	<15 min fix
+matplotlib__matplotlib-22719	<15 min fix
+pytest-dev__pytest-10081	<15 min fix
+scikit-learn__scikit-learn-13328	<15 min fix
+scikit-learn__scikit-learn-14496	<15 min fix
+sphinx-doc__sphinx-10323	<15 min fix
+sphinx-doc__sphinx-9698	<15 min fix
+sympy__sympy-20916	<15 min fix
+sympy__sympy-24562	<15 min fix
+django__django-11276	15 min - 1 hour
+django__django-11333	15 min - 1 hour
+django__django-11532	15 min - 1 hour
+django__django-11740	15 min - 1 hour
+django__django-13028	15 min - 1 hour
+django__django-13279	15 min - 1 hour
+django__django-15382	15 min - 1 hour
+django__django-16527	15 min - 1 hour
+matplotlib__matplotlib-23314	15 min - 1 hour
+matplotlib__matplotlib-24870	15 min - 1 hour
+pydata__xarray-7229	15 min - 1 hour
+pytest-dev__pytest-10051	15 min - 1 hour
+sphinx-doc__sphinx-9673	15 min - 1 hour
+sympy__sympy-19040	15 min - 1 hour
+sympy__sympy-20154	15 min - 1 hour
+astropy__astropy-13398	1-4 hours
+astropy__astropy-13579	1-4 hours
+astropy__astropy-14369	1-4 hours
+django__django-10554	1-4 hours
+django__django-11138	1-4 hours
+django__django-11400	1-4 hours
+django__django-11885	1-4 hours
+django__django-12325	1-4 hours
+django__django-12708	1-4 hours
+django__django-13128	1-4 hours
+django__django-13212	1-4 hours
+django__django-13344	1-4 hours
+django__django-13449	1-4 hours
+django__django-13837	1-4 hours
+django__django-14007	1-4 hours
+django__django-14011	1-4 hours
+django__django-14631	1-4 hours
+django__django-15128	1-4 hours
+django__django-15268	1-4 hours
+django__django-15503	1-4 hours
+django__django-15629	1-4 hours
+django__django-15957	1-4 hours
+django__django-16263	1-4 hours
+django__django-16560	1-4 hours
+django__django-16631	1-4 hours
+pydata__xarray-3993	1-4 hours
+pylint-dev__pylint-4551	1-4 hours
+pylint-dev__pylint-8898	1-4 hours
+pytest-dev__pytest-10356	1-4 hours
+pytest-dev__pytest-5787	1-4 hours
+pytest-dev__pytest-6197	1-4 hours
+scikit-learn__scikit-learn-25102	1-4 hours
+sphinx-doc__sphinx-11510	1-4 hours
+sphinx-doc__sphinx-8548	1-4 hours
+sphinx-doc__sphinx-9229	1-4 hours
+sphinx-doc__sphinx-9461	1-4 hours
+sympy__sympy-12489	1-4 hours
+sympy__sympy-13852	1-4 hours
+sympy__sympy-14248	1-4 hours
+sympy__sympy-16597	1-4 hours
+sympy__sympy-17630	1-4 hours
+sympy__sympy-18199	1-4 hours
+pydata__xarray-6992	>4 hours
+sphinx-doc__sphinx-7590	>4 hours
+sympy__sympy-13878	>4 hours

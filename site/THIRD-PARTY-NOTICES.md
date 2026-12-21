@@ -10,7 +10,7 @@ Sources Google Fonts utilisées :
 
 Ces fichiers sont servis localement ; aucun appel Google Fonts n’est effectué par le site. Georgia et les autres replis système ne sont pas redistribués.
 
-Logo et références visuelles : originaux fournis par Zacaria, conservés dans `brand/originals/`. Le logo fourni est redimensionné sans nouveau tracé pour la landing et son favicon ; il n’est pas sous la licence shadcn. Voir `ART-DIRECTION.md` pour provenance, empreintes et usages.
+Logo et références visuelles : originaux du projet, conservés dans `brand/originals/`. Le logo fourni est redimensionné sans nouveau tracé pour la landing et son favicon ; il n’est pas sous la licence shadcn.
 
 # shadcn/ui
 

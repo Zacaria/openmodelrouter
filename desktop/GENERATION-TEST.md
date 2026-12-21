@@ -89,6 +89,5 @@ changement dans `desktop/src`, Rust, la gateway générale ou les reçus de tran
 
 Aucun fournisseur, coffre personnel, interface Mac ou paquet gelé nouveau testé.
 Frontend inchangé : aucun build UI/Rust/DMG effectué ici. La qualification native
-et le fournisseur réel appartiennent à la composition `t_0fcc8c66`, après revue
-indépendante du candidat exact. Le budget1024 peut encore être insuffisant pour
+et le fournisseur réel se vérifient sur le paquet de release. Le budget1024 peut encore être insuffisant pour
 certains modèles ; le diagnostic le distingue sans prétendre le contraire.

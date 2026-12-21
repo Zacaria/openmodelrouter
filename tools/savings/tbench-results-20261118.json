@@ -1,0 +1,1226 @@
+{
+ "benchmark": "terminal-bench@2.0 (Harbor verifiers)",
+ "tasks": [
+  "adaptive-rejection-sampler",
+  "build-cython-ext",
+  "build-pmars",
+  "cancel-async-tasks",
+  "chess-best-move",
+  "configure-git-webserver",
+  "constraints-scheduling",
+  "custom-memory-heap-crash",
+  "db-wal-recovery",
+  "extract-elf",
+  "financial-document-processor",
+  "fix-code-vulnerability",
+  "fix-git",
+  "git-leak-recovery",
+  "git-multibranch",
+  "gpt2-codegolf",
+  "kv-store-grpc",
+  "largest-eigenval",
+  "llm-inference-batching-scheduler",
+  "mailman",
+  "model-extraction-relu-logits",
+  "multi-source-data-merger",
+  "nginx-request-logging",
+  "openssl-selfsigned-cert",
+  "path-tracing",
+  "pypi-server",
+  "pytorch-model-cli",
+  "qemu-alpine-ssh",
+  "sqlite-db-truncate",
+  "vulnerable-secret"
+ ],
+ "arms": {
+  "sol": {
+   "solved": [
+    17
+   ],
+   "usd": [
+    10.792071
+   ],
+   "mean_usd": 10.792071,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-sol",
+     "window": [
+      "2026-11-18T18:31:17.424615Z",
+      "2026-11-18T20:27:22.467810Z"
+     ],
+     "solved": 17,
+     "trials": 30,
+     "usd": 10.792071,
+     "requests": 489,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 488,
+      "gpt-6.1-sol": 1
+     },
+     "receipts_not_in_langfuse": 1,
+     "receipts_without_trial": 1,
+     "exceptions": {
+      "NonZeroAgentExitCodeError": 5,
+      "VerifierTimeoutError": 1,
+      "ApiOverloadedError": 1
+     },
+     "tasks": [
+      {
+       "task": "adaptive-rejection-sampler",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 159,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 3
+       },
+       "usd": 0.03729,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "build-cython-ext",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 860,
+       "requests": 62,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 62
+       },
+       "usd": 2.705152,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "build-pmars",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 718,
+       "requests": 66,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 66
+       },
+       "usd": 2.075472,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "cancel-async-tasks",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 117,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.09583,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "chess-best-move",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 166,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 15
+       },
+       "usd": 0.157527,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "configure-git-webserver",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 111,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 9
+       },
+       "usd": 0.15319,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "constraints-scheduling",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 60,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "usd": 0.046104,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "custom-memory-heap-crash",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 80,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.10901,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "db-wal-recovery",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 6,
+       "requests": 1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1
+       },
+       "usd": 0.0,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "extract-elf",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 86,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.100088,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "financial-document-processor",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 90,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 10
+       },
+       "usd": 0.113421,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-code-vulnerability",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 124,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 14
+       },
+       "usd": 0.318319,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-git",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 71,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.113598,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-leak-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 115,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.095662,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-multibranch",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 120,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.143124,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "gpt2-codegolf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 475,
+       "requests": 27,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 27
+       },
+       "usd": 0.740932,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "kv-store-grpc",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 271,
+       "requests": 22,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 22
+       },
+       "usd": 0.162907,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "largest-eigenval",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 183,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 15
+       },
+       "usd": 0.161658,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "llm-inference-batching-scheduler",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 152,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.206216,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "mailman",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 219,
+       "requests": 21,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 21
+       },
+       "usd": 0.714558,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "model-extraction-relu-logits",
+       "solved": true,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 119,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.066466,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "multi-source-data-merger",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 92,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.06344,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "nginx-request-logging",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 405,
+       "requests": 34,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 34
+       },
+       "usd": 0.391451,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "openssl-selfsigned-cert",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 73,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.072698,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "path-tracing",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 173,
+       "requests": 21,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 21
+       },
+       "usd": 0.757903,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pypi-server",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 231,
+       "requests": 23,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 23
+       },
+       "usd": 0.236515,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pytorch-model-cli",
+       "solved": false,
+       "exception": "ApiOverloadedError",
+       "agent_seconds": 309,
+       "requests": 28,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 27,
+        "gpt-6.1-sol": 1
+       },
+       "usd": 0.388808,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "qemu-alpine-ssh",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 339,
+       "requests": 36,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 36
+       },
+       "usd": 0.500306,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "sqlite-db-truncate",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 60,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.049432,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "vulnerable-secret",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 28,
+       "requests": 2,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 2
+       },
+       "usd": 0.014994,
+       "unpriced_requests": 1
+      }
+     ]
+    }
+   ]
+  },
+  "terra": {
+   "solved": [
+    18
+   ],
+   "usd": [
+    2.571842
+   ],
+   "mean_usd": 2.571842,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-terra",
+     "window": [
+      "2026-11-18T18:31:17.425045Z",
+      "2026-11-18T20:28:44.251870Z"
+     ],
+     "solved": 18,
+     "trials": 30,
+     "usd": 2.571842,
+     "requests": 544,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 544
+     },
+     "receipts_not_in_langfuse": 1,
+     "receipts_without_trial": 1,
+     "exceptions": {
+      "VerifierTimeoutError": 4,
+      "AgentTimeoutError": 1,
+      "NonZeroAgentExitCodeError": 2
+     },
+     "tasks": [
+      {
+       "task": "adaptive-rejection-sampler",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 264,
+       "requests": 22,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 22
+       },
+       "usd": 0.179411,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "build-cython-ext",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 784,
+       "requests": 86,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 86
+       },
+       "usd": 0.44972,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "build-pmars",
+       "solved": false,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 902,
+       "requests": 91,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 91
+       },
+       "usd": 0.414715,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "cancel-async-tasks",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 52,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.0153,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "chess-best-move",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 105,
+       "requests": 13,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 13
+       },
+       "usd": 0.03392,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "configure-git-webserver",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 133,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 11
+       },
+       "usd": 0.066464,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "constraints-scheduling",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 24,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.008766,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "custom-memory-heap-crash",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 138,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 15
+       },
+       "usd": 0.066809,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "db-wal-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 52,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.01953,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "extract-elf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 52,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.02285,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "financial-document-processor",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 68,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.036337,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-code-vulnerability",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 90,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 11
+       },
+       "usd": 0.074573,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-git",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 60,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 8
+       },
+       "usd": 0.038631,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-leak-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 77,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.024883,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-multibranch",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 82,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.039434,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "gpt2-codegolf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 367,
+       "requests": 31,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 31
+       },
+       "usd": 0.232734,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "kv-store-grpc",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 305,
+       "requests": 35,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 35
+       },
+       "usd": 0.086475,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "largest-eigenval",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 117,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 15
+       },
+       "usd": 0.045064,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "llm-inference-batching-scheduler",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 78,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 8
+       },
+       "usd": 0.058937,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "mailman",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 132,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 14
+       },
+       "usd": 0.107193,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "model-extraction-relu-logits",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 65,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.025241,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "multi-source-data-merger",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 47,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.013578,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "nginx-request-logging",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 350,
+       "requests": 41,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 41
+       },
+       "usd": 0.103556,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "openssl-selfsigned-cert",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 55,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.017642,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "path-tracing",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 244,
+       "requests": 23,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 23
+       },
+       "usd": 0.123464,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pypi-server",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 72,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.024415,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pytorch-model-cli",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 257,
+       "requests": 19,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 19
+       },
+       "usd": 0.133625,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "qemu-alpine-ssh",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 304,
+       "requests": 27,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 27
+       },
+       "usd": 0.084299,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "sqlite-db-truncate",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 67,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 8
+       },
+       "usd": 0.024276,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "vulnerable-secret",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 14,
+       "requests": 1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 1
+       },
+       "usd": 0.0,
+       "unpriced_requests": 1
+      }
+     ]
+    }
+   ]
+  },
+  "omr": {
+   "solved": [
+    16
+   ],
+   "usd": [
+    3.071247
+   ],
+   "mean_usd": 3.071247,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-omr",
+     "window": [
+      "2026-11-18T18:31:19.858905Z",
+      "2026-11-18T20:35:13.819141Z"
+     ],
+     "solved": 16,
+     "trials": 30,
+     "usd": 3.071247,
+     "requests": 556,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 517,
+      "gpt-6.1-sol medium": 38,
+      "null": 1
+     },
+     "receipts_not_in_langfuse": 2,
+     "receipts_without_trial": 1,
+     "exceptions": {
+      "VerifierTimeoutError": 2,
+      "AgentTimeoutError": 1,
+      "NonZeroAgentExitCodeError": 5
+     },
+     "tasks": [
+      {
+       "task": "adaptive-rejection-sampler",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 304,
+       "requests": 27,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 27
+       },
+       "usd": 0.157736,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "build-cython-ext",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 785,
+       "requests": 91,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 91
+       },
+       "usd": 0.491688,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "build-pmars",
+       "solved": false,
+       "exception": "AgentTimeoutError",
+       "agent_seconds": 901,
+       "requests": 74,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 74
+       },
+       "usd": 0.280173,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "cancel-async-tasks",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 55,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.013609,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "chess-best-move",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 109,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 12
+       },
+       "usd": 0.036726,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "configure-git-webserver",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 153,
+       "requests": 16,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 16
+       },
+       "usd": 0.05498,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "constraints-scheduling",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 29,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.008825,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "custom-memory-heap-crash",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 108,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 11
+       },
+       "usd": 0.058302,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "db-wal-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 42,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.012951,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "extract-elf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 59,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.020208,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "financial-document-processor",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 81,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 10
+       },
+       "usd": 0.033219,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-code-vulnerability",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 113,
+       "requests": 14,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 14
+       },
+       "usd": 0.356992,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "fix-git",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 51,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.027656,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-leak-recovery",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 56,
+       "requests": 5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.017309,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "git-multibranch",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 90,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.039001,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "gpt2-codegolf",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 243,
+       "requests": 19,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 19
+       },
+       "usd": 0.124234,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "kv-store-grpc",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 242,
+       "requests": 27,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 27
+       },
+       "usd": 0.058314,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "largest-eigenval",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 65,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 9
+       },
+       "usd": 0.028949,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "llm-inference-batching-scheduler",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 3,
+       "requests": 1,
+       "requests_by_model": {
+        "null": 1
+       },
+       "usd": 0.0,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "mailman",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 159,
+       "requests": 18,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 18
+       },
+       "usd": 0.141438,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "model-extraction-relu-logits",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 46,
+       "requests": 3,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 3
+       },
+       "usd": 0.009697,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "multi-source-data-merger",
+       "solved": false,
+       "exception": "VerifierTimeoutError",
+       "agent_seconds": 42,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.021523,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "nginx-request-logging",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 367,
+       "requests": 24,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 24
+       },
+       "usd": 0.299664,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "openssl-selfsigned-cert",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 48,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.013433,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "path-tracing",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 256,
+       "requests": 23,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 23
+       },
+       "usd": 0.111803,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pypi-server",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 71,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.018402,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "pytorch-model-cli",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 787,
+       "requests": 69,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 69
+       },
+       "usd": 0.359422,
+       "unpriced_requests": 1
+      },
+      {
+       "task": "qemu-alpine-ssh",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 662,
+       "requests": 48,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 48
+       },
+       "usd": 0.251972,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "sqlite-db-truncate",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 56,
+       "requests": 7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.021559,
+       "unpriced_requests": 0
+      },
+      {
+       "task": "vulnerable-secret",
+       "solved": false,
+       "exception": "NonZeroAgentExitCodeError",
+       "agent_seconds": 20,
+       "requests": 2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 2
+       },
+       "usd": 0.001462,
+       "unpriced_requests": 1
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

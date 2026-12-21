@@ -107,18 +107,17 @@ test("both prerendered locales contain translated content and the same section t
   );
   assert.match(en, /<html lang="en">/);
   assert.match(fr, /<html lang="fr">/);
-  assert.ok(en.includes("Every request."));
-  assert.ok(fr.includes("Chaque requête."));
+  assert.ok(en.includes("Stop picking models."));
+  assert.ok(fr.includes("Arrêtez de choisir un modèle."));
   for (const html of [en, fr]) {
     for (const id of [
-      "pourquoi",
-      "profils",
-      "capacites",
+      "route",
+      "effort",
+      "recu",
+      "savings",
       "fonctionnement",
       "faq",
       "disponibilite",
-      "integration",
-      "scenario-data",
       "release-data",
     ])
       assert.ok(html.includes(`id="${id}"`), id);

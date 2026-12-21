@@ -1,0 +1,11 @@
+{
+ "source": "Langfuse model table, read 2026-12-20; used by swebench_chat.py report when Langfuse does not answer",
+ "models": [
+  {"modelName": "gpt-6-luna", "matchPattern": "(?i)^(openai/)?(gpt-6-luna)$",
+   "prices": {"input": {"price": 1e-07}, "input_cache_read": {"price": 1e-08}, "input_cache_creation": {"price": 1.25e-07}, "output": {"price": 5e-07}}},
+  {"modelName": "gpt-6.1-terra", "matchPattern": "(?i)^(openai/)?(gpt-6.1-terra)$",
+   "prices": {"input": {"price": 1e-06}, "input_cache_read": {"price": 5e-08}, "input_cache_creation": {"price": 1.25e-06}, "output": {"price": 5e-06}}},
+  {"modelName": "gpt-6.1-sol", "matchPattern": "(?i)^(openai/)?(gpt-6.1-sol)$",
+   "prices": {"input": {"price": 2e-06}, "input_cache_read": {"price": 1e-07}, "input_cache_creation": {"price": 2.5e-06}, "output": {"price": 1e-05}}}
+ ]
+}

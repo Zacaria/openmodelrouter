@@ -1,0 +1,1 @@
+Make is_csv recognize a .csv file extension case-insensitively, without treating names that merely contain .csv as CSV.

@@ -1,0 +1,1 @@
+Fix average in average.js. Return 0 for an empty array and otherwise the arithmetic mean, converting numeric strings to numbers.

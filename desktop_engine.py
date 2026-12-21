@@ -22,6 +22,7 @@ import desktop_managed
 import desktop_benchmarks
 import omr
 from desktop_deciders import systemone_payload, decode_imajev, decode_ollama_systemone
+import desktop_fusion
 
 PROFILES = ("economy", "balanced", "quality")
 # Bound decoded metadata/history without silently cutting a provider catalogue.
@@ -142,6 +143,12 @@ def default_config():
     return {
         "connections": [],
         "reevaluate": True,
+        "reasoning_effort": "harness",
+        "tool_delegation": None,
+        "effort_tier": None,
+        "cascade_accept": 3,
+        "conversation_messages": 0,
+        "new_task_threshold": 0.5,
         "context_tokens": 4096,
         "total_tokens": 8192,
         "max_messages": 12,
@@ -150,6 +157,12 @@ def default_config():
         "decider": None,
         "baseline": None,
     }
+
+
+def fill_defaults(config):
+    for key in ("reasoning_effort", "tool_delegation", "conversation_messages", "new_task_threshold", "effort_tier", "cascade_accept"):
+        config.setdefault(key, default_config()[key])
+    return config
 
 
 def require(condition):
@@ -164,6 +177,8 @@ def validate_config(config: dict[str, Any]):
             ("context_tokens", 128, 32000),
             ("total_tokens", 512, 64000),
             ("expected_output", 1, 32000),
+            ("conversation_messages", 0, 8),
+            ("cascade_accept", 1, 5),
         ]:
             require(type(config[key]) is int and minimum <= config[key] <= maximum)
         require(config["context_tokens"] < config["total_tokens"])
@@ -174,7 +189,11 @@ def validate_config(config: dict[str, Any]):
                 and 1 <= config["max_messages"] <= 100
             )
         )
+        require(type(config["new_task_threshold"]) in (int, float) and math.isfinite(config["new_task_threshold"]) and 0 <= config["new_task_threshold"] <= 1)
         require(type(config["reevaluate"]) is bool)
+        require(config["reasoning_effort"] in ("harness", "decider"))
+        require(config["effort_tier"] is None or config["effort_tier"] in desktop_fusion.TIERS)
+        require(config["tool_delegation"] is None or (type(config["tool_delegation"]) is int and config["tool_delegation"] in (1, 2)))
         require(
             type(config["switch_margin"]) in (int, float)
             and math.isfinite(config["switch_margin"])
@@ -331,8 +350,9 @@ def validate_config(config: dict[str, Any]):
                 return
             require(
                 not set(decider)
-                - {"connection", "model", "consent", "mode", "protocol"}
+                - {"connection", "model", "consent", "mode", "protocol", "conversation"}
             )
+            require("conversation" not in decider or type(decider["conversation"]) is bool)
             require(decider["connection"] in ids and type(decider["consent"]) is bool)
             require(
                 any(
@@ -385,6 +405,23 @@ def classify_payload(context, model):
     }
 
 
+def clip_context(value, cap):
+    if isinstance(value, str):
+        if value.startswith('data:'):
+            return '[image]'
+        if len(value) > cap:
+            kept = max(0, cap - 3)
+            half = kept // 2
+            return value[:half] + '\n…\n' + (value[-(kept - half):] if kept - half else '')
+        return value
+    if isinstance(value, list):
+        return [clip_context(item, cap) for item in value]
+    if isinstance(value, dict):
+        return {key: item if key in ('role', 'type') else clip_context(item, cap)
+                for key, item in value.items()}
+    return value
+
+
 def decision_context(data, config, candidates):
     messages = data.get("messages", data.get("input"))
     if isinstance(messages, str):
@@ -409,31 +446,44 @@ def decision_context(data, config, candidates):
             turns[-1].append(message)
     if not turns:
         raise ValueError("current_turn_required")
+    def fits(proposal):
+        envelope = {"messages": proposal, "candidates": candidates}
+        return (
+            encoded_size(proposal) <= config["context_tokens"]
+            and encoded_size(classify_payload(
+                envelope, (config.get("decider") or {}).get("model", "unconfigured")
+            )) + 128 <= config["total_tokens"]
+            and (config["max_messages"] is None or len(proposal) <= config["max_messages"])
+        )
+
     selected = []
+    clipped = False
     for turn in reversed(turns):
         proposal = turn + selected
-        envelope = {"messages": proposal, "candidates": candidates}
-        if (
-            encoded_size(proposal) > config["context_tokens"]
-            or encoded_size(
-                classify_payload(
-                    envelope, (config.get("decider") or {}).get("model", "unconfigured")
-                )
-            )
-            + 128
-            > config["total_tokens"]
-            or (
-                config["max_messages"] is not None
-                and len(proposal) > config["max_messages"]
-            )
-        ):
+        if not fits(proposal):
             if not selected:
-                raise ValueError("current_turn_over_budget")
+                # Keep the opening user message, never a partial tool group.
+                low, high = 3, len(json.dumps(turn[0], ensure_ascii=False))
+                minimum = [clip_context(turn[0], low)]
+                if fits(minimum):
+                    selected = minimum
+                while low <= high:
+                    cap = (low + high) // 2
+                    candidate = [clip_context(turn[0], cap)]
+                    if fits(candidate):
+                        selected = candidate
+                        low = cap + 1
+                    else:
+                        high = cap - 1
+                if not selected:
+                    raise ValueError("current_turn_over_budget")
+                clipped = True
             break
         selected = proposal
     envelope = {"messages": selected, "candidates": candidates}
     return copy.deepcopy(envelope), {
-        "reduced": len(selected) != len(messages),
+        "reduced": clipped or len(selected) != len(messages),
+        "clipped": clipped,
         "conversation_estimated_tokens": encoded_size(selected),
         "total_estimated_tokens": encoded_size(
             classify_payload(
@@ -506,14 +556,70 @@ def tool_continuation(data):
     return False
 
 
-def route_identity(connection, model, requested, protocol):
+def tool_failed(data):
+    """Inspect only the latest contiguous tool batch, without retaining its contents."""
+    messages = data.get("messages", data.get("input"))
+    if not isinstance(messages, list):
+        return False
+    ids = set()
+
+    def failed(output):
+        if not isinstance(output, str):
+            if isinstance(output, list):
+                output = "".join(part.get("text", "") for part in output
+                                 if isinstance(part, dict) and part.get("type") in ("text", "output_text", "input_text") and isinstance(part.get("text"), str))
+            else:
+                return False
+        text = output[:1000]
+        try:
+            obj = json.loads(output)
+            metadata = obj.get("metadata", {}) if isinstance(obj, dict) else {}
+            code = metadata.get("exit_code") if isinstance(metadata, dict) else None
+            if type(code) is int and code != 0:
+                return True
+            if isinstance(obj, dict) and isinstance(obj.get("output"), str):
+                text = obj["output"][:1000]
+        except (ValueError, TypeError):
+            pass
+        match = re.search(r"Process exited with code (-?\d+)|^Exit code: (-?\d+)", text, re.MULTILINE)
+        return bool(match and int(match.group(1) or match.group(2)) != 0)
+
+    for item in reversed(messages):
+        if not isinstance(item, dict):
+            break
+        kind, role = item.get("type"), item.get("role")
+        if kind in ("function_call_output", "custom_tool_call_output") or role == "tool":
+            ids.add(item.get("call_id") or item.get("tool_call_id"))
+            if failed(item.get("output") if kind else item.get("content")):
+                return True
+            continue
+        content = item.get("content")
+        if role == "user" and isinstance(content, list):
+            results = [p for p in content if isinstance(p, dict) and p.get("type") == "tool_result"]
+            for part in results:
+                ids.add(part.get("tool_use_id"))
+                if part.get("is_error") is True or failed(part.get("content")):
+                    return True
+            if results and len(results) == len(content):
+                continue
+        if kind in ("function_call", "custom_tool_call") and item.get("call_id") in ids:
+            continue
+        if role == "assistant":
+            calls = item.get("tool_calls") or ([p for p in content if isinstance(p, dict) and p.get("type") == "tool_use"] if isinstance(content, list) else [])
+            if calls and all(isinstance(call, dict) and call.get("id") in ids for call in calls):
+                continue
+        break
+    return False
+
+
+def route_identity(connection, model, protocol):
     return (
         connection["id"],
         connection["url"],
         connection.get("transport", "http"),
         model["id"],
         model["upstream"],
-        model["effort"] or requested,
+        model["effort"],
         protocol,
     )
 
@@ -530,7 +636,7 @@ def decider_identity(config):
             "connection": connection["id"],
             "url": connection["url"],
             "model": decider["model"],
-            **{k: decider[k] for k in ("mode", "protocol") if k in decider},
+            **{k: decider[k] for k in ("mode", "protocol", "conversation") if k in decider},
         }
     return None
 
@@ -573,6 +679,7 @@ def unique_object(pairs):
 
 class Runtime:
     def __init__(self, directory, gateway_key):
+        self.fusion_policy = desktop_fusion.load_policy()
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.benchmark_data = desktop_benchmarks.refresh(self.directory, None)
@@ -589,6 +696,7 @@ class Runtime:
         self.subscription_refresh = NativeRefresh(self.lock)
         self.portal = None
         self.secrets = {}
+        self.subscription_reload = {}  # connection id -> callable returning a fresh grant (headless engines only)
         # UUIDs are vault identities, not reusable labels. Keep removed bindings too.
         self.connection_destinations = {}
         self.revision = 0
@@ -611,6 +719,7 @@ class Runtime:
             saved = json.loads(path.read_text())
             self.config_file_digest = saved.get("file_digest")
             self.config = saved["config"]
+            fill_defaults(self.config)
             validate_config(self.config)
             if self.config["decider"]:
                 self.config["decider"]["consent"] = bool(
@@ -622,6 +731,7 @@ class Runtime:
             if not isinstance(self.history, list) or len(self.history) > 10:
                 raise ValueError("invalid_config")
             for item in self.history:
+                fill_defaults(item["config"])
                 validate_config(item["config"])
                 item["config"] = restorable_config(item["config"])
             self.connection_destinations = saved.get(
@@ -726,6 +836,8 @@ class Runtime:
                 config = json.loads(
                     data.decode("utf-8"), object_pairs_hook=unique_object
                 )
+                if isinstance(config, dict):
+                    fill_defaults(config)
                 validate_config(config)
             except (ValueError, UnicodeError, RecursionError):
                 self.config_file_failure = digest
@@ -966,6 +1078,7 @@ class Runtime:
                 source="api_client_unidentified",
             )
             requested = requested_effort(data, protocol)
+            row["effort_requested"] = requested
             routes = self.routes()
             match = next(
                 ((c, m) for id_, c, m in routes if id_ == requested_model), None
@@ -978,7 +1091,6 @@ class Runtime:
                     if m["quality"] > 0
                     and protocol in m["protocols"]
                     and (not (data.get("tools") or tool_cycle) or m["tools"])
-                    and (requested is None or m["effort"] in (None, requested))
                 ]
                 row["candidates"] = [m["id"] for _, _, m in routes]
                 key = (session, profile)
@@ -988,7 +1100,7 @@ class Runtime:
                         (c, m)
                         for _, c, m in routes
                         if previous
-                        and route_identity(c, m, requested, protocol)
+                        and route_identity(c, m, protocol)
                         == previous["route"]
                     ),
                     None,
@@ -998,11 +1110,28 @@ class Runtime:
                     raise ValueError("continuity_route_unavailable")
                 if not routes:
                     raise ValueError("no_compatible_candidates")
+                decided = previous.get("effort") if pinned else None
+                effective = previous.get("level") if pinned else None
+                delegated = False
                 if pinned:
                     match = current
                     row["reason"] = (
                         "tool_continuity" if tool_cycle else "reevaluation_disabled"
                     )
+                    level = config["tool_delegation"]
+                    if tool_cycle and current and level is not None and current[1]["quality"] > level:
+                        if tool_failed(data):
+                            row["reason"] = "tool_failure"
+                        else:
+                            eligible = [(c, m) for _, c, m in routes if level <= m["quality"] < current[1]["quality"]]
+                            if eligible:
+                                tokens = encoded_size(data)
+                                def delegate_key(pair):
+                                    cost = estimate_cost(pair[1], tokens, config["expected_output"])
+                                    return (cost is None, cost if cost is not None else 0, pair[1]["quality"], pair[1]["id"])
+                                match = min(eligible, key=delegate_key)
+                                delegated = True
+                                row["reason"] = "tool_delegation"
                 else:
                     started = time.monotonic()
                     if self.classifier is None and (
@@ -1013,6 +1142,9 @@ class Runtime:
                         {"id": m["id"], "quality": m["quality"]} for _, _, m in routes
                     ]
                     context, info = decision_context(data, config, candidates)
+                    decider = config.get("decider") or {}
+                    allow_earlier = decider.get("protocol") != "jev" or decider.get("conversation") is True
+                    context["earlier"] = desktop_managed.earlier_messages(data, config["conversation_messages"]) if allow_earlier else []
                     row["context"] = info
                     try:
                         result = (
@@ -1038,9 +1170,33 @@ class Runtime:
                         not in ("task_requirement", "reasoning", "coding", "simple")
                     ):
                         raise ValueError("invalid_decision")
+                    if config["reasoning_effort"] == "decider" and "effort" in result:
+                        decided = result["effort"]
+                        if decided not in ("minimal", "low", "medium", "high"):
+                            raise ValueError("invalid_decision")
+                    score = result.get("score")
+                    if type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 1:
+                        row["decision_score"] = score
                     row["required_quality"] = result["required_quality"]
+                    effective = result["required_quality"]
+                    if config["effort_tier"] is not None:
+                        effective, rule = desktop_fusion.quality_for(
+                            self.fusion_policy, config["effort_tier"], row.get("decision_score"), effective
+                        )
+                        row["effort_tier"] = config["effort_tier"]
+                        row["fusion_policy"] = self.fusion_policy["version"]
+                        row["fusion_rule"] = rule
+                    new_task = result.get("new_task")
+                    if new_task is not None:
+                        if type(new_task) not in (int, float) or not math.isfinite(new_task) or not 0 <= new_task <= 1:
+                            raise ValueError("invalid_decision")
+                        row["new_task"] = new_task
+                    floor_held = bool(config["conversation_messages"] and previous and previous.get("level") is not None and previous["level"] > effective and not (new_task is not None and new_task >= config["new_task_threshold"]))
+                    if floor_held:
+                        effective = previous["level"]
+                    row["conversation_level"] = effective
                     floor = max(
-                        result["required_quality"],
+                        effective,
                         {"economy": 1, "balanced": 2, "quality": 3}[profile],
                     )
                     eligible = [(c, m) for _, c, m in routes if m["quality"] >= floor]
@@ -1072,6 +1228,9 @@ class Runtime:
                         cache_assumption="unknown_no_discount",
                         reason=result["reason"],
                     )
+                    # A cost-based route retention takes precedence over the floor reason.
+                    if floor_held:
+                        row["reason"] = "conversation_floor"
                     if (
                         current
                         and current[1]["quality"] >= floor
@@ -1081,14 +1240,15 @@ class Runtime:
                             or switch_cost >= keep_cost * (1 - config["switch_margin"])
                         )
                     ):
+                        if not floor_held or match != current:
+                            row["reason"] = "continuity_cost"
                         match = current
-                        row["reason"] = "continuity_cost"
                 if session:
                     if key not in self.sessions and len(self.sessions) >= 2048:
                         raise ValueError("session_capacity")
                     assert match is not None
                     self.sessions[key] = {
-                        "route": route_identity(*match, requested, protocol)
+                        "route": route_identity(*(current if delegated else match), protocol), "effort": decided, "level": effective
                     }
             if match is None:
                 raise ValueError("model_unavailable")
@@ -1098,12 +1258,22 @@ class Runtime:
             if data.get("tools") and not m["tools"]:
                 raise ValueError("incompatible_tools")
             if (
-                requested is not None
+                profile not in PROFILES
+                and requested is not None
                 and m["effort"] is not None
                 and requested != m["effort"]
             ):
                 raise ValueError("effort_conflict")
-            if requested in (
+            if profile in PROFILES:
+                use_decider = config["reasoning_effort"] == "decider" and decided is not None
+                if delegated and m["effort"] is not None:
+                    row["effort_transmitted"] = m["effort"]
+                    row["effort_source"] = "model"
+                else:
+                    m["effort"] = decided if use_decider else None
+                    row["effort_transmitted"] = decided if use_decider else requested
+                    row["effort_source"] = "decider" if use_decider else "harness"
+            elif requested in (
                 "none",
                 "minimal",
                 "low",
@@ -1140,6 +1310,7 @@ class Runtime:
                 "protocol": m["protocols"],
                 "model": m["upstream"],
                 "effort": m["effort"],
+                "effort_source": row.get("effort_source"),
                 "_secret": secret,
                 "subscription": c.get("subscription"),
             }
@@ -1198,6 +1369,7 @@ class Runtime:
             "unsupported_decision_context",
             "current_turn_required",
             "current_turn_over_budget",
+            "request_too_large",
             "invalid_decision",
             "quality_requirement_unavailable",
             "session_capacity",
@@ -1231,6 +1403,14 @@ class Runtime:
             try:
                 return access(value)
             except ValueError:
+                reload = self.subscription_reload.get(connection["id"])
+                if reload is not None:
+                    # Headless engine: no Desktop vault refreshes the grant; re-read its source instead.
+                    try:
+                        self.secrets[connection["id"]] = reload()
+                    except (OSError, ValueError, KeyError, IndexError):
+                        raise ValueError("subscription_expired") from None
+                    return access(self.secrets[connection["id"]])
                 if not refresh:
                     raise
                 self.subscription_refresh.wait(connection["id"], stopped, deadline)
@@ -1332,9 +1512,13 @@ class Runtime:
         connection = next(
             c for c in config["connections"] if c["id"] == decider["connection"]
         )
-        if decider.get("protocol") in ("imajev", "ollama-systemone"):
+        if decider.get("protocol") in ("imajev", "ollama-systemone", "jev"):
+            ask_new_task = decider["protocol"] == "jev" and bool(context.get("earlier"))
             payload = systemone_payload(
-                desktop_managed.prompt_text(context), decider["model"]
+                desktop_managed.decision_text(context),
+                decider["model"],
+                context.get("candidates", ()),
+                new_task=ask_new_task,
             )
             response = self.api(
                 connection,
@@ -1343,47 +1527,16 @@ class Runtime:
                 payload,
                 stopped,
                 deadline,
-                max_timeout=30 if decider["protocol"] == "imajev" else 60,
+                max_timeout={"imajev": 30, "jev": 15}.get(decider["protocol"], 60),
             )
             decoder = (
                 decode_imajev
                 if decider["protocol"] == "imajev"
                 else decode_ollama_systemone
             )
-            return decoder(response, decider["model"])
-        if decider.get("protocol") == "jev":
-            import jev_decider
-
-            def transport(body, key):
-                response = self.api(
-                    connection, "POST", "/systemone", body, stopped, deadline
-                )
-                answer = response.get("answers", {}).get("route", {})
-                unknown = answer.get("unknown_probability")
-                if answer.get("abstained", False) is not False or (
-                    unknown is not None
-                    and (
-                        type(unknown) not in (int, float)
-                        or not math.isfinite(unknown)
-                        or not 0 <= unknown <= 0.25
-                    )
-                ):
-                    raise ValueError("invalid_decision")
-                return response
-
-            result = jev_decider.decide(
-                {"prompt": desktop_managed.prompt_text(context)},
-                "direct",
-                "reasoning",
-                decider["model"],
-                self.secrets.get(connection["id"], ""),
-                transport=transport,
-            )
-            return {
-                "required_quality": 1 if result["route"] == "direct" else 3,
-                "reason": "task_requirement",
-                "usage": result["usage"],
-            }
+            if decider["protocol"] == "imajev":
+                return decoder(response, decider["model"])
+            return decoder(response, decider["model"], new_task=ask_new_task)
         payload = classify_payload(context, decider["model"])
         if encoded_size(payload) + 128 > config["total_tokens"]:
             raise ValueError("decision_envelope_over_budget")
@@ -1670,6 +1823,9 @@ class Runtime:
         with self.lock:
             # All source strings are generated locally, configured IDs or bounded enums.
             clean = copy.deepcopy(row)
+            clean.setdefault("effort_requested", None)
+            clean.setdefault("effort_transmitted", None)
+            clean.setdefault("effort_source", None)
             clean["timestamp"] = time.time()
             if clean.get("session"):
                 import hashlib

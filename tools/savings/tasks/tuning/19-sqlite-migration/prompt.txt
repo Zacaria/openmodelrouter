@@ -1,0 +1,1 @@
+Write migrate.py as a CLI accepting a SQLite database path. Add orders.status with default "new" and backfill "shipped" for rows with a non-null shipped_at; running the migration again must leave existing statuses unchanged.

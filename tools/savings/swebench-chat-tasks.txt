@@ -1,0 +1,16 @@
+django__django-12325	sol-only
+pytest-dev__pytest-10081	easy
+django__django-14011	sol-only
+matplotlib__matplotlib-23314	easy
+matplotlib__matplotlib-24870	sol-only
+django__django-11740	easy
+sphinx-doc__sphinx-9461	sol-only
+django__django-11880	easy
+sphinx-doc__sphinx-9673	sol-only
+django__django-13837	easy
+sympy__sympy-12489	sol-only
+django__django-14631	easy
+sympy__sympy-13878	sol-only
+sympy__sympy-20154	easy
+sympy__sympy-17630	sol-only
+django__django-13028	easy

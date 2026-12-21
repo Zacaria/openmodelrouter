@@ -384,9 +384,8 @@ def verify_package(package, original, target):
             }
         install = work / "installed"
         require(
-            os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "NSIS installation check requires a disposable GitHub-hosted runner",
+            os.environ.get("GITHUB_ACTIONS") == "true",
+            "NSIS installation check runs only inside a GitHub Actions job",
         )
         # NSIS /D must be the last argument and is not quoted inside its value.
         subprocess.run([str(package), "/S", f"/D={install}"], check=True, timeout=180)

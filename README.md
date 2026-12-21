@@ -1,10 +1,8 @@
 # Open Model Router
 
-Ce dépôt est un instantané source dérivé ; sa provenance et les limites des preuves historiques sont décrites dans [PUBLIC-HISTORY.md](PUBLIC-HISTORY.md).
-
 Un point d'entrée local `open-model-router` pour choisir une route de modèle, conserver ce choix pendant une conversation et mesurer ce qui a réellement été exécuté.
 
-**État : prototype en qualification. Le contrat complet de `GOAL.md` n'est pas encore satisfait.** OMR Desktop 0.3.5 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Les preuves des quatre clients sur la version livrée restent à compléter ; cette publication n'est pas une promesse de compatibilité universelle.
+**État : prototype utilisable.** OMR Desktop 0.3.5 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Ce qui marche et ce qui reste à faire : [docs/STATE.md](docs/STATE.md). Ce dépôt est le dépôt de travail du projet ; son origine est décrite dans [PUBLIC-HISTORY.md](PUBLIC-HISTORY.md).
 
 ## Lancer la passerelle
 
@@ -28,18 +26,24 @@ La route est figée pour la durée de vie de la session dans le serveur. Aucun f
 
 Les reçus JSONL ne contiennent pas de messages : route, modèle demandé et observé reconnu, effort transmis ou acquitté, catégories de tokens disponibles, décision, durée, erreur et annulation. Un champ absent reste inconnu. Accepter un paramètre d'effort n'établit pas qu'un fournisseur en applique tous les niveaux. Détails et limites : `GATEWAY-SPEC.md`.
 
-## Preuves et limites actuelles
+## Mesurer le coût en dollars
 
-`evidence/README.md` distingue les tests simulés, les composants réellement exécutés et les intégrations encore ouvertes. `evidence/campaign/STUDY.md` fixe une campagne locale à trois bras, cinq familles et jeux séparés ; les résultats bruts, plans, erreurs et graphiques se trouvent dans `evidence/campaign/attempt-2/`.
+La mesure retenue est le coût réel en $, pas les tokens bruts : un token n'a pas le même prix d'un modèle à l'autre. `omr_langfuse.py` exporte les reçus JSONL vers votre Langfuse (modèle, tokens par catégorie dont cache, route, décision, durée ; ni prompt ni réponse) et Langfuse calcule le coût depuis le modèle et les tokens. `python3 omr_langfuse.py report` affiche, par période, le coût réel et l'estimation « mêmes tokens au prix du modèle par défaut », qui reste une estimation distincte de ce qui a été exécuté. Procédure, limites et vérifications : `LANGFUSE.md`.
 
-Cette campagne compare une référence **locale observée**, s1d1 et Jev, pas les modèles par défaut des abonnements ChatGPT ou Claude. Les tâches sont petites et issues de gabarits. La délégation est orchestrée par le runner, pas prouvée dans chacun des quatre hôtes. Aucun gain général, prix équivalent ou économie de facture n'est établi.
+## Mesures
 
-Les modules historiques `router.py`, `compare.py`, `pilot-*`, `loop-*`, `demo-*`, `integrated-*` et `comparator-*` restent des expériences antérieures. `simulated.jsonl` contient des nombres inventés pour tester le calcul ; ce n'est pas un benchmark réel.
+`docs/savings.md` rassemble les mesures de coût et de réussite : Terminal-Bench 2.0, SWE-bench Verified et vraies demandes Codex, avec leurs limites. En résumé : OMR coûte nettement moins cher que le plus gros modèle partout, sans dépasser un bon modèle intermédiaire fixe sur Terminal-Bench. Les scripts et résultats par tâche sont dans `tools/savings/`.
+
+## Utiliser avec un agent
+
+- Codex CLI : `docs/codex-desktop.md`.
+- Hermes : `USE-WITH-HERMES.md`, ou `integrations/hermes-omr-decide/` pour demander seulement la décision (`POST /v1/decide`) sans faire passer les requêtes par OMR.
+- Claude Code, OpenCode, Goose : `docs/harbor.md` montre chaque agent sur les trois modes.
 
 ## Vérifier hors ligne
 
 Dans un environnement Python 3.13 isolé, préparer les dépendances de test avec `python3 -m pip install --require-hashes --only-binary=:all: -r desktop/sidecar-requirements.txt`. Les tests de distribution utilisent PyInstaller et packaging ; cela n'ajoute pas de dépendance à la passerelle à route fixe.
 
-`python3 -B -m unittest discover -v` exécute ensuite les tests racine, dont les transports TCP synthétiques, les bornes, l'annulation et les régressions de revue. Les tests des dossiers historiques se lancent depuis leur propre dossier. `python3 -B tests/test_landing.py` vérifie les liens et la structure de la landing. Ces contrôles ne remplacent pas les parcours réels des clients.
+`python3 -B -m unittest discover -v` exécute ensuite les tests racine, dont les transports TCP synthétiques, les bornes, l'annulation et les régressions de revue. `python3 -B tests/test_landing.py` vérifie les liens et la structure de la landing. Ces contrôles ne remplacent pas les parcours réels des clients.
 
 La passerelle écoute uniquement sur loopback. Ne l'exposez pas comme service public. Les identifiants sont supprimés des requêtes amont par défaut ; leur relais exige une route explicitement autorisée et TLS, hors loopback de test.

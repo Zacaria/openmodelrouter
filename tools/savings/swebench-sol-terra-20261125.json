@@ -1,0 +1,579 @@
+{
+ "benchmark": "swebench-verified@1.0 (Harbor verifiers), human-time tiers from SWE-bench `difficulty`",
+ "arm": "sol-terra",
+ "langfuse": {
+  "langfuse_environment": "omr-swev-sol-terra",
+  "window": [
+   "2026-11-25T00:16:22.909524Z",
+   "2026-11-25T01:03:40.476264Z"
+  ],
+  "receipts_not_in_langfuse": 0,
+  "receipts_without_trial": 0
+ },
+ "quota": {
+  "baseline": {
+   "before": {
+    "at": "2026-11-23T09:40:19.430727+00:00",
+    "x-codex-primary-used-percent": "20",
+    "x-codex-primary-window-minutes": "10080",
+    "x-codex-secondary-used-percent": "0",
+    "x-codex-secondary-window-minutes": "0"
+   },
+   "after": {
+    "at": "2026-11-24T11:07:15.614146+00:00",
+    "x-codex-primary-used-percent": "26",
+    "x-codex-primary-window-minutes": "10080",
+    "x-codex-secondary-used-percent": "0",
+    "x-codex-secondary-window-minutes": "0"
+   }
+  },
+  "run": {
+   "before": {
+    "at": "2026-11-25T00:15:41.104313+00:00",
+    "x-codex-primary-used-percent": "27",
+    "x-codex-primary-window-minutes": "10080",
+    "x-codex-secondary-used-percent": "0",
+    "x-codex-secondary-window-minutes": "0"
+   },
+   "after": {
+    "at": "2026-11-25T01:03:50.180321+00:00",
+    "x-codex-primary-used-percent": "27",
+    "x-codex-primary-window-minutes": "10080",
+    "x-codex-secondary-used-percent": "0",
+    "x-codex-secondary-window-minutes": "0"
+   }
+  }
+ },
+ "tasks": {
+  "django__django-12325": {
+   "tier": "1-4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-23T16:08",
+     "solved": true,
+     "usd": 0.071958,
+     "requests": 10,
+     "cached_input": 0.81,
+     "exception": null,
+     "agent_seconds": 63
+    },
+    {
+     "started_at": "2026-11-23T16:08",
+     "solved": true,
+     "usd": 0.058715,
+     "requests": 9,
+     "cached_input": 0.85,
+     "exception": null,
+     "agent_seconds": 68
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:24",
+     "solved": true,
+     "usd": 0.035206,
+     "requests": 8,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 7
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 7
+     },
+     "cached_input": 0.75,
+     "exception": null,
+     "agent_seconds": 61,
+     "terra_share": 0.88
+    },
+    {
+     "started_at": "2026-11-25T00:24",
+     "solved": true,
+     "usd": 0.037995,
+     "requests": 8,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 7
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 7
+     },
+     "cached_input": 0.75,
+     "exception": null,
+     "agent_seconds": 66,
+     "terra_share": 0.88
+    }
+   ]
+  },
+  "django__django-14011": {
+   "tier": "1-4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-24T02:25",
+     "solved": true,
+     "usd": 0.050091,
+     "requests": 9,
+     "cached_input": 0.92,
+     "exception": null,
+     "agent_seconds": 111
+    },
+    {
+     "started_at": "2026-11-24T02:23",
+     "solved": true,
+     "usd": 0.060772,
+     "requests": 9,
+     "cached_input": 0.86,
+     "exception": null,
+     "agent_seconds": 74
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:39",
+     "solved": false,
+     "usd": 0.035622,
+     "requests": 8,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 7
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 7
+     },
+     "cached_input": 0.83,
+     "exception": null,
+     "agent_seconds": 71,
+     "terra_share": 0.88
+    },
+    {
+     "started_at": "2026-11-25T00:39",
+     "solved": false,
+     "usd": 0.036411,
+     "requests": 10,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 9
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 9
+     },
+     "cached_input": 0.82,
+     "exception": null,
+     "agent_seconds": 88,
+     "terra_share": 0.9
+    }
+   ]
+  },
+  "matplotlib__matplotlib-24870": {
+   "tier": "15 min - 1 hour",
+   "sol": [
+    {
+     "started_at": "2026-11-23T22:14",
+     "solved": true,
+     "usd": 0.069016,
+     "requests": 11,
+     "cached_input": 0.9,
+     "exception": null,
+     "agent_seconds": 99
+    },
+    {
+     "started_at": "2026-11-23T22:17",
+     "solved": true,
+     "usd": 0.10612,
+     "requests": 12,
+     "cached_input": 0.84,
+     "exception": null,
+     "agent_seconds": 124
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:29",
+     "solved": false,
+     "usd": 0.036299,
+     "requests": 10,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 9
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 9
+     },
+     "cached_input": 0.87,
+     "exception": null,
+     "agent_seconds": 82,
+     "terra_share": 0.9
+    },
+    {
+     "started_at": "2026-11-25T00:29",
+     "solved": false,
+     "usd": 0.033185,
+     "requests": 7,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 6
+     },
+     "back_to_sol": 0,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 6
+     },
+     "cached_input": 0.81,
+     "exception": null,
+     "agent_seconds": 83,
+     "terra_share": 0.86
+    }
+   ]
+  },
+  "sphinx-doc__sphinx-9461": {
+   "tier": "1-4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-24T09:24",
+     "solved": true,
+     "usd": 0.143633,
+     "requests": 16,
+     "cached_input": 0.85,
+     "exception": null,
+     "agent_seconds": 130
+    },
+    {
+     "started_at": "2026-11-24T09:27",
+     "solved": true,
+     "usd": 0.146725,
+     "requests": 18,
+     "cached_input": 0.9,
+     "exception": null,
+     "agent_seconds": 177
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:49",
+     "solved": false,
+     "usd": 0.099521,
+     "requests": 16,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 2,
+      "gpt-6.1-terra medium": 14
+     },
+     "back_to_sol": 1,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 14,
+      "tool_failure": 1
+     },
+     "cached_input": 0.84,
+     "exception": null,
+     "agent_seconds": 116,
+     "terra_share": 0.88
+    },
+    {
+     "started_at": "2026-11-25T00:49",
+     "solved": false,
+     "usd": 0.09847,
+     "requests": 12,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 5,
+      "gpt-6.1-terra medium": 7
+     },
+     "back_to_sol": 2,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 7,
+      "tool_failure": 4
+     },
+     "cached_input": 0.77,
+     "exception": null,
+     "agent_seconds": 136,
+     "terra_share": 0.58
+    }
+   ]
+  },
+  "sphinx-doc__sphinx-9673": {
+   "tier": "15 min - 1 hour",
+   "sol": [
+    {
+     "started_at": "2026-11-24T00:44",
+     "solved": true,
+     "usd": 0.054327,
+     "requests": 10,
+     "cached_input": 0.91,
+     "exception": null,
+     "agent_seconds": 65
+    },
+    {
+     "started_at": "2026-11-24T00:42",
+     "solved": true,
+     "usd": 0.059748,
+     "requests": 11,
+     "cached_input": 0.92,
+     "exception": null,
+     "agent_seconds": 91
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:44",
+     "solved": false,
+     "usd": 0.057634,
+     "requests": 7,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 2,
+      "gpt-6.1-terra medium": 5
+     },
+     "back_to_sol": 1,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 5,
+      "tool_failure": 1
+     },
+     "cached_input": 0.66,
+     "exception": null,
+     "agent_seconds": 54,
+     "terra_share": 0.71
+    },
+    {
+     "started_at": "2026-11-25T00:44",
+     "solved": true,
+     "usd": 0.069141,
+     "requests": 11,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 4,
+      "gpt-6.1-terra medium": 7
+     },
+     "back_to_sol": 3,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 7,
+      "tool_failure": 3
+     },
+     "cached_input": 0.81,
+     "exception": null,
+     "agent_seconds": 90,
+     "terra_share": 0.64
+    }
+   ]
+  },
+  "sympy__sympy-12489": {
+   "tier": "1-4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-24T09:38",
+     "solved": true,
+     "usd": 0.17458,
+     "requests": 18,
+     "cached_input": 0.85,
+     "exception": null,
+     "agent_seconds": 176
+    },
+    {
+     "started_at": "2026-11-24T09:42",
+     "solved": true,
+     "usd": 0.125964,
+     "requests": 19,
+     "cached_input": 0.93,
+     "exception": null,
+     "agent_seconds": 154
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:54",
+     "solved": false,
+     "usd": 0.053309,
+     "requests": 13,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 4,
+      "gpt-6.1-terra medium": 9
+     },
+     "back_to_sol": 1,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 9,
+      "tool_failure": 3
+     },
+     "cached_input": 0.82,
+     "exception": null,
+     "agent_seconds": 106,
+     "terra_share": 0.69
+    },
+    {
+     "started_at": "2026-11-25T00:54",
+     "solved": false,
+     "usd": 0.043072,
+     "requests": 8,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 2,
+      "gpt-6.1-terra medium": 6
+     },
+     "back_to_sol": 1,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 6,
+      "tool_failure": 1
+     },
+     "cached_input": 0.77,
+     "exception": null,
+     "agent_seconds": 64,
+     "terra_share": 0.75
+    }
+   ]
+  },
+  "sympy__sympy-13878": {
+   "tier": ">4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-23T13:57",
+     "solved": true,
+     "usd": 0.195933,
+     "requests": 22,
+     "cached_input": 0.91,
+     "exception": null,
+     "agent_seconds": 222
+    },
+    {
+     "started_at": "2026-11-23T13:57",
+     "solved": true,
+     "usd": 0.290341,
+     "requests": 38,
+     "cached_input": 0.94,
+     "exception": null,
+     "agent_seconds": 416
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:16",
+     "solved": false,
+     "usd": 0.110261,
+     "requests": 20,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 5,
+      "gpt-6.1-terra medium": 15
+     },
+     "back_to_sol": 3,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 15,
+      "tool_failure": 4
+     },
+     "cached_input": 0.88,
+     "exception": null,
+     "agent_seconds": 197,
+     "terra_share": 0.75
+    },
+    {
+     "started_at": "2026-11-25T00:16",
+     "solved": true,
+     "usd": 0.12025,
+     "requests": 20,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 5,
+      "gpt-6.1-terra medium": 15
+     },
+     "back_to_sol": 4,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 15,
+      "tool_failure": 4
+     },
+     "cached_input": 0.87,
+     "exception": null,
+     "agent_seconds": 205,
+     "terra_share": 0.75
+    }
+   ]
+  },
+  "sympy__sympy-17630": {
+   "tier": "1-4 hours",
+   "sol": [
+    {
+     "started_at": "2026-11-24T10:42",
+     "solved": true,
+     "usd": 0.112409,
+     "requests": 17,
+     "cached_input": 0.92,
+     "exception": null,
+     "agent_seconds": 103
+    },
+    {
+     "started_at": "2026-11-24T10:40",
+     "solved": true,
+     "usd": 0.111226,
+     "requests": 13,
+     "cached_input": 0.83,
+     "exception": null,
+     "agent_seconds": 82
+    }
+   ],
+   "sol-terra": [
+    {
+     "started_at": "2026-11-25T00:59",
+     "solved": false,
+     "usd": 0.07699,
+     "requests": 13,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 3,
+      "gpt-6.1-terra medium": 10
+     },
+     "back_to_sol": 2,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 10,
+      "tool_failure": 2
+     },
+     "cached_input": 0.78,
+     "exception": null,
+     "agent_seconds": 108,
+     "terra_share": 0.77
+    },
+    {
+     "started_at": "2026-11-25T00:59",
+     "solved": false,
+     "usd": 0.024351,
+     "requests": 4,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 2,
+      "gpt-6.1-terra medium": 2
+     },
+     "back_to_sol": 1,
+     "reasons": {
+      "task_requirement": 1,
+      "tool_delegation": 2,
+      "tool_failure": 1
+     },
+     "cached_input": null,
+     "exception": "NonZeroAgentExitCodeError",
+     "agent_seconds": 33,
+     "terra_share": 0.5
+    }
+   ]
+  }
+ },
+ "totals": {
+  "sol": {
+   "trials": 16,
+   "solved": 16,
+   "usd": 1.8316,
+   "mean_usd": 0.1145
+  },
+  "sol-terra": {
+   "trials": 16,
+   "solved": 4,
+   "usd": 0.9677,
+   "mean_usd": 0.0605,
+   "requests": 175,
+   "terra_share": 0.77
+  }
+ }
+}

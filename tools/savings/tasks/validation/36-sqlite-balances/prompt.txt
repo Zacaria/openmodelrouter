@@ -1,0 +1,1 @@
+Implement balances(connection) to return a dictionary of account IDs to the sum of their transaction amounts, including accounts with no transactions as zero. Do not modify the database.

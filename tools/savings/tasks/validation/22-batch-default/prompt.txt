@@ -1,0 +1,1 @@
+Change the default batch size to 64 and update the README to match; explicit batch sizes must still work.

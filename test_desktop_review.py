@@ -11,6 +11,97 @@ from desktop_engine import Runtime, default_config
 from test_desktop import connection
 
 
+class ToolDelegationTest(unittest.TestCase):
+    def test_config_validation(self):
+        from desktop_engine import validate_config
+        for value in (None, 1, 2):
+            config = default_config()
+            config['tool_delegation'] = value
+            validate_config(config)
+        for value in (0, 3, True, '2'):
+            config = default_config()
+            config['tool_delegation'] = value
+            with self.assertRaises(ValueError):
+                validate_config(config)
+
+    def test_tool_failure_formats_and_batch_boundary(self):
+        from desktop_engine import tool_failed
+        for text, expected in [
+            ('Chunk ID: x\nProcess exited with code 0\nOutput:', False),
+            ('Process exited with code 1', True), ('Exit code: 2\n', True),
+            ('{"output":"hello","metadata":{"exit_code":3}}', True),
+            ('Process running with session ID 35907', False),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(tool_failed({'input': [{'type': 'function_call_output', 'output': text}]}), expected)
+        self.assertTrue(tool_failed({'messages': [{'role': 'tool', 'content': 'Exit code: 2'}]}))
+        self.assertTrue(tool_failed({'messages': [{'role': 'user', 'content': [{'type': 'tool_result', 'is_error': True}]}]}))
+        self.assertTrue(tool_failed({'messages': [{'role': 'user', 'content': [{'type': 'text', 'text': 'context'}, {'type': 'tool_result', 'is_error': True}]}]}))
+        self.assertTrue(tool_failed({'input': [{'type': 'custom_tool_call_output', 'output': [{'type': 'output_text', 'text': 'Exit code: 2'}]}]}))
+        self.assertTrue(tool_failed({'input': [{'type': 'function_call_output', 'output': json.dumps({'output': 'x' * 1500, 'metadata': {'exit_code': 2}})}]}))
+        self.assertFalse(tool_failed({'input': [{'type': 'function_call_output', 'output': 'Exit code: 2'}, {'type': 'reasoning'}, {'type': 'function_call_output', 'output': 'Exit code: 0'}]}))
+
+    def test_delegation_and_session_continuity(self):
+        for level, expected in ((2, 'mid'), (1, 'cheap'), (None, 'expensive')):
+            with self.subTest(level=level), tempfile.TemporaryDirectory() as d:
+                runtime = Runtime(Path(d), 'synthetic-key')
+                calls = []
+                def classify(*args):
+                    calls.append(True)
+                    return {'required_quality': 3, 'reason': 'coding'}
+                runtime.classifier = classify
+                config = default_config()
+                config['tool_delegation'] = level
+                config['connections'] = [connection('cheap', 1, 1), connection('mid', 2, 2), connection('expensive', 3, 10)]
+                for c, effort in zip(config['connections'], ('low', 'medium', None)):
+                    c['models'][0]['protocols'] = ['responses']
+                    c['models'][0]['effort'] = effort
+                runtime.save_config(config, 0)
+                messages = [{'role': 'user', 'content': 'task'}]
+                payload = {'model': 'omr/quality', 'input': messages}
+                def select():
+                    row = {}
+                    _, model = runtime.select(payload, 'responses', 'session', row, None, 0)
+                    return model, row
+                self.assertEqual(select()[0]['model'], 'expensive')
+                def batch(code):
+                    messages.extend([{'type': 'function_call', 'call_id': 'a'}, {'type': 'function_call_output', 'call_id': 'a', 'output': f'Process exited with code {code}'}])
+                batch(0)
+                model, row = select()
+                self.assertEqual(model['model'], expected)
+                self.assertEqual(row['reason'], 'tool_delegation' if level else 'tool_continuity')
+                if level:
+                    self.assertEqual((row['effort_transmitted'], row['effort_source']), ('medium' if level == 2 else 'low', 'model'))
+                self.assertEqual(len(calls), 1)
+                messages.append({'type': 'reasoning'})
+                batch(1)
+                model, row = select()
+                self.assertEqual(model['model'], 'expensive')
+                self.assertEqual(row['reason'], 'tool_failure' if level else 'tool_continuity')
+                messages.append({'type': 'reasoning'})
+                batch(0)
+                self.assertEqual(select()[0]['model'], expected)
+                messages.append({'role': 'user', 'content': 'new task'})
+                self.assertEqual(select()[0]['model'], 'expensive')
+                self.assertEqual(len(calls), 2)
+
+    def test_same_quality_does_not_delegate(self):
+        with tempfile.TemporaryDirectory() as d:
+            runtime = Runtime(Path(d), 'synthetic-key')
+            runtime.classifier = lambda *args: {'required_quality': 2, 'reason': 'coding'}
+            config = default_config()
+            config['tool_delegation'] = 2
+            config['connections'] = [connection('mid', 2, 2)]
+            config['connections'][0]['models'][0]['protocols'] = ['responses']
+            runtime.save_config(config, 0)
+            payload = {'model': 'omr/balanced', 'input': [{'role': 'user', 'content': 'task'}]}
+            runtime.select(payload, 'responses', 'session', {}, None, 0)
+            payload['input'].append({'type': 'function_call_output', 'output': 'Exit code: 0'})
+            row = {}
+            runtime.select(payload, 'responses', 'session', row, None, 0)
+            self.assertEqual(row['reason'], 'tool_continuity')
+
+
 class ConsentReviewTest(unittest.TestCase):
     def test_persisted_grant_is_bound_to_exact_destination_on_restart(self):
         with tempfile.TemporaryDirectory() as d:
@@ -200,7 +291,7 @@ class ContinuityReviewTest(unittest.TestCase):
                     runtime.save_config(runtime.history[1]["config"], 2)
                     self.assertEqual(select(), first)
 
-    def test_protocol_and_effective_effort_are_pinned_and_tools_remain_required(self):
+    def test_protocol_is_pinned_effort_can_change_and_tools_remain_required(self):
         for case in ("effort", "protocol", "tools_not_repeated", "no_session"):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
                 runtime = Runtime(Path(d), "synthetic-key")
@@ -243,10 +334,13 @@ class ContinuityReviewTest(unittest.TestCase):
                     runtime.save_config(config, 1)
                 else:
                     session = None
-                with self.assertRaisesRegex(
-                    ValueError, "^continuity_route_unavailable$"
-                ):
+                if case == "effort":
                     runtime.select(payload, protocol, session, {}, None, 0)
+                else:
+                    with self.assertRaisesRegex(
+                        ValueError, "^continuity_route_unavailable$"
+                    ):
+                        runtime.select(payload, protocol, session, {}, None, 0)
 
     def test_prefill_cannot_hide_tools_in_the_current_logical_turn(self):
         cycles = {

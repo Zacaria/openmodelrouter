@@ -24,6 +24,18 @@ const templates = Object.fromEntries(
       .replace("<!--packages--></div>", "<!--packages--></ul>"),
   ]),
 );
+const tbench: {
+  task_count: number;
+  arms: Record<"sol" | "omr", { usd: number; solved: number }>;
+} = JSON.parse(
+  readFileSync(
+    new URL(
+      "../assets/savings/terminal-bench-2.0-2026-11-18.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const escapeHTML = (text: string) =>
   text.replace(
     /[&<>"']/g,
@@ -33,12 +45,32 @@ const escapeHTML = (text: string) =>
       ]!,
   );
 
-export function renderPage(
-  lang: Language,
-  downloads: Download[],
-  r15Materials = false,
-) {
+export function renderPage(lang: Language, downloads: Download[]) {
   const fr = lang === "fr";
+  const saved = Math.round(
+    ((tbench.arms.sol.usd - tbench.arms.omr.usd) / tbench.arms.sol.usd) * 100,
+  );
+  const maxCost = Math.max(tbench.arms.sol.usd, tbench.arms.omr.usd);
+  const chart = (["sol", "omr"] as const)
+    .map((name) => {
+      const arm = tbench.arms[name];
+      const width = arm.usd / maxCost;
+      const label =
+        name === "sol"
+          ? fr
+            ? "Sol 6.1 tout du long"
+            : "Sol 6.1 all the way"
+          : fr
+            ? "OMR, même abonnement Codex"
+            : "OMR, same Codex subscription";
+      const cost = fr
+        ? `${arm.usd.toFixed(2).replace(".", ",")} $`
+        : `$${arm.usd.toFixed(2)}`;
+      const solved = `${arm.solved}/${tbench.task_count} ${fr ? "résolues" : "solved"}`;
+      const value = `<span class="tbench-solved">${escapeHTML(solved)}</span>`;
+      return `<li class="tbench-row${name === "omr" ? " tbench-omr" : ""}${width < 0.45 ? " is-short" : ""}"><span class="tbench-label">${escapeHTML(label)}</span><span class="tbench-cost">${escapeHTML(cost)}</span><span class="tbench-track" style="--w:${width.toFixed(4)}"><span class="tbench-bar" style="--w:${width.toFixed(4)}">${width < 0.45 ? "" : value}</span>${width < 0.45 ? value : ""}</span></li>`;
+    })
+    .join("");
   const labels = { macos: "macOS", windows: "Windows", linux: "Linux" };
   const unavailable = fr ? "Aucun paquet disponible." : "No package available.";
   const versions = new Set(downloads.map((d) => d.version));
@@ -79,11 +111,7 @@ export function renderPage(
     release.packages
       .map((d) => {
         const arch =
-          d.os === "macos"
-            ? d.arch === "arm64"
-              ? "Apple Silicon"
-              : "Intel"
-            : d.arch;
+          d.os === "macos" && d.arch === "arm64" ? "Apple Silicon" : d.arch;
         return `<li><strong>${labels[d.os]} · ${arch}</strong><span>v${escapeHTML(d.version)} · .${d.format} · ${(d.bytes / 1e6).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB</span><a href="${d.url}" download="${d.file}">${fr ? "Télécharger" : "Download"}</a><a href="${d.checksumUrl}">SHA-256</a><p class="package-notes">${escapeHTML(d.notes)}</p></li>`;
       })
       .join("") || `<li><p>${unavailable}</p></li>`;
@@ -94,12 +122,9 @@ export function renderPage(
         JSON.stringify(release).replace(/</g, "\\u003c"),
       )
       .replace("<!--packages-->", rows)
-      .replace(
-        "          <!--r15-materials-->",
-        r15Materials
-          ? `          <a href="/assets/materials/0.3.2/">${fr ? "Sources du moteur" : "Engine sources"} · 0.3.2 ARM64</a>`
-          : "",
-      )
+      .replace("<!--tbench-saved-->", `${saved}${fr ? " " : ""}%`)
+      .replace("<!--tbench-tasks-->", String(tbench.task_count))
+      .replace("<!--tbench-chart-->", chart)
       .replaceAll("<!--version-->", escapeHTML(versionLabel))
       // The export snapshot has a fixed releaseMeta in its localized UI catalogue.
       .replace(

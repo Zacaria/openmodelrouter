@@ -43,8 +43,9 @@ class DesktopBoundariesTest(unittest.TestCase):
         self.assertEqual(context["messages"], data["messages"])
         self.assertLessEqual(metadata["total_estimated_tokens"], config["total_tokens"])
         config["max_messages"] = 2
-        with self.assertRaisesRegex(ValueError, "current_turn_over_budget"):
-            decision_context(data, config, [])
+        context, metadata = decision_context(data, config, [])
+        self.assertEqual(context['messages'], [data['messages'][0]])
+        self.assertTrue(metadata['clipped'])
 
     def test_no_switch_for_tiny_saving_and_no_quality_fallback(self):
         with tempfile.TemporaryDirectory() as d:
@@ -149,6 +150,7 @@ class DesktopBoundariesTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
+            shutil.copyfile(Path(__file__).parent / "fusion_policy.json", root / "fusion_policy.json")
             with (
                 patch.object(sys, "frozen", True, create=True),
                 patch.object(sys, "_MEIPASS", d, create=True),

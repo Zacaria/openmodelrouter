@@ -1,0 +1,1 @@
+Write count_py_lines.sh to print only the total number of lines in all .py files recursively under the directory passed as its argument, excluding directories named venv.

@@ -1,0 +1,1 @@
+Implement format_duration for nonnegative integer seconds as H:MM:SS, allowing hours above 23.

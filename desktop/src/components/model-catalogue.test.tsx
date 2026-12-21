@@ -79,4 +79,21 @@ describe("large discovered catalogue", () => {
     expect(selectModels(selected, [], false)).toEqual(selected);
     expect(newModel().enabled).toBe(true);
   });
+  it("declares models of a Codex subscription for Responses with tools, the only protocol Codex CLI speaks", () => {
+    const codex: Connection = {
+      ...connection,
+      name: "Codex · abonnement ChatGPT",
+      url: "https://chatgpt.com/backend-api/codex",
+      subscription: "codex",
+    };
+    expect(selectModels([], ["gpt-6.1-sol"], true, codex)[0]).toMatchObject({
+      upstream: "gpt-6.1-sol",
+      protocols: ["responses"],
+      tools: true,
+    });
+    expect(newModel("gpt-6-luna", codex)).toMatchObject({
+      protocols: ["responses"],
+      tools: true,
+    });
+  });
 });

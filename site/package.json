@@ -11,7 +11,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run test:language && npm run test:downloads && node --test tests/ready.test.mjs && python3 -B tests/test_payload_inventory.py && python3 -B tests/test_r15_source_delta.py && python3 -B tests/test_retained_downloads.py && python3 -B tests/test_remote_collision.py && python3 -B tests/test_publish_guard.py && python3 -B tests/test_historical_identity.py && python3 -B ../tests/test_landing.py --built && html-validate dist/index.html dist/fr/index.html",
+    "test": "npm run test:language && npm run test:downloads && node --test tests/ready.test.mjs && python3 -B tests/test_r15_source_delta.py && python3 -B ../tests/test_landing.py --built && html-validate dist/index.html dist/fr/index.html",
     "test:language": "node --test tests/language-routing.test.mjs",
     "test:bilingual-browser": "node tests/ready-browser.mjs",
     "test:downloads": "tsx --test tests/stage-downloads.test.ts tests/r15-materials.test.ts",

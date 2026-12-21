@@ -1,0 +1,14 @@
+[Unit]
+Description=OMR omr/economy engine for the Hermes model picker (tools/hermes_omr.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+UMask=0077
+ExecStart=%h/.local/share/omr/hermes-venv/bin/python -B %h/repos/openmodelrouter/tools/hermes_omr.py serve --port 8766
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

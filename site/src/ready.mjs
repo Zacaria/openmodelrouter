@@ -4,9 +4,6 @@
     document.querySelector("#release-data").textContent,
   );
   const copy = JSON.parse(document.querySelector("#ui-copy").textContent);
-  const scenarios = JSON.parse(
-    document.querySelector("#scenario-data").textContent,
-  );
 
   const allowedOS = ["macos", "windows", "linux"];
   const escapeHTML = (value) =>
@@ -75,7 +72,6 @@
     file: null,
     archByOS: {},
     manual: false,
-    scenario: "chat",
     revision: 0,
   };
   let detected = detectPlatform({
@@ -99,8 +95,8 @@
     if (findPackage(os, state.archByOS[os])) return state.archByOS[os];
     if (detected.os === os && findPackage(os, detected.arch))
       return detected.arch;
-    if (os === "macos" || !supportsDetectedArchitecture(os)) return null;
-    return "x64"; // The sole published package, explicitly labelled in the UI.
+    if (!supportsDetectedArchitecture(os)) return null;
+    return release.packages.find((p) => p.os === os)?.arch ?? null;
   }
   function setOS(os) {
     if (!allowedOS.includes(os)) return;
@@ -123,7 +119,7 @@
   function renderDownloads() {
     const pkg = packageForState();
     const available = release.packages.filter((p) => p.os === state.os);
-    const fallback = pkg || findPackage(state.os, "x64");
+    const fallback = pkg || available[0];
     const unavailable =
       document.documentElement.lang === "fr"
         ? "Aucun paquet disponible pour cette plateforme."
@@ -137,18 +133,11 @@
     let opts =
       state.os && !available.length
         ? `<span class="neutral-hint">${unavailable}</span>`
-        : state.os === "macos"
-          ? ["arm64", "x64"]
-              .map(
-                (arch) =>
-                  `<button type="button" class="package-option" data-arch="${arch}" ${findPackage(state.os, arch) ? "" : 'disabled aria-disabled="true"'} aria-pressed="${state.arch === arch}">${copy.macos[arch]} <span>(${arch})</span></button>`,
-              )
-              .join("")
-          : state.os && !supportsDetectedArchitecture(state.os)
-            ? `<span class="arch-warning">${copy.unsupportedArch}</span><button type="button" class="package-option" data-arch="x64" aria-pressed="${state.arch === "x64"}">x64 · .${escapeHTML(fallback.format)}</button>`
-            : state.os
-              ? `<div class="package-fixed">${svg("check")}<span>${copy[state.os]}</span>${pkg ? `<span>· .${escapeHTML(pkg.format)}</span>` : ""}</div>`
-              : `<span class="neutral-hint">${copy.chooseOS}</span>`;
+        : state.os && !supportsDetectedArchitecture(state.os)
+          ? `<span class="arch-warning">${copy.unsupportedArch.replace("{arch}", fallback.arch)}</span><button type="button" class="package-option" data-arch="${fallback.arch}" aria-pressed="${state.arch === fallback.arch}">${fallback.arch} · .${escapeHTML(fallback.format)}</button>`
+          : state.os
+            ? `<div class="package-fixed">${svg("check")}<span>${copy[state.os]}</span>${pkg ? `<span>· .${escapeHTML(pkg.format)}</span>` : ""}</div>`
+            : `<span class="neutral-hint">${copy.chooseOS}</span>`;
     const formats = release.packages.filter(
       (p) => p.os === state.os && p.arch === state.arch,
     );
@@ -171,7 +160,6 @@
           ),
         );
       panel.querySelector(".package-options").innerHTML = opts;
-      panel.querySelector(".chip-help").hidden = state.os !== "macos";
       const link = panel.querySelector(".download-cta");
       if (pkg) {
         link.setAttribute("href", pkg.url);
@@ -194,9 +182,7 @@
           ? copy.noOS
           : !available.length
             ? unavailable
-            : state.os === "macos"
-              ? copy.chooseChip
-              : copy.choosePackage;
+            : copy.choosePackage;
       }
       panel.querySelector(".package-meta").textContent = pkg
         ? `v${pkg.version} · ${pkg.arch} · .${pkg.format} · ${formatBytes(pkg.bytes)}`
@@ -211,39 +197,13 @@
       host.innerHTML = `<p>${copy.unselectedDetail}</p>`;
       return;
     }
-    const architecture =
-      pkg.os === "macos" ? `${copy.macos[pkg.arch]} (${pkg.arch})` : pkg.arch;
-    host.innerHTML = `<h3>${copy.osLabels[pkg.os]} · ${architecture}</h3>
+    host.innerHTML = `<h3>${copy.osLabels[pkg.os]} · ${pkg.arch}</h3>
       <p class="package-facts">v${escapeHTML(pkg.version)} · .${pkg.format} · ${formatBytes(pkg.bytes)}<br>${escapeHTML(pkg.file)}</p>
       ${pkg.notes ? `<p class="package-notes">${escapeHTML(pkg.notes)}</p>` : ""}
       <details id="checksum-details" ${wasOpen ? "open" : ""}><summary>${copy.checksums}${svg("chevron")}</summary>
       <code class="checksum" tabindex="0">${pkg.sha256}</code>
       <div class="checksum-actions"><button type="button" data-copy-checksum>${copy.copy}</button><a href="${pkg.checksumUrl}" target="_blank" rel="noopener noreferrer">${copy.sha}${svg("up")}</a></div>
       <p class="source-commit">${copy.sourceCommit}<code>${escapeHTML(pkg.sourceCommit)}</code></p></details>`;
-  }
-  function setScenario(key) {
-    const s = scenarios.find((item) => item.key === key);
-    if (!s) return;
-    state.scenario = key;
-    document.querySelectorAll("[data-scenario]").forEach((button) => {
-      button.classList.toggle("selected", button.dataset.scenario === key);
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.scenario === key),
-      );
-    });
-    document
-      .querySelectorAll("[data-route]")
-      .forEach((path) =>
-        path.classList.toggle("active", path.dataset.route === key),
-      );
-    document.querySelector("[data-request]").textContent = `“${s.request}”`;
-    document.querySelector("[data-family]").textContent = s.family;
-    document.querySelector("[data-intent]").textContent = s.intent;
-    document.querySelector("[data-fit]").textContent = s.fit;
-    document.querySelector("[data-takeaway]").textContent = s.takeaway;
-    document.querySelector("[data-short-family]").textContent = s.short;
-    document.querySelector("#scenario-announcement").textContent = s.family;
   }
   let toastTimer;
   function toast(text) {
@@ -288,11 +248,6 @@
         ?.focus({ preventScroll: true });
       return;
     }
-    const scenarioButton = event.target.closest("[data-scenario]");
-    if (scenarioButton) {
-      setScenario(scenarioButton.dataset.scenario);
-      return;
-    }
     const disabledLink = event.target.closest(
       '.download-cta[aria-disabled="true"]',
     );
@@ -302,13 +257,6 @@
       panel
         .querySelector(state.os ? "[data-arch]:not(:disabled)" : "[data-os]")
         ?.focus({ preventScroll: true });
-      return;
-    }
-    const help = event.target.closest(".chip-help button");
-    if (help) {
-      const isOpen = help.getAttribute("aria-expanded") === "true";
-      help.setAttribute("aria-expanded", String(!isOpen));
-      help.nextElementSibling.hidden = isOpen;
       return;
     }
     if (event.target.closest("[data-copy-checksum]")) {
@@ -353,15 +301,9 @@
     )
       return;
     const target = event.target;
-    if (!target.matches("[data-os],[data-scenario],[data-arch]")) return;
-    const attr = target.hasAttribute("data-os")
-      ? "data-os"
-      : target.hasAttribute("data-arch")
-        ? "data-arch"
-        : "data-scenario";
-    const group = target.closest(
-      ".os-tabs,.package-options,.scenario-options,.graph-models",
-    );
+    if (!target.matches("[data-os],[data-arch]")) return;
+    const attr = target.hasAttribute("data-os") ? "data-os" : "data-arch";
+    const group = target.closest(".os-tabs,.package-options");
     if (!group) return;
     const buttons = [...group.querySelectorAll(`[${attr}]:not(:disabled)`)];
     const i = buttons.indexOf(target);

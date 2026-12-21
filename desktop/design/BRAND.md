@@ -2,7 +2,7 @@
 
 ## Source inchangée
 
-`originals/upload_3smffdyj.png` : PNG RGB, 1254 × 1254, fourni par Zacaria. SHA-256 : `e07bb3cfb80edc8e5be8ec2f74959330784a934bf9f850ae08450c86ee8bfd05`. Le PNG original est conservé, sans substitution par un dessin vectoriel. La référence UI et sa consigne sont dans le même dossier ; elles ne sont pas embarquées dans les paquets ni chargées par l’application.
+`originals/upload_3smffdyj.png` : PNG RGB, 1254 × 1254, fourni par le projet. SHA-256 : `e07bb3cfb80edc8e5be8ec2f74959330784a934bf9f850ae08450c86ee8bfd05`. Le PNG original est conservé, sans substitution par un dessin vectoriel.
 
 ## Génération bornée
 
@@ -32,4 +32,4 @@ Aucun format mobile, Store ou service distant n’est généré. L’ancien `ico
 
 Source et dérivés : hashes, tailles, canaux alpha, lecture des conteneurs et reproduction exacte. Rendu de cette correction : `test-results/brand-linux-raster/linux-pillow-tray-contact-sheet.png`, comparant le Y antérieur et le signe complet sur clair/sombre à des hauteurs de 16/18/24/32 px. À 16–18 px, le centre reste dense et les trois destinations ne sont pas toutes distinctes ; à 32 px elles se séparent. L’agrandissement 6× est un diagnostic de pixels, pas une taille de ressource supplémentaire. Le contrôle automatique exige trois bandes de destinations séparées dans l’alpha 44 × 32. Les vérifications historiques webview/paquet Linux ne sont pas rejouées ici.
 
-Le build Linux et ses captures ne qualifient pas un Dock macOS, une taskbar Windows ou un tray Linux réellement affiché par un environnement de bureau (Xvfb n’en fournit pas). La release `t_a3a76415` vérifie ces surfaces ainsi que les métadonnées ICNS et signatures sur leurs OS respectifs.
+Le build Linux et ses captures ne qualifient pas un Dock macOS, une taskbar Windows ou un tray Linux réellement affiché par un environnement de bureau (Xvfb n’en fournit pas). Chaque release vérifie ces surfaces ainsi que les métadonnées ICNS et signatures sur leurs OS respectifs.

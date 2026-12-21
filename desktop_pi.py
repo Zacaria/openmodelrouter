@@ -33,8 +33,12 @@ def spawn_adapter():
         no_proxy="*",
         PI_REQUEST_COMPRESSION="0",
     )
+    if sys.platform == "win32":
+        from desktop_windows import spawn
+    else:
+        spawn = subprocess.Popen
     try:
-        process = subprocess.Popen(
+        process = spawn(
             [str(executable())],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -53,8 +57,8 @@ class PiConnection:
     sock = None
     length = None
 
-    def __init__(self, route, protocol, stopped, deadline):
-        self.route, self.protocol = route, protocol
+    def __init__(self, route, protocol, stopped, deadline=None, session=None):
+        self.route, self.protocol, self.session = route, protocol, session
         self.stopped, self.deadline = stopped, deadline
         self.process = None
         self.done = threading.Event()
@@ -76,9 +80,14 @@ class PiConnection:
 
         def watch():
             while not self.done.wait(0.025):
-                if self.stopped.is_set() or time.monotonic() >= self.deadline:
+                if self.stopped.is_set() or (self.deadline is not None and time.monotonic() >= self.deadline):
                     try:
-                        process.kill()
+                        if sys.platform == "win32":
+                            from desktop_windows import terminate
+
+                            terminate(process)
+                        else:
+                            process.kill()
                     except OSError:
                         pass
                     return
@@ -92,13 +101,17 @@ class PiConnection:
             "body": json.loads(payload),
             "subscription": self.route.get("subscription"),
         }
+        if self.session:
+            request["session"] = self.session
+        if self.route.get("effort_source") == "decider":
+            request["clamp_effort"] = True
         process.stdin.write(json.dumps(request).encode())
         process.stdin.close()
 
     def getresponse(self):
         assert self.process is not None and self.process.stdout is not None
         line = self.process.stdout.readline(4097)
-        if time.monotonic() >= self.deadline:
+        if self.deadline is not None and time.monotonic() >= self.deadline:
             raise TimeoutError()
         if not line or len(line) > 4096:
             raise ValueError("pi_ai_failed")
@@ -108,10 +121,16 @@ class PiConnection:
             "text/event-stream",
         ):
             raise ValueError("pi_ai_failed")
+        self.effort = head.get("effort")
+        if "effort" in head and self.effort not in ("none", "minimal", "low", "medium", "high", "xhigh", "max"):
+            raise ValueError("pi_ai_failed")
         self.status, self.content_type = head["status"], head["type"]
+        self.error_body = b""
         if self.status != 200:
-            while self.read1(16384):
-                pass
+            while chunk := self.read1(16384):
+                if len(self.error_body) + len(chunk) > 4096:
+                    raise ValueError("pi_ai_failed")
+                self.error_body += chunk
         return self
 
     def getheader(self, name, default=None):
@@ -143,7 +162,11 @@ class PiConnection:
         self.closed = True
         self.done.set()
         if self.process:
-            if self.process.poll() is None:
+            if sys.platform == "win32":
+                from desktop_windows import terminate
+
+                terminate(self.process)
+            elif self.process.poll() is None:
                 self.process.kill()
             self.process.wait()
             for stream in (self.process.stdin, self.process.stdout):

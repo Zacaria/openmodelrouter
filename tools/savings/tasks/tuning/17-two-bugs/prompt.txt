@@ -1,0 +1,1 @@
+Fix report.py: calls without an explicit list must not share state, and rows should be sorted by descending score then ascending name, preserving input order for ties. Do not mutate the caller’s list.

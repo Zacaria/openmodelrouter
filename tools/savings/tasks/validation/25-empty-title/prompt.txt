@@ -1,0 +1,1 @@
+Fix display_name so blank or whitespace-only names display as Guest and nonblank names are stripped.

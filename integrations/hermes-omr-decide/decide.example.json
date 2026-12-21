@@ -1,0 +1,15 @@
+{
+  "routes": {
+    "haiku": {"model": "claude-haiku-5-5", "effort": "low"},
+    "sonnet": {"model": "claude-sonnet-5-6", "effort": "medium"},
+    "opus": {"model": "claude-opus-5-6"}
+  },
+  "default_route": "haiku",
+  "decision": {
+    "type": "s1d1",
+    "weights": "/path/to/s1d1-dac13b5",
+    "bands": [[0.2, "haiku"], [0.625, "sonnet"]],
+    "high_route": "opus"
+  },
+  "receipts": "decide-receipts.jsonl"
+}

@@ -1,0 +1,1 @@
+Implement BlockingQueue as a thread-safe FIFO: pop waits for an item or closure, close wakes waiting consumers, and pop returns false only once the closed queue is drained. push returns false after closure.

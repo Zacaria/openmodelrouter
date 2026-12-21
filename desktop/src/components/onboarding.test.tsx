@@ -19,6 +19,12 @@ const config: Config = {
   max_messages: null,
   expected_output: 256,
   switch_margin: 0.1,
+  effort_tier: null,
+  cascade_accept: 3,
+  conversation_messages: 0,
+  new_task_threshold: 0.5,
+  tool_delegation: null,
+  reasoning_effort: "harness",
   baseline: null,
   decider: null,
 };

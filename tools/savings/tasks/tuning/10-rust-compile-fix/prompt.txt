@@ -1,0 +1,1 @@
+Fix the two compiler errors in this Rust crate without changing the intended behavior. The tests should pass offline.

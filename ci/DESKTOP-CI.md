@@ -1,19 +1,17 @@
 # OMR Desktop — build candidate contract
 
-## Ownership and composition
+This workflow builds Linux and Windows only. macOS builds, Developer ID signing
+and notarization run on a Mac: [`desktop/scripts/sign_macos.sh`](../desktop/scripts/sign_macos.sh).
 
-This CI candidate owns `.github/workflows/desktop-build.yml`, `ci/` and
-`test_desktop_ci.py`. It does not own `desktop/`, `desktop_sidecar.py` or the
-engine. The app owner is t_01bf8649. Release t_a3a76415 composes the two reviewed
-commits in its own linked worktree; never package a copy of a live app checkout.
-`DESKTOP-DISTRIBUTION.md` remains the distribution authority.
+## Scope
 
-The existing `.github/workflows/tests.yml` is unchanged. The new workflow is
-manual, read-only and build-only: no push/tag publication, release creation,
-credentials, signing identity or notarisation account. PR code cannot receive
-secrets through it. Existing offline checks still run on pushes/PRs.
+The workflow is manual, read-only and build-only: no push/tag publication,
+release creation, credentials, signing identity or notarisation account. PR code
+cannot receive secrets through it. The offline checks (`tests.yml`) run on
+pushes to `main` and on pull requests. Both workflows use GitHub-hosted runners
+only: never attach a self-hosted runner to this public repository.
 
-## App contract (confirmed by app owner on t_c230c679)
+## App contract
 
 Run from the repository root on the target OS, with native Python and Rust:
 
@@ -26,7 +24,7 @@ npm --prefix desktop run format:check
 
 Frontend files checked by Prettier must be checked out with LF on every OS.
 The scoped `.gitattributes` rules enforce that contract even with Windows
-`core.autocrlf=true`; they do not alter historical evidence or binary assets.
+`core.autocrlf=true`.
 
 ```sh
 python -m pip install --require-hashes --only-binary=:all: -r desktop/sidecar-requirements.txt
@@ -44,7 +42,7 @@ builds the frontend. No `npx --yes` or floating global CLI. `Cargo.lock` and
 `package-lock.json` and `desktop/sidecar-requirements.txt` must be present and
 tracked. CI installs Python build tools from that app-owned universal hash lock
 in its setup-python build interpreter, not from an unconstrained pip resolution.
-No duplicate CI dependency lock is maintained. The app owner confirmed Python
+No duplicate CI dependency lock is maintained. Versions: Python
 3.13.5, PyInstaller 6.16.0, hooks 2026.9, Node 24.21.0 and Rust 1.91.1.
 Rust, Node, Python and action revisions are explicit in the workflow.
 The workflow exports `CARGO_NET_OFFLINE=true` for the final package build after
@@ -66,16 +64,12 @@ installation from an end user's machine is used to launch it.
 
 | Runner | Triple | Packages |
 | --- | --- | --- |
-| macos-14 | aarch64-apple-darwin | DMG |
-| macos-15-intel | x86_64-apple-darwin | DMG |
-| ubuntu-22.04 | x86_64-unknown-linux-gnu | deb, AppImage |
-| windows-2022 | x86_64-pc-windows-msvc | NSIS exe |
+| `ubuntu-22.04` | x86_64-unknown-linux-gnu | deb, AppImage |
+| `windows-2022` | x86_64-pc-windows-msvc | NSIS exe |
 
-No universal macOS or untested Linux/Windows arm64 claim. Runner availability
-and existing free quota must be checked by release before dispatch; no paid
-runner or quota upgrade is authorised. Linux uses WebKitGTK 4.1 and native Tauri
-system dependencies from the runner's OS repositories. OS packages and hosted
-runner images are not bit-reproducible dependency snapshots.
+No universal macOS or untested Linux/Windows arm64 claim. Linux uses WebKitGTK
+4.1 and native Tauri system dependencies from the runner's OS repositories. OS
+packages and hosted runner images are not bit-reproducible dependency snapshots.
 
 `ci/desktop.py contract --target <triple>` checks the app/host contract.
 `ci/desktop.py smoke --target <triple> --binary <path>` checks executable format,
@@ -132,29 +126,16 @@ or refuse unsigned downloads. No success label implies GUI launch, real-provider
 operation or full installation qualification. Those remain release's native
 manual checks. A fixture test validates only CI logic.
 
-## Release commands (after both independent PASS verdicts)
+## Run a release candidate
 
 ```sh
-# In the release-owned worktree based on c9fbada2f2392a3e5db27a70c84e4f685081586c:
-git merge --no-ff <reviewed-app-sha>
-git merge --no-ff <reviewed-ci-sha>
-# Run the documented checks, commit/sign and preserve an authorised private branch.
-git push origin HEAD:refs/heads/work/desktop-release-v1
-# A new workflow must first exist on GitHub's default branch for workflow_dispatch.
-# Release owns that reviewed integration; do not bypass it with a publishing workflow.
-gh workflow run desktop-build.yml --repo Zacaria/open-model-router --ref work/desktop-release-v1 -f existing_quota_confirmed=true
-gh run list --repo Zacaria/open-model-router --workflow desktop-build.yml --branch work/desktop-release-v1
-gh run watch <run-id> --repo Zacaria/open-model-router --exit-status
-gh run view <run-id> --repo Zacaria/open-model-router --json headSha,event,conclusion,jobs
-gh run download <run-id> --repo Zacaria/open-model-router --dir <download-directory>
-python ci/desktop.py verify-download <download-directory> --source-sha <reviewed-composition-full-sha>
+gh workflow run desktop-build.yml --repo Zacaria/openmodelrouter --ref main -f existing_quota_confirmed=true
+gh run watch <run-id> --repo Zacaria/openmodelrouter --exit-status
+gh run download <run-id> --repo Zacaria/openmodelrouter --dir <download-directory>
+python ci/desktop.py verify-download <download-directory> --source-sha <full-commit-sha>
 ```
 
-The run's `headSha` must equal the exact reviewed composition SHA and every
-native job must execute successfully. The quota input defaults to false, which
-skips builds; a green skipped run is not build evidence. A rerun, uploaded
-fixture or successful YAML validation is not the first actual build. Download
-all four matrix artifacts, verify hashes against manifests, then exercise real
-installation/GUI on available native hosts. Publish only through existing
-release t_a3a76415, keeping private access and actual signing status explicit.
-Missing signing access does not block unsigned builds or independent OS lanes.
+Artifacts expire after one day: download them right after the run. The run's
+`headSha` must equal the intended commit. The confirmation input defaults to
+false, which skips the builds; a green skipped run is not build evidence. Then
+install and open each package on its own OS before publishing it.

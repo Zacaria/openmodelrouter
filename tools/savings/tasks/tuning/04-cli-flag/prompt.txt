@@ -1,0 +1,1 @@
+Add a --verbose flag to greet.py. Normal output must stay the same; with --verbose, also print "Greeting generated" on stderr.

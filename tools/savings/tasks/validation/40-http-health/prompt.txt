@@ -1,0 +1,1 @@
+Implement the HTTP handler: GET /health returns status 200 with JSON {"ok": true}, and every other GET path returns 404. Include a correct Content-Length and JSON content type for the health response.

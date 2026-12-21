@@ -23,6 +23,7 @@ a = Analysis(
         (str(root / "desktop/licenses"), "licenses/runtime"),
         (str(runtime / "runtime-build.json"), "desktop/provider-runtime"),
         (certifi.where(), "certifi"),
+        (str(root / "fusion_policy.json"), "."),
     ],
     hiddenimports=[],
     hookspath=[],

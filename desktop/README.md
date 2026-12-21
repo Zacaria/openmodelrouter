@@ -4,7 +4,6 @@ Tauri v2 + React/shadcn, routeur Python existant embarqué. Aucune dépendance P
 
 L’interface suit la [direction artistique fournie](ART-DIRECTION.md) ; [provenance et génération du logo](design/BRAND.md). Navigation, topologie et activité montrent le catalogue et les reçus locaux, jamais les chiffres de la référence. Le thème suit le système ; Réglages permet un choix clair/sombre pour la session courante. Les décorations de fenêtre restent natives.
 
-Le [mandat de livraison](design/delivery/DESKTOP-DELIVERY.md) et la [distribution mise à jour](design/delivery/DESKTOP-DISTRIBUTION-20261031-public.md) autorisent les installateurs/checksums publics depuis le site existant, sans rendre le dépôt public. Ils remplacent les anciennes attentes d’accord de distribution. La revue UI reste distincte de la composition et de la qualification trois OS.
 
 ## Version affichée
 
@@ -12,7 +11,7 @@ Le badge de l’interface utilise la version produit déclarée dans `desktop/pa
 
 ## Développer sur cet hôte
 
-Pour le candidat ARM macOS : macOS 14+ est requis par ONNX Runtime 1.31.1. Fournir `OMR_WORKER_WHEELS`, un wheelhouse natif correspondant à `desktop/s1d1-requirements.lock` ; `build_sidecar.py` l'installe hors réseau avec contrôle des empreintes avant PyInstaller. Intel/Rosetta n'est pas qualifié par le build ARM. Voir [le contrat macOS](MACOS-NATIVE-20261102.md).
+Pour le candidat ARM macOS : macOS 14+ est requis par ONNX Runtime 1.31.1. Fournir `OMR_WORKER_WHEELS`, un wheelhouse natif correspondant à `desktop/s1d1-requirements.lock` ; `build_sidecar.py` l'installe hors réseau avec contrôle des empreintes avant PyInstaller. Intel/Rosetta n'est pas qualifié par le build ARM.
 
 1. Installer Node 24, Rust 1.91+, uv et les [prérequis système Tauri v2](https://v2.tauri.app/start/prerequisites/).
 2. Depuis la racine : `uv venv --python 3.13.5 desktop/.sidecar-build/venv`, puis `uv pip sync --python desktop/.sidecar-build/venv/bin/python --require-hashes desktop/sidecar-requirements.txt` et `desktop/.sidecar-build/venv/bin/python desktop/scripts/build_sidecar.py`. Sous Windows, employer `desktop/.sidecar-build/venv/Scripts/python.exe` à la place du chemin `bin/python`.
@@ -25,16 +24,20 @@ Les paquets embarquent les autorités publiques certifi 2026.10.23 pour vérifie
 
 ## Premier démarrage
 
+Brancher Codex CLI sur Desktop et l'abonnement ChatGPT : [docs/codex-desktop.md](../docs/codex-desktop.md).
+
 1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration » le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
 Le choix du type de fournisseur propose les valeurs usuelles Ollama, LiteLLM et OpenRouter ; Codex conserve son parcours natif sans import de token. Le chemin du fichier éditable et « Charger le fichier » sont dans Fournisseurs : voir [PROVIDERS-FILE.md](PROVIDERS-FILE.md) pour modifier les réglages hors UI, les refus et les consentements.
 
 2. Ajouter la clé via « Enregistrer dans le coffre OS » si l'API l'exige. Sur Linux, un service Secret Service déverrouillé est nécessaire. En cas d'erreur, aucun repli non chiffré n'est utilisé.
 3. Découvrir le catalogue (sans génération), ou tester un modèle après confirmation du coût possible. L'absence de `/v1/models` n'empêche pas la déclaration manuelle.
-4. Brancher un client API via l'URL et la clé éphémère affichées dans État. Un redémarrage change le port et la clé. Les IDs `direct/…` ne passent jamais par le décideur. Ajouter `X-OMR-Session: <UUID>` pour la continuité par session.
+4. Brancher un client API via l'URL et la clé éphémère affichées dans État. Un redémarrage change le port et la clé. Les IDs `direct/…` ne passent jamais par le décideur. Ajouter `X-OMR-Session: <UUID>` pour la continuité par session ; OMR reprend aussi l'identifiant que le client envoie déjà (`session_id`/`session-id` pour Codex et Hermes, `X-Claude-Code-Session-Id` pour Claude Code, `agent-session-id` pour Goose).
    Une continuation d’outils ou une session sans réévaluation reste liée à sa route exacte ; si elle est désactivée, modifiée ou devenue incompatible, la requête est refusée avec `continuity_route_unavailable`, sans bascule silencieuse. Rétablir la route exacte ou démarrer une nouvelle session pour une nouvelle tâche ; ne pas rejouer un résultat d’outil sur une autre route.
 5. Pour les profils automatiques, choisir BYOK, serveur existant par URL (dont Ollama), ou s1d1 téléchargé/géré explicitement. Le protocole Jev utilise SystemOne et son vrai décodeur. Lire [ONBOARDING.md](ONBOARDING.md) pour les limites et états. Changer la destination exacte ou restaurer une révision exige un nouvel accord. Les profils restent bloqués sans décideur consenti ; les routes directes restent disponibles.
 
 La fermeture minimise la fenêtre sous Linux pour qu'elle reste accessible sans tray ; sur macOS/Windows elle la masque quand le tray est disponible, sinon demande confirmation d'arrêt. « Quitter » est explicite et refuse d'interrompre des requêtes actives sans confirmation. Les réglages sont appliqués aux prochaines requêtes sans redémarrage. Autostart se règle dans Réglages. Les reçus et leur export sont sans transcript ; rétention 30 jours et 10 000 reçus maximum. Les exports sont des copies manuelles à supprimer après usage, sans rétention automatique.
+
+Dans l’inspecteur, une erreur connue affiche son explication et la marche à suivre, avec son code technique conservé. Une erreur inconnue garde son code et une indication générale, sans lui attribuer de cause. Consulter un reçu ne modifie aucune configuration et ne relance aucune requête.
 
 ## Rejouer la configuration et un grand catalogue
 

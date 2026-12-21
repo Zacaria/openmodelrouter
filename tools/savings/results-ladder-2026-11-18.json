@@ -1,0 +1,899 @@
+{
+ "date": "2026-11-18",
+ "task_set": "validation",
+ "task_count": 20,
+ "series_per_arm": 2,
+ "reference_arm": "default",
+ "compared_arm": "ladder",
+ "price_baseline_model": "gpt-6.1-sol",
+ "setup": {
+  "client": "Codex CLI 0.167.0",
+  "gateway": "OMR Desktop engine, headless, Linux VM"
+ },
+ "arms": {
+  "default": {
+   "langfuse_environment": "omr-ladder-default",
+   "models": [
+    {
+     "upstream": "gpt-6.1-sol",
+     "quality": 3,
+     "effort": null,
+     "input_price": 1.25,
+     "output_price": 10
+    }
+   ],
+   "series": [
+    {
+     "series": 1,
+     "task_set": "validation",
+     "solved": 20,
+     "requests": 126,
+     "tokens": 1690031,
+     "unpriced_requests": 0,
+     "usd": 1.59286,
+     "usd_at_baseline_price": 1.59286,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 126
+     },
+     "tasks": [
+      {
+       "task": "21-release-value",
+       "passed": true,
+       "seconds": 17.2,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 3
+       },
+       "usd": 0.046485
+      },
+      {
+       "task": "22-batch-default",
+       "passed": true,
+       "seconds": 60.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.121257
+      },
+      {
+       "task": "23-clamp-value",
+       "passed": true,
+       "seconds": 65.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.064965
+      },
+      {
+       "task": "24-reverse-flag",
+       "passed": true,
+       "seconds": 55.7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.089028
+      },
+      {
+       "task": "25-empty-title",
+       "passed": true,
+       "seconds": 41.9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.074688
+      },
+      {
+       "task": "26-safe-extension",
+       "passed": true,
+       "seconds": 53.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.076612
+      },
+      {
+       "task": "27-header-default",
+       "passed": true,
+       "seconds": 37.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.037001
+      },
+      {
+       "task": "28-group-events",
+       "passed": true,
+       "seconds": 39.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.068547
+      },
+      {
+       "task": "29-duration-format",
+       "passed": true,
+       "seconds": 51.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.089074
+      },
+      {
+       "task": "30-weighted-average",
+       "passed": true,
+       "seconds": 45.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.087982
+      },
+      {
+       "task": "31-env-settings",
+       "passed": true,
+       "seconds": 68.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.104428
+      },
+      {
+       "task": "32-js-unique",
+       "passed": true,
+       "seconds": 54.2,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.081178
+      },
+      {
+       "task": "33-shell-backup",
+       "passed": true,
+       "seconds": 51.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.055693
+      },
+      {
+       "task": "34-js-query",
+       "passed": true,
+       "seconds": 54.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.079258
+      },
+      {
+       "task": "35-csv-records",
+       "passed": true,
+       "seconds": 57.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.08168
+      },
+      {
+       "task": "36-sqlite-balances",
+       "passed": true,
+       "seconds": 46.7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.055075
+      },
+      {
+       "task": "37-single-flight",
+       "passed": true,
+       "seconds": 61.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.084174
+      },
+      {
+       "task": "38-rust-dedup",
+       "passed": true,
+       "seconds": 47.9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.108965
+      },
+      {
+       "task": "39-cpp-blocking-queue",
+       "passed": true,
+       "seconds": 62.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.07696
+      },
+      {
+       "task": "40-http-health",
+       "passed": true,
+       "seconds": 93.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 10
+       },
+       "usd": 0.109809
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "task_set": "validation",
+     "solved": 20,
+     "requests": 127,
+     "tokens": 1710283,
+     "unpriced_requests": 0,
+     "usd": 1.22388,
+     "usd_at_baseline_price": 1.22388,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 127
+     },
+     "tasks": [
+      {
+       "task": "21-release-value",
+       "passed": true,
+       "seconds": 26.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4
+       },
+       "usd": 0.032817
+      },
+      {
+       "task": "22-batch-default",
+       "passed": true,
+       "seconds": 52.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.044908
+      },
+      {
+       "task": "23-clamp-value",
+       "passed": true,
+       "seconds": 62.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.101634
+      },
+      {
+       "task": "24-reverse-flag",
+       "passed": true,
+       "seconds": 37.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.029806
+      },
+      {
+       "task": "25-empty-title",
+       "passed": true,
+       "seconds": 60.8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.094761
+      },
+      {
+       "task": "26-safe-extension",
+       "passed": true,
+       "seconds": 52.2,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.041659
+      },
+      {
+       "task": "27-header-default",
+       "passed": true,
+       "seconds": 62.3,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.062816
+      },
+      {
+       "task": "28-group-events",
+       "passed": true,
+       "seconds": 52.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.070839
+      },
+      {
+       "task": "29-duration-format",
+       "passed": true,
+       "seconds": 40.6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.065734
+      },
+      {
+       "task": "30-weighted-average",
+       "passed": true,
+       "seconds": 50.9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.05605
+      },
+      {
+       "task": "31-env-settings",
+       "passed": true,
+       "seconds": 36.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5
+       },
+       "usd": 0.05435
+      },
+      {
+       "task": "32-js-unique",
+       "passed": true,
+       "seconds": 62.4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.095216
+      },
+      {
+       "task": "33-shell-backup",
+       "passed": true,
+       "seconds": 50.7,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.045175
+      },
+      {
+       "task": "34-js-query",
+       "passed": true,
+       "seconds": 62.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.042189
+      },
+      {
+       "task": "35-csv-records",
+       "passed": true,
+       "seconds": 63.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 7
+       },
+       "usd": 0.059284
+      },
+      {
+       "task": "36-sqlite-balances",
+       "passed": true,
+       "seconds": 54.2,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.038208
+      },
+      {
+       "task": "37-single-flight",
+       "passed": true,
+       "seconds": 78.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.061475
+      },
+      {
+       "task": "38-rust-dedup",
+       "passed": true,
+       "seconds": 53.1,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 6
+       },
+       "usd": 0.059473
+      },
+      {
+       "task": "39-cpp-blocking-queue",
+       "passed": true,
+       "seconds": 82.5,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.086122
+      },
+      {
+       "task": "40-http-health",
+       "passed": true,
+       "seconds": 63.0,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 8
+       },
+       "usd": 0.081363
+      }
+     ]
+    }
+   ],
+   "mean_usd": 1.40837,
+   "solved": [
+    20,
+    20
+   ],
+   "mean_usd_at_baseline_price": 1.40837
+  },
+  "ladder": {
+   "langfuse_environment": "omr-ladder-ladder",
+   "models": [
+    {
+     "upstream": "gpt-6-luna",
+     "quality": 1,
+     "effort": "low",
+     "input_price": 0.1,
+     "output_price": 0.5
+    },
+    {
+     "upstream": "gpt-6.1-terra",
+     "quality": 2,
+     "effort": "medium",
+     "input_price": 1.0,
+     "output_price": 5.0
+    },
+    {
+     "upstream": "gpt-6.1-sol",
+     "quality": 3,
+     "effort": null,
+     "input_price": 2.0,
+     "output_price": 10.0
+    }
+   ],
+   "series": [
+    {
+     "series": 1,
+     "task_set": "validation",
+     "solved": 20,
+     "requests": 111,
+     "tokens": 1425927,
+     "unpriced_requests": 0,
+     "usd": 0.29199,
+     "usd_at_baseline_price": 0.793568,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 99,
+      "gpt-6-luna low": 12
+     },
+     "tasks": [
+      {
+       "task": "21-release-value",
+       "passed": true,
+       "seconds": 20.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.009612
+      },
+      {
+       "task": "22-batch-default",
+       "passed": true,
+       "seconds": 46.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.014231
+      },
+      {
+       "task": "23-clamp-value",
+       "passed": true,
+       "seconds": 36.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.012667
+      },
+      {
+       "task": "24-reverse-flag",
+       "passed": true,
+       "seconds": 46.4,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "usd": 0.006302
+      },
+      {
+       "task": "25-empty-title",
+       "passed": true,
+       "seconds": 31.9,
+       "requests_by_model": {
+        "gpt-6-luna low": 6
+       },
+       "usd": 0.00559
+      },
+      {
+       "task": "26-safe-extension",
+       "passed": true,
+       "seconds": 35.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.011597
+      },
+      {
+       "task": "27-header-default",
+       "passed": true,
+       "seconds": 44.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.015103
+      },
+      {
+       "task": "28-group-events",
+       "passed": true,
+       "seconds": 28.9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.013859
+      },
+      {
+       "task": "29-duration-format",
+       "passed": true,
+       "seconds": 46.2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.018934
+      },
+      {
+       "task": "30-weighted-average",
+       "passed": true,
+       "seconds": 44.2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.015112
+      },
+      {
+       "task": "31-env-settings",
+       "passed": true,
+       "seconds": 54.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.015492
+      },
+      {
+       "task": "32-js-unique",
+       "passed": true,
+       "seconds": 24.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.017921
+      },
+      {
+       "task": "33-shell-backup",
+       "passed": true,
+       "seconds": 33.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.014628
+      },
+      {
+       "task": "34-js-query",
+       "passed": true,
+       "seconds": 37.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.017276
+      },
+      {
+       "task": "35-csv-records",
+       "passed": true,
+       "seconds": 42.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.011796
+      },
+      {
+       "task": "36-sqlite-balances",
+       "passed": true,
+       "seconds": 43.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.015969
+      },
+      {
+       "task": "37-single-flight",
+       "passed": true,
+       "seconds": 35.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.015227
+      },
+      {
+       "task": "38-rust-dedup",
+       "passed": true,
+       "seconds": 47.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.014668
+      },
+      {
+       "task": "39-cpp-blocking-queue",
+       "passed": true,
+       "seconds": 63.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.023682
+      },
+      {
+       "task": "40-http-health",
+       "passed": true,
+       "seconds": 51.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.022324
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "task_set": "validation",
+     "solved": 20,
+     "requests": 105,
+     "tokens": 1345301,
+     "unpriced_requests": 0,
+     "usd": 0.271782,
+     "usd_at_baseline_price": 0.636138,
+     "requests_by_model": {
+      "gpt-6.1-terra medium": 93,
+      "gpt-6-luna low": 12
+     },
+     "tasks": [
+      {
+       "task": "21-release-value",
+       "passed": true,
+       "seconds": 23.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.009625
+      },
+      {
+       "task": "22-batch-default",
+       "passed": true,
+       "seconds": 57.9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.014414
+      },
+      {
+       "task": "23-clamp-value",
+       "passed": true,
+       "seconds": 34.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.012418
+      },
+      {
+       "task": "24-reverse-flag",
+       "passed": true,
+       "seconds": 46.1,
+       "requests_by_model": {
+        "gpt-6-luna low": 7
+       },
+       "usd": 0.002949
+      },
+      {
+       "task": "25-empty-title",
+       "passed": true,
+       "seconds": 27.7,
+       "requests_by_model": {
+        "gpt-6-luna low": 5
+       },
+       "usd": 0.002802
+      },
+      {
+       "task": "26-safe-extension",
+       "passed": true,
+       "seconds": 30.2,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.01335
+      },
+      {
+       "task": "27-header-default",
+       "passed": true,
+       "seconds": 37.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.011002
+      },
+      {
+       "task": "28-group-events",
+       "passed": true,
+       "seconds": 29.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.013749
+      },
+      {
+       "task": "29-duration-format",
+       "passed": true,
+       "seconds": 35.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.01532
+      },
+      {
+       "task": "30-weighted-average",
+       "passed": true,
+       "seconds": 32.0,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.012814
+      },
+      {
+       "task": "31-env-settings",
+       "passed": true,
+       "seconds": 51.0,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.018432
+      },
+      {
+       "task": "32-js-unique",
+       "passed": true,
+       "seconds": 32.9,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.015933
+      },
+      {
+       "task": "33-shell-backup",
+       "passed": true,
+       "seconds": 31.6,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.012706
+      },
+      {
+       "task": "34-js-query",
+       "passed": true,
+       "seconds": 29.7,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.010716
+      },
+      {
+       "task": "35-csv-records",
+       "passed": true,
+       "seconds": 33.5,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.014968
+      },
+      {
+       "task": "36-sqlite-balances",
+       "passed": true,
+       "seconds": 33.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.013488
+      },
+      {
+       "task": "37-single-flight",
+       "passed": true,
+       "seconds": 33.1,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 5
+       },
+       "usd": 0.015173
+      },
+      {
+       "task": "38-rust-dedup",
+       "passed": true,
+       "seconds": 25.0,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 4
+       },
+       "usd": 0.012594
+      },
+      {
+       "task": "39-cpp-blocking-queue",
+       "passed": true,
+       "seconds": 53.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 6
+       },
+       "usd": 0.026348
+      },
+      {
+       "task": "40-http-health",
+       "passed": true,
+       "seconds": 47.4,
+       "requests_by_model": {
+        "gpt-6.1-terra medium": 7
+       },
+       "usd": 0.022982
+      }
+     ]
+    }
+   ],
+   "mean_usd": 0.281886,
+   "solved": [
+    20,
+    20
+   ],
+   "mean_usd_at_baseline_price": 0.714853
+  },
+  "ladder_with_redo": {
+   "series": [
+    {
+     "series": 1,
+     "failed_tasks": [],
+     "redo_usd_taken_from_default_series": 0,
+     "usd": 0.29199,
+     "solved": 20
+    },
+    {
+     "series": 2,
+     "failed_tasks": [],
+     "redo_usd_taken_from_default_series": 0,
+     "usd": 0.271782,
+     "solved": 20
+    }
+   ],
+   "mean_usd": 0.281886,
+   "solved": [
+    20,
+    20
+   ]
+  },
+  "saving_percent": 79.98,
+  "saving_percent_without_redo": 79.98
+ },
+ "subscription_usage": [
+  {
+   "before_series": 1,
+   "at": "2026-11-18T15:03:51Z",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  },
+  {
+   "before_series": 2,
+   "at": "2026-11-18T15:21:44Z",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  },
+  {
+   "after_series": 2,
+   "at": "2026-11-18T15:40:15Z",
+   "x-codex-primary-used-percent": "1",
+   "x-codex-primary-window-minutes": "10080",
+   "x-codex-secondary-used-percent": "0"
+  }
+ ]
+}

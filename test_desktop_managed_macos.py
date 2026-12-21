@@ -46,13 +46,14 @@ class MacOSManagedTest(unittest.TestCase):
                 managed.kill_worker(process)
         self.assertEqual(kill.call_count, 1)
 
-    def test_macos_reports_available_but_windows_stays_unqualified(self):
+    def test_linux_macos_and_windows_are_supported_other_systems_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             manager = managed.ManagedModel(directory)
             for platform, expected in (
                 ("darwin", True),
                 ("linux", True),
-                ("win32", False),
+                ("win32", True),
+                ("freebsd14", False),
             ):
                 with self.subTest(platform=platform), patch.object(
                     sys, "platform", platform

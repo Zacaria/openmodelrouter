@@ -1,0 +1,18 @@
+[Unit]
+Description=Open Model Router (loopback gateway for Hermes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+UMask=0077
+WorkingDirectory=%h/.local/share/omr
+ExecStart=/usr/bin/python3 -B %h/.local/share/omr/omr.py serve --config %h/.local/share/omr/hermes.json --port 8765
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+MemoryMax=256M
+TasksMax=128
+
+[Install]
+WantedBy=default.target

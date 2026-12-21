@@ -19,6 +19,7 @@ class Page(HTMLParser):
         self.ids, self.links, self.assets, self.tags, self.text = [], [], [], [], []
         self.remote = []
         self.footer_depth = 0
+        self.header_depth = 0
         self.lang = None
         self.hidden_text = 0
         self.feed(html)
@@ -27,9 +28,10 @@ class Page(HTMLParser):
         raw_attrs = attrs
         attrs = dict(attrs)
         if tag == "footer": self.footer_depth += 1
+        if tag == "header": self.header_depth += 1
         for key, value in raw_attrs:
             if key.endswith(("src", "href")) and not re.fullmatch(r"(?:/(?![/\\])|#)[^\s\\\x00-\x1f\x7f]*", value or ""):
-                self.remote.append((tag, key, value, attrs.get("class", ""), self.footer_depth > 0))
+                self.remote.append((tag, key, value, attrs.get("class", ""), self.footer_depth > 0, self.header_depth > 0))
         self.tags.append((tag, attrs))
         if tag == "html": self.lang = attrs.get("lang")
         if "id" in attrs: self.ids.append(attrs["id"])
@@ -40,6 +42,7 @@ class Page(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "footer": self.footer_depth = max(0, self.footer_depth - 1)
+        if tag == "header": self.header_depth = max(0, self.header_depth - 1)
         if tag in ("script", "style"): self.hidden_text -= 1
 
     def handle_data(self, data):
@@ -50,16 +53,20 @@ class LandingContract(unittest.TestCase):
     def assert_no_remote_loads(self, page):
         for asset in page.assets:
             self.assertTrue(not asset or (asset.startswith("/") and not asset.startswith("//")), asset)
-        self.assertEqual(page.remote, [("a", "href", "https://open-model-router-materials-3.vercel.app/", "source-materials", True)])
+        self.assertEqual(page.remote, [
+            ("a", "href", "https://github.com/Zacaria/openmodelrouter", "header-github", False, True),
+            ("a", "href", "https://github.com/Zacaria/openmodelrouter", "source-materials github-unavailable", True, False),
+        ])
 
     def test_remote_loads_are_rejected_for_every_tag(self):
-        allowed = '<footer><a class="source-materials" href="https://open-model-router-materials-3.vercel.app/">Sources</a></footer>'
+        allowed = '<header><a class="header-github" href="https://github.com/Zacaria/openmodelrouter">GitHub</a></header><footer><a class="source-materials github-unavailable" href="https://github.com/Zacaria/openmodelrouter">GitHub</a></footer>'
         self.assert_no_remote_loads(Page(allowed))
         for extra in (
+            '<main><a class="header-github" href="https://github.com/Zacaria/openmodelrouter">GitHub</a></main>',
+            '<header><iframe class="header-github" src="https://github.com/Zacaria/openmodelrouter"></iframe></header>',
             '<iframe src="https://blocked.invalid/frame"></iframe>',
             '<link rel="preload" href="https://blocked.invalid/font">',
-            '<iframe class="source-materials" src="https://open-model-router-materials-3.vercel.app/"></iframe>',
-            '<link class="source-materials" rel="preload" href="https://open-model-router-materials-3.vercel.app/">',
+            '<footer><a class="source-materials" href="https://open-model-router-materials-3.vercel.app/">Sources</a></footer>',
             '<iframe src="https://blocked.invalid/first" src="/local"></iframe>',
             '<svg><image xlink:href="https://blocked.invalid/image" /></svg>',
         ):
@@ -67,8 +74,8 @@ class LandingContract(unittest.TestCase):
                 self.assert_no_remote_loads(Page(allowed + extra))
 
     def test_browser_normalized_urls_and_relocated_exception_are_rejected(self):
-        anchor = '<a class="source-materials" href="https://open-model-router-materials-3.vercel.app/">Sources</a>'
-        allowed = '<footer>' + anchor + '</footer>'
+        anchor = '<a class="source-materials github-unavailable" href="https://github.com/Zacaria/openmodelrouter">GitHub</a>'
+        allowed = '<header><a class="header-github" href="https://github.com/Zacaria/openmodelrouter">GitHub</a></header><footer>' + anchor + '</footer>'
         self.assert_no_remote_loads(Page(allowed))
         for value in ("https:&#10;//blocked.invalid/frame", "ht&#9;tps://blocked.invalid/frame", "/&#13;/blocked.invalid/frame", "/&#92;blocked.invalid/frame"):
             with self.subTest(value=value), self.assertRaises(AssertionError):
@@ -82,22 +89,27 @@ class LandingContract(unittest.TestCase):
             page = Page(html)
             self.assertEqual(page.lang, lang)
             self.assertEqual(len(page.ids), len(set(page.ids)))
-            self.assertTrue({"main", "pourquoi", "profils", "capacites", "fonctionnement", "disponibilite", "faq"} <= set(page.ids))
+            self.assertEqual({"main", "route", "effort", "recu", "savings", "fonctionnement", "faq", "disponibilite"}, {attrs["id"] for tag, attrs in page.tags if tag in ("main", "section") and "id" in attrs})
             self.assertEqual(sum(tag == "h1" for tag, attrs in page.tags), 1)
             self.assertEqual(sum("data-download" in attrs for tag, attrs in page.tags), 2)
-            scenarios = [attrs["data-scenario"] for tag, attrs in page.tags if tag == "button" and "data-scenario" in attrs]
-            self.assertEqual(scenarios, ["quick", "chat", "reason", "vision"] * 2)
-            self.assertEqual(sum("data-route" in attrs for tag, attrs in page.tags), 4)
+            images = {attrs.get("src"): attrs for tag, attrs in page.tags if tag == "img" and attrs.get("src", "").startswith("/assets/app/")}
+            self.assertEqual(set(images), {f"/assets/app/{name}.webp" for name in ("status", "inspector", "effort", "receipt")})
+            for img in images.values():
+                self.assertTrue(img.get("alt"))
+                self.assertTrue(img.get("width") and img.get("height"))
+            self.assertEqual(images["/assets/app/status.webp"].get("fetchpriority"), "high")
+            for name in ("inspector", "effort", "receipt"):
+                self.assertEqual(images[f"/assets/app/{name}.webp"].get("loading"), "lazy")
             self.assertIn('id="release-data"', html)
             self.assertIn('id="ui-copy"', html)
             self.assert_no_remote_loads(page)
-            expected = "Chaque requête. Le bon modèle." if lang == "fr" else "Every request. Right model."
+            expected = "Arrêtez de choisir un modèle. OMR choisit à chaque requête." if lang == "fr" else "Stop picking models. OMR picks per request."
             self.assertIn(expected, " ".join(" ".join(page.text).split()))
 
     def test_reader_copy_preserves_configuration_and_privacy_limits_not_internal_status(self):
         html = (SITE / "src/templates/fr.html").read_text()
         text = " ".join(" ".join(Page(html).text).lower().split())
-        for needed in ("un abonnement ne fournit pas automatiquement", "local ne signifie pas hors ligne", "explicitement configuré et consenti", "code de confiance", "les données manquantes restent inconnues"):
+        for needed in ("pour codex, oui", "les autres abonnements ne fournissent pas automatiquement", "local ne signifie pas hors ligne", "explicitement configuré et consenti", "code de confiance", "refuse la requête et dit pourquoi"):
             self.assertIn(needed, text)
         for internal in ("non vérifiée", "backend synthétique", "en développement", "mock backend", "axe-core", "test pass", "sha git"):
             self.assertNotIn(internal, text)
@@ -107,6 +119,31 @@ class LandingContract(unittest.TestCase):
         for font in ("dm-sans.ttf", "space-grotesk.ttf", "ibm-plex-mono.ttf"):
             self.assertTrue((SITE / "assets/fonts" / font).is_file())
         self.assertTrue((SITE / "assets/logo.webp").is_file())
+
+    def test_savings_section_shows_the_measured_figures_in_both_languages(self):
+        source = json.loads((ROOT / "tools/savings/tbench-results-20261118.json").read_text())
+        path = SITE / "assets/savings/terminal-bench-2.0-2026-11-18.json"
+        self.assertTrue(path.is_file(), "Terminal-Bench landing data missing")
+        result = json.loads(path.read_text())
+        self.assertEqual(result["task_count"], len(source["tasks"]))
+        self.assertEqual(set(result["arms"]), {"sol", "omr"})
+        for arm in ("sol", "omr"):
+            self.assertEqual(result["arms"][arm]["solved"], source["arms"][arm]["solved"][0])
+            self.assertEqual(result["arms"][arm]["usd"], source["arms"][arm]["usd"][0])
+            self.assertEqual(result["arms"][arm]["tasks"], [
+                {key: task[key] for key in ("task", "solved", "usd")}
+                for task in source["arms"][arm]["series"][0]["tasks"]
+            ])
+        for old in ("results-2026-11-18.json", "results-ladder-2026-11-18.json"):
+            self.assertFalse((SITE / "assets/savings" / old).exists())
+        for lang in ("en", "fr"):
+            html = (SITE / "src/templates" / (lang + ".html")).read_text()
+            section = html.split('<section class="section savings" id="savings">', 1)[1].split('</section>', 1)[0]
+            for placeholder in ("<!--tbench-saved-->", "<!--tbench-tasks-->", "<!--tbench-chart-->"):
+                self.assertIn(placeholder, section)
+            self.assertIn("Terminal-Bench 2.0", " ".join(" ".join(Page(section).text).split()))
+            for old in ("1.4084", "1,4084", "0.2819", "0,2819", "79%", "79 %", "savings-method"):
+                self.assertNotIn(old, section)
 
     def test_built_locales_resources_and_exact_download_bytes(self):
         if "--built" not in sys.argv: self.skipTest("build output checked by npm test --built")
@@ -119,6 +156,15 @@ class LandingContract(unittest.TestCase):
             self.assert_no_remote_loads(page)
             self.assertNotIn("<!--release-data-->", html)
             self.assertNotIn("<!--packages-->", html)
+            self.assertNotIn("<!--tbench", html)
+            source = json.loads((ROOT / "tools/savings/tbench-results-20261118.json").read_text())
+            sol = source["arms"]["sol"]["usd"][0]
+            omr = source["arms"]["omr"]["usd"][0]
+            saved = round((sol - omr) / sol * 100)
+            text = " ".join(" ".join(page.text).split())
+            expected = (f"${sol:.2f}", f"${omr:.2f}", "17/30 solved", "16/30 solved", f"{saved}%") if lang == "en" else (f"{sol:.2f}".replace(".", ",") + " $", f"{omr:.2f}".replace(".", ",") + " $", "17/30 résolues", "16/30 résolues", f"{saved} %")
+            for value in expected:
+                self.assertIn(value, text)
             for asset in page.assets:
                 if not asset: continue
                 self.assertTrue(asset.startswith("/"), asset)
@@ -127,18 +173,10 @@ class LandingContract(unittest.TestCase):
                 if link.startswith("/downloads/"):
                     self.assertRegex(link, r"^/downloads/[0-9A-Za-z.-]+/omr-[0-9A-Za-z.-]+\.(?:dmg|exe|msi|deb|AppImage)(?:\.sha256)?$")
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
-                elif link == "/assets/materials/0.3.2/":
-                    source_page = (BUILT / link[1:] / "index.html").read_text()
-                    archive = (BUILT / link[1:] / "rebuild.tar").read_bytes()
-                    self.assertEqual(sha256(archive).hexdigest(), "be5e73c9cfabf50d11ce3a8d2b9fdebf743344b5d4fc6d1a19de8668e3f51c6d")
-                    self.assertIn(sha256(archive).hexdigest(), source_page)
-                elif link == "/assets/materials/0.3.1/":
-                    source_page = (BUILT / link[1:] / "index.html").read_text()
-                    patch = (BUILT / link[1:] / "rebuild.patch").read_bytes()
-                    self.assertIn(sha256(patch).hexdigest(), source_page)
-                    self.assertIn("fdc83fc014755b4432072fce31b8f6802cd658ed", source_page)
+                elif link == "/assets/savings/terminal-bench-2.0-2026-11-18.json":
+                    self.assertTrue((BUILT / link[1:]).is_file(), link)
                 else:
-                    self.assertTrue(link in ("/en/", "/fr/", "https://open-model-router-materials-3.vercel.app/") or (link.startswith("#") and link[1:] in page.ids), link)
+                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter") or (link.startswith("#") and link[1:] in page.ids), link)
             release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.S)
             if release_match is None: self.fail("Missing built release data")
             release = json.loads(release_match[1])

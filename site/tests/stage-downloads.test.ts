@@ -59,7 +59,8 @@ test("no input, partial qualification, absent/tampered bytes and blocked trust r
     { sourceCommit: undefined },
     {
       os: "macos",
-      file: "omr-0.1.0-test.1-macos-x64.dmg",
+      arch: "arm64",
+      file: "omr-0.1.0-test.1-macos-arm64.dmg",
       trust: "macos-adhoc-blocked",
     },
   ]) {
@@ -186,13 +187,7 @@ test("empty, partial and complete manifests expose only admitted platforms and c
         file: `omr-${entry.version}-macos-arm64.dmg`,
         trust: "macos-notarized",
       },
-      {
-        ...entry,
-        os: "macos",
-        arch: "x64",
-        file: `omr-${entry.version}-macos-x64.dmg`,
-        trust: "macos-notarized",
-      },
+      { ...entry, file: `omr-${entry.version}-linux-x64.deb` },
       {
         ...entry,
         os: "windows",
@@ -248,6 +243,11 @@ test("rejects invalid SemVer, release status, metadata, names, duplicate/mixed i
     { sourceCommit: "https://github.com/private" },
     { sourceUrl: "private-token" },
     { trust: "windows-signed" },
+    {
+      os: "macos",
+      file: "omr-0.1.0-test.1-macos-x64.dmg",
+      trust: "macos-notarized",
+    },
   ];
   for (const patch of patches)
     await fixture(async (root, out) => {
@@ -258,9 +258,9 @@ test("rejects invalid SemVer, release status, metadata, names, duplicate/mixed i
     await assert.rejects(stage(root, out, [entry, entry]));
     const other = {
       ...entry,
-      os: "windows",
-      file: `omr-${entry.version}-windows-x64.exe`,
-      trust: "windows-unsigned",
+      file: entry.file.endsWith(".deb")
+        ? `omr-${entry.version}-linux-x64.AppImage`
+        : `omr-${entry.version}-linux-x64.deb`,
       sourceCommit: "b".repeat(40),
     };
     await assert.rejects(stage(root, out, [entry, other]));
@@ -285,9 +285,7 @@ test("a numeric version rejects contradictory release status before copying any 
       };
       const second = {
         ...first,
-        os: "windows",
-        file: "omr-0.3.0-windows-x64.exe",
-        trust: "windows-unsigned",
+        file: "omr-0.3.0-linux-x64.deb",
         prerelease: !prerelease,
       };
       for (const [index, item] of [first, second].entries()) {

@@ -26,6 +26,8 @@ REPOSITORY = "scombat/s1d1-router-6src-tiny-onnx-int8"
 REVISION = "dac13b5c0356864ea4501fa151d74dcd8b3ea22a"
 CHECKPOINT = "s1d1-dac13b5"
 MAX_FILE = 40_000_000
+# Tunable midpoints between s1d1_upstream.TIERS anchors.
+EFFORT_TIERS = ((0.13, "minimal"), (0.375, "low"), (0.625, "medium"))
 
 
 def open_download(name):
@@ -65,9 +67,10 @@ def decode_quality(logit):
         raise ValueError("invalid_decision")
     score = min(1.0, max(0.01, 0.5 + 0.25 * logit))
     return {
-        "required_quality": 1 if score < 0.375 else 2 if score < 0.625 else 3,
+        "required_quality": 1 if score < 0.2 else 2 if score < 0.625 else 3,
         "reason": "task_requirement",
         "score": score,
+        "effort": next((effort for threshold, effort in EFFORT_TIERS if score < threshold), "high"),
     }
 
 
@@ -98,6 +101,45 @@ def prompt_text(context):
     raise ValueError("unsupported_decision_context")
 
 
+def earlier_messages(data, count, chars=1500):
+    messages = data.get("messages", data.get("input"))
+    if isinstance(messages, str) or not isinstance(messages, list) or count <= 0:
+        return []
+    texts = []
+    for message in messages:
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, list) and content and all(
+            isinstance(p, dict) and p.get("type") in ("text", "input_text")
+            and isinstance(p.get("text"), str) for p in content
+        ):
+            content = "\n".join(p["text"] for p in content)
+        if isinstance(content, str) and content.strip():
+            texts.append(content)
+    prefixes = ("<environment_context>", "<user_instructions>", "# AGENTS.md instructions", "<turn_aborted>", "<user_shell_command>")
+    earlier = [text for text in texts[:-1] if not text.strip().startswith(prefixes)]
+    def clip(text):
+        if len(text) <= chars:
+            return text
+        marker = "\n…\n"
+        n = max(0, chars - len(marker))
+        return text[:(n + 1) // 2] + marker + (text[-(n // 2):] if n // 2 else "")
+    return [clip(text) for text in earlier[-count:]]
+
+
+def decision_text(context):
+    current = prompt_text(context)
+    earlier = list(context.get("earlier", []))
+    while earlier:
+        text = ("Earlier user messages in this conversation, oldest first:\n"
+                + "\n---\n".join(earlier) + "\n\nCurrent user message:\n" + current)
+        if len(text.encode("utf-8")) <= 65536:
+            return text
+        earlier.pop(0)
+    return current
+
+
 def worker(directory):
     """Private persistent stdio worker, invoked only via the owning engine."""
     try:
@@ -107,7 +149,8 @@ def worker(directory):
         from tokenizers import Tokenizer
 
         tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-        tokenizer.no_truncation()
+        # Like the s1d1 baseline: classify the first 1024 tokens of the prompt.
+        tokenizer.enable_truncation(max_length=1024)
         tokenizer.no_padding()
         vocab = np.load(directory / "vocab_map.npy", allow_pickle=False)
         options = ort.SessionOptions()
@@ -133,8 +176,6 @@ def worker(directory):
                 ):
                     raise ValueError("unsupported_decision_context")
                 encoded = tokenizer.encode(text)
-                if len(encoded.ids) > 1024:
-                    raise ValueError("decision_context_too_large")
                 ids = vocab[np.array([encoded.ids], dtype=np.int64)]
                 mask = np.array([encoded.attention_mask], dtype=np.int64)
                 logits = np.asarray(
@@ -200,6 +241,11 @@ def download_worker(directory):
 
 
 def kill_worker(process):
+    if sys.platform == "win32":
+        from desktop_windows import terminate
+
+        terminate(process)
+        return
     # A frozen onefile worker can itself have a bootloader child. Keep the
     # process-group anchor even after its leader exits and reap the whole tree.
     try:
@@ -242,7 +288,7 @@ class ManagedModel:
                 self.error = "managed_runtime_unavailable"
             return {
                 "checkpoint": CHECKPOINT,
-                "supported": sys.platform in ("linux", "darwin"),
+                "supported": sys.platform in ("linux", "darwin", "win32"),
                 "status": self.status,
                 "error": self.error,
                 "active": bool(self.thread and self.thread.is_alive()),
@@ -259,7 +305,9 @@ class ManagedModel:
                 self.status = (
                     "cancelling"
                     if self.thread and self.thread.is_alive()
-                    else "cancelled" if action == "cancel" else "stopped"
+                    else "cancelled"
+                    if action == "cancel"
+                    else "stopped"
                 )
                 self.error = None
             return self.snapshot()
@@ -366,9 +414,9 @@ class ManagedModel:
                 self._reap()
 
     def _spawn_worker(self, kind, directory):
-        # Linux and macOS use the same owned POSIX process-group cleanup.
-        # Windows remains unavailable until its separate tree cleanup is qualified.
-        if sys.platform not in ("linux", "darwin"):
+        # Linux and macOS use owned POSIX process groups; Windows uses Job Objects
+        # (desktop_windows.spawn). Other OSes stay visibly unavailable.
+        if sys.platform not in ("linux", "darwin", "win32"):
             raise ValueError("managed_runtime_unavailable")
         with self.lock:
             self._check_cancel()
@@ -402,14 +450,18 @@ class ManagedModel:
                     )
                 ]
             argv += [str(directory.resolve())]
-            self.process = subprocess.Popen(
+            if sys.platform == "win32":
+                from desktop_windows import spawn
+            else:
+                spawn = subprocess.Popen
+            self.process = spawn(
                 argv,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env=env,
                 cwd=self.home.name,
-                start_new_session=True,
+                start_new_session=sys.platform != "win32",
             )
             return self.process
 
@@ -480,7 +532,7 @@ class ManagedModel:
             watcher.join(0.1)
 
     def classify(self, context, candidates, stopped, deadline):
-        text = prompt_text(context)
+        text = decision_text(context)
         # Serialize the private worker channel; waiting consumes the caller's
         # deadline and remains cancellable rather than queuing unbounded work.
         while not self.inference_lock.acquire(timeout=0.025):

@@ -1,0 +1,746 @@
+{
+ "benchmark": "terminal-bench@2.0 (Harbor verifiers)",
+ "tasks": [
+  "extract-moves-from-video",
+  "path-tracing-reverse"
+ ],
+ "arms": {
+  "sol": {
+   "solved": [
+    2,
+    2,
+    1,
+    1,
+    1,
+    1
+   ],
+   "usd": [
+    0.825494,
+    0.798632,
+    0.18812,
+    0.132368,
+    0.123851,
+    0.119523
+   ],
+   "mean_usd": 0.364665,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T13:18:48.675436Z",
+      "2026-11-23T13:40:04.998534Z"
+     ],
+     "solved": 2,
+     "trials": 2,
+     "usd": 0.825494,
+     "requests": 113,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 113
+     },
+     "requests_by_effort_sent": {
+      "None": 113
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 1071,
+       "requests": 98,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 98
+       },
+       "requests_by_effort_sent": {
+        "None": 98
+       },
+       "usd": 0.668976,
+       "unpriced_requests": 1,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 131,
+       "requests": 15,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 15
+       },
+       "requests_by_effort_sent": {
+        "None": 15
+       },
+       "usd": 0.156518,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T13:40:19.407068Z",
+      "2026-11-23T13:57:54.903098Z"
+     ],
+     "solved": 2,
+     "trials": 2,
+     "usd": 0.798632,
+     "requests": 97,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 97
+     },
+     "requests_by_effort_sent": {
+      "None": 97
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 899,
+       "requests": 85,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 85
+       },
+       "requests_by_effort_sent": {
+        "None": 85
+       },
+       "usd": 0.64818,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 97,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 12
+       },
+       "requests_by_effort_sent": {
+        "None": 12
+       },
+       "usd": 0.150452,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 3,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T14:06:33.434976Z",
+      "2026-11-23T14:08:58.496788Z"
+     ],
+     "solved": 1,
+     "trials": 1,
+     "usd": 0.18812,
+     "requests": 12,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 12
+     },
+     "requests_by_effort_sent": {
+      "None": 12
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 100,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 12
+       },
+       "requests_by_effort_sent": {
+        "None": 12
+       },
+       "usd": 0.18812,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 4,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T14:06:33.656641Z",
+      "2026-11-23T14:09:01.644054Z"
+     ],
+     "solved": 1,
+     "trials": 1,
+     "usd": 0.132368,
+     "requests": 11,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 11
+     },
+     "requests_by_effort_sent": {
+      "None": 11
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 100,
+       "requests": 11,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 11
+       },
+       "requests_by_effort_sent": {
+        "None": 11
+       },
+       "usd": 0.132368,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 5,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T14:06:33.824359Z",
+      "2026-11-23T14:09:06.981798Z"
+     ],
+     "solved": 1,
+     "trials": 1,
+     "usd": 0.123851,
+     "requests": 12,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 12
+     },
+     "requests_by_effort_sent": {
+      "None": 12
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 104,
+       "requests": 12,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 12
+       },
+       "requests_by_effort_sent": {
+        "None": 12
+       },
+       "usd": 0.123851,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 6,
+     "langfuse_environment": "omr-tbench-deleg-sol",
+     "window": [
+      "2026-11-23T14:06:33.735534Z",
+      "2026-11-23T14:08:56.829171Z"
+     ],
+     "solved": 1,
+     "trials": 1,
+     "usd": 0.119523,
+     "requests": 10,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 10
+     },
+     "requests_by_effort_sent": {
+      "None": 10
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 86,
+       "requests": 10,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 10
+       },
+       "requests_by_effort_sent": {
+        "None": 10
+       },
+       "usd": 0.119523,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  },
+  "sol-terra": {
+   "solved": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "usd": [
+    0.385674,
+    0.425325,
+    0.0638,
+    0.039125,
+    0.058032,
+    0.029373
+   ],
+   "mean_usd": 0.166888,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T13:19:09.064566Z",
+      "2026-11-23T13:32:25.525062Z"
+     ],
+     "solved": 1,
+     "trials": 2,
+     "usd": 0.385674,
+     "requests": 86,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 22,
+      "gpt-6.1-terra medium": 64
+     },
+     "requests_by_effort_sent": {
+      "None": 22,
+      "medium": 64
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 660,
+       "requests": 78,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 21,
+        "gpt-6.1-terra medium": 57
+       },
+       "requests_by_effort_sent": {
+        "None": 21,
+        "medium": 57
+       },
+       "usd": 0.342237,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 59,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1,
+        "gpt-6.1-terra medium": 7
+       },
+       "requests_by_effort_sent": {
+        "None": 1,
+        "medium": 7
+       },
+       "usd": 0.043437,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T13:32:46.931299Z",
+      "2026-11-23T13:47:02.235442Z"
+     ],
+     "solved": 2,
+     "trials": 2,
+     "usd": 0.425325,
+     "requests": 96,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 28,
+      "gpt-6.1-terra medium": 68
+     },
+     "requests_by_effort_sent": {
+      "None": 28,
+      "medium": 68
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 634,
+       "requests": 78,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 23,
+        "gpt-6.1-terra medium": 55
+       },
+       "requests_by_effort_sent": {
+        "None": 23,
+        "medium": 55
+       },
+       "usd": 0.321264,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": true,
+       "exception": null,
+       "agent_seconds": 139,
+       "requests": 18,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 5,
+        "gpt-6.1-terra medium": 13
+       },
+       "requests_by_effort_sent": {
+        "None": 5,
+        "medium": 13
+       },
+       "usd": 0.104061,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 3,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T14:07:00.750743Z",
+      "2026-11-23T14:08:58.071056Z"
+     ],
+     "solved": 0,
+     "trials": 1,
+     "usd": 0.0638,
+     "requests": 9,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 2,
+      "gpt-6.1-terra medium": 7
+     },
+     "requests_by_effort_sent": {
+      "None": 2,
+      "medium": 7
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 71,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 2,
+        "gpt-6.1-terra medium": 7
+       },
+       "requests_by_effort_sent": {
+        "None": 2,
+        "medium": 7
+       },
+       "usd": 0.0638,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 4,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T14:07:05.459635Z",
+      "2026-11-23T14:08:57.329154Z"
+     ],
+     "solved": 0,
+     "trials": 1,
+     "usd": 0.039125,
+     "requests": 9,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 8
+     },
+     "requests_by_effort_sent": {
+      "None": 1,
+      "medium": 8
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 61,
+       "requests": 9,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1,
+        "gpt-6.1-terra medium": 8
+       },
+       "requests_by_effort_sent": {
+        "None": 1,
+        "medium": 8
+       },
+       "usd": 0.039125,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 5,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T14:06:57.944599Z",
+      "2026-11-23T14:08:57.658313Z"
+     ],
+     "solved": 0,
+     "trials": 1,
+     "usd": 0.058032,
+     "requests": 8,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 7
+     },
+     "requests_by_effort_sent": {
+      "None": 1,
+      "medium": 7
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 59,
+       "requests": 8,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1,
+        "gpt-6.1-terra medium": 7
+       },
+       "requests_by_effort_sent": {
+        "None": 1,
+        "medium": 7
+       },
+       "usd": 0.058032,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 6,
+     "langfuse_environment": "omr-tbench-deleg-sol-terra",
+     "window": [
+      "2026-11-23T14:07:07.183517Z",
+      "2026-11-23T14:08:18.309737Z"
+     ],
+     "solved": 0,
+     "trials": 1,
+     "usd": 0.029373,
+     "requests": 6,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 1,
+      "gpt-6.1-terra medium": 5
+     },
+     "requests_by_effort_sent": {
+      "None": 1,
+      "medium": 5
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 36,
+       "requests": 6,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1,
+        "gpt-6.1-terra medium": 5
+       },
+       "requests_by_effort_sent": {
+        "None": 1,
+        "medium": 5
+       },
+       "usd": 0.029373,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  },
+  "sol-luna": {
+   "solved": [
+    0,
+    0
+   ],
+   "usd": [
+    0.185451,
+    0.06757
+   ],
+   "mean_usd": 0.12651,
+   "series": [
+    {
+     "series": 1,
+     "langfuse_environment": "omr-tbench-deleg-sol-luna",
+     "window": [
+      "2026-11-23T13:19:09.018874Z",
+      "2026-11-23T13:28:09.512581Z"
+     ],
+     "solved": 0,
+     "trials": 2,
+     "usd": 0.185451,
+     "requests": 50,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 16,
+      "gpt-6-luna low": 34
+     },
+     "requests_by_effort_sent": {
+      "None": 16,
+      "low": 34
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 300,
+       "requests": 23,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 12,
+        "gpt-6-luna low": 11
+       },
+       "requests_by_effort_sent": {
+        "None": 12,
+        "low": 11
+       },
+       "usd": 0.068716,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 159,
+       "requests": 27,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4,
+        "gpt-6-luna low": 23
+       },
+       "requests_by_effort_sent": {
+        "None": 4,
+        "low": 23
+       },
+       "usd": 0.116735,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    },
+    {
+     "series": 2,
+     "langfuse_environment": "omr-tbench-deleg-sol-luna",
+     "window": [
+      "2026-11-23T13:28:36.240904Z",
+      "2026-11-23T13:32:28.196245Z"
+     ],
+     "solved": 0,
+     "trials": 2,
+     "usd": 0.06757,
+     "requests": 25,
+     "requests_by_model": {
+      "gpt-6.1-sol medium": 5,
+      "gpt-6-luna low": 20
+     },
+     "requests_by_effort_sent": {
+      "None": 5,
+      "low": 20
+     },
+     "receipts_not_in_langfuse": 0,
+     "receipts_without_trial": 0,
+     "exceptions": {},
+     "tasks": [
+      {
+       "task": "extract-moves-from-video",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 17,
+       "requests": 4,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 1,
+        "gpt-6-luna low": 3
+       },
+       "requests_by_effort_sent": {
+        "None": 1,
+        "low": 3
+       },
+       "usd": 0.004095,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      },
+      {
+       "task": "path-tracing-reverse",
+       "solved": false,
+       "exception": null,
+       "agent_seconds": 135,
+       "requests": 21,
+       "requests_by_model": {
+        "gpt-6.1-sol medium": 4,
+        "gpt-6-luna low": 17
+       },
+       "requests_by_effort_sent": {
+        "None": 4,
+        "low": 17
+       },
+       "usd": 0.063475,
+       "unpriced_requests": 0,
+       "failed_receipts": []
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

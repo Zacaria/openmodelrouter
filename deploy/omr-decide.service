@@ -1,0 +1,12 @@
+[Unit]
+Description=OMR decision service for Hermes chats (POST /v1/decide, never calls a model)
+
+[Service]
+Type=simple
+UMask=0077
+ExecStart=%h/.local/share/omr/hermes-venv/bin/python -B %h/repos/openmodelrouter/omr.py serve --config %h/.local/share/omr/decide/decide.json --port 8767
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

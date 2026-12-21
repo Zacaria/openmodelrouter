@@ -30,9 +30,10 @@
           ></a
         >
         <nav aria-label="Navigation principale" class="desktop-nav">
-          <a href="#pourquoi">Pourquoi OMR</a><a href="#profils">Scénarios</a
-          ><a href="#capacites">Capacités</a
-          ><a href="#fonctionnement">Parcours desktop</a>
+          <a href="#route">Fonctionnement</a><a href="#effort">Effort</a
+          ><a href="#recu">Reçus</a><a href="#savings">Terminal-Bench</a
+          ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a
+          ><a href="#disponibilite">Télécharger</a>
         </nav>
         <div class="header-right">
           <nav aria-label="Langue" class="language-switch">
@@ -41,7 +42,17 @@
               >FR</a
             >
           </nav>
-          <a class="header-cta" href="#download"
+          <a
+            aria-label="GitHub"
+            class="header-github"
+            href="https://github.com/Zacaria/openmodelrouter"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                fill="currentColor"
+                d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.13c-3.09.67-3.74-1.32-3.74-1.32-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.49 0-1.21.43-2.2 1.14-2.98-.11-.28-.49-1.4.11-2.94 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.04-1.14 3.04-1.14.6 1.54.22 2.66.11 2.94.71.78 1.14 1.77 1.14 2.98 0 4.26-2.6 5.2-5.08 5.48.4.35.75 1.02.75 2.06v3.02c0 .3.2.65.76.54A11.1 11.1 0 0 0 12 .9Z"
+              ></path></svg
+          ></a>
+          <a class="header-cta" href="#disponibilite"
             ><svg
               aria-hidden="true"
               class="icon"
@@ -81,10 +92,10 @@
         hidden=""
         id="mobile-nav"
       >
-        <a href="#pourquoi">Pourquoi OMR</a><a href="#profils">Scénarios</a
-        ><a href="#capacites">Capacités</a
-        ><a href="#fonctionnement">Parcours desktop</a
-        ><a href="#download">Télécharger</a>
+        <a href="#route">Fonctionnement</a><a href="#effort">Effort</a
+        ><a href="#recu">Reçus</a><a href="#savings">Terminal-Bench</a
+        ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a
+        ><a href="#disponibilite">Télécharger</a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
@@ -93,12 +104,15 @@
           <div class="hero-layout">
             <div class="hero-copy">
               <h1 id="hero-title">
-                Chaque requête.<br /><em>Le bon modèle.</em>
+                Arrêtez de choisir un modèle.<br /><em
+                  >OMR choisit à chaque requête.</em
+                >
               </h1>
               <p class="hero-lead">
-                Un point d’entrée local pour vos modèles configurés. Laissez vos
-                préférences guider le routage — ou choisissez un modèle
-                directement.
+                Branchez Codex, Claude Code ou Hermes sur
+                <code>omr/economy</code>. Les requêtes simples partent vers un
+                modèle moins cher, les difficiles vers un modèle plus fort. Avec
+                Codex, vous gardez votre abonnement ChatGPT.
               </p>
               <div id="download">
                 <div
@@ -123,7 +137,7 @@
                     <div>
                       <strong class="detected-label"
                         >Choisissez votre système</strong
-                      ><span>Votre système. Vos modèles. Vos règles.</span>
+                      ><span>macOS, Windows ou Linux</span>
                     </div>
                     <span class="build-tag"><!--version--></span>
                   </div>
@@ -202,31 +216,6 @@
                       >Sélectionnez un système pour voir son paquet.</span
                     >
                   </div>
-                  <div class="chip-help" hidden="">
-                    <button
-                      aria-expanded="false"
-                      class="text-link"
-                      type="button"
-                    >
-                      Identifier ma puce
-                      <svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="m6 9 6 6 6-6"></path>
-                      </svg>
-                    </button>
-                    <p hidden="">
-                      Menu Apple → À propos de ce Mac. Le navigateur ne permet
-                      pas toujours d’identifier la puce.
-                    </p>
-                  </div>
                   <a
                     aria-disabled="true"
                     class="primary download-cta"
@@ -261,1053 +250,162 @@
                   </div>
                 </div>
               </div>
+              <p class="hero-terms">
+                Gratuit · Tourne sur votre ordinateur · macOS, Windows, Linux
+              </p>
             </div>
-            <figure
-              aria-label="Diagramme de routage des modèles"
-              class="routing-figure"
-            >
-              <div class="diagram-top">
-                <span class="micro">OMR / ROUTAGE LOCAL</span
-                ><span class="quiet-badge">VOS RÈGLES</span>
-              </div>
-              <div class="diagram-canvas">
-                <svg
-                  aria-hidden="true"
-                  class="wires"
-                  preserveAspectRatio="none"
-                  viewBox="0 0 650 550"
-                >
-                  <defs>
-                    <filter id="route-glow">
-                      <feGaussianBlur
-                        result="blur"
-                        stdDeviation="2"
-                      ></feGaussianBlur>
-                      <feMerge>
-                        <feMergeNode in="blur"></feMergeNode>
-                        <feMergeNode in="SourceGraphic"></feMergeNode>
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  <path
-                    class="in-wire"
-                    d="M144 289C182 289 178 292 214 292"
-                  ></path>
-                  <path
-                    class="control-wire"
-                    d="M294 145V176Q294 190 282 190V213"
-                  ></path>
-                  <path
-                    class="control-wire"
-                    d="M295 445V407Q295 390 282 390V371"
-                  ></path>
-                  <path
-                    class="route-wire"
-                    d="M350 292C401 292 384 121 435 121"
-                    data-route="quick"
-                  ></path>
-                  <path
-                    class="route-wire active"
-                    d="M350 292C401 292 384 215 435 215"
-                    data-route="chat"
-                  ></path>
-                  <path
-                    class="route-wire"
-                    d="M350 292C401 292 384 309 435 309"
-                    data-route="reason"
-                  ></path>
-                  <path
-                    class="route-wire"
-                    d="M350 292C401 292 384 403 435 403"
-                    data-route="vision"
-                  ></path>
-                </svg>
-                <div class="graph-card engine-node">
-                  <span class="micro">DÉCISION DE ROUTAGE</span
-                  ><strong>La requête en premier.</strong>
-                  <div>
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="m5 12 4 4L19 6"></path></svg
-                    >Intention et compatibilité
-                  </div>
-                  <div>
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="m5 12 4 4L19 6"></path></svg
-                    >Vos modèles autorisés
-                  </div>
-                  <div>
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="m5 12 4 4L19 6"></path></svg
-                    >Vos préférences de routage
-                  </div>
-                </div>
-                <div class="graph-card app-node">
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M8 3H6v7l-3 2 3 2v7h2m8-18h2v7l3 2-3 2v7h-2"
-                    ></path></svg
-                  ><strong>Votre client</strong><span>Une requête</span>
-                </div>
-                <div class="router-node">
-                  <img
-                    alt=""
-                    height="80"
-                    src="/assets/logo.webp"
-                    width="80"
-                  /><strong>Open Model<br />Router</strong>
-                </div>
-                <div class="graph-models">
-                  <button
-                    aria-label="Réponse rapide : Modèle de texte léger"
-                    aria-pressed="false"
-                    class="model-node"
-                    data-scenario="quick"
-                  >
-                    <span class="node-symbol"
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="m13 2-9 12h7l-1 8 10-12h-8Z"
-                        ></path></svg></span
-                    ><span
-                      ><strong>Texte léger</strong
-                      ><small>Entrée texte</small></span
-                    ><span class="node-indicator"></span></button
-                  ><button
-                    aria-label="Échange courant : Modèle de texte généraliste"
-                    aria-pressed="true"
-                    class="model-node selected"
-                    data-scenario="chat"
-                  >
-                    <span class="node-symbol"
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M21 11a9 9 0 0 1-9 9H3l2-4a9 9 0 1 1 16-5Z"
-                        ></path>
-                        <path d="M8 10h8m-8 4h5"></path></svg></span
-                    ><span
-                      ><strong>Texte généraliste</strong
-                      ><small>Entrée texte</small></span
-                    ><span class="node-indicator"></span></button
-                  ><button
-                    aria-label="Raisonnement approfondi : Modèle de raisonnement"
-                    aria-pressed="false"
-                    class="model-node"
-                    data-scenario="reason"
-                  >
-                    <span class="node-symbol"
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M5 3v15a3 3 0 0 0 3 3h2M5 7h9a3 3 0 0 1 3 3v4"
-                        ></path>
-                        <circle cx="5" cy="3" r="2"></circle>
-                        <circle cx="17" cy="17" r="3"></circle></svg></span
-                    ><span
-                      ><strong>Raisonnement</strong
-                      ><small>Entrée texte</small></span
-                    ><span class="node-indicator"></span></button
-                  ><button
-                    aria-label="Analyse visuelle : Modèle avec capacité vision"
-                    aria-pressed="false"
-                    class="model-node"
-                    data-scenario="vision"
-                  >
-                    <span class="node-symbol"
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <rect height="18" rx="3" width="18" x="3" y="3"></rect>
-                        <circle cx="8" cy="8" r="1"></circle>
-                        <path d="m3 17 5-5 4 4 3-6 6 8"></path></svg></span
-                    ><span
-                      ><strong>Capacité vision</strong
-                      ><small>Entrée image</small></span
-                    ><span class="node-indicator"></span>
-                  </button>
-                </div>
-                <div class="graph-card signals-node">
-                  <span class="micro">VOUS GARDEZ LE CONTRÔLE</span>
-                  <div>
-                    <span
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M3 6h8m4 0h6M3 18h4m4 0h10M11 3v6m-4 6v6"
-                        ></path></svg
-                      >Préférences</span
-                    ><span
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"></path>
-                        <path d="m8 12 3 3 5-6"></path></svg
-                      >Éligibilité</span
-                    ><span
-                      ><svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"
-                        ></path>
-                        <circle cx="12" cy="12" r="3"></circle></svg
-                      >Inspection</span
-                    >
-                  </div>
-                </div>
-              </div>
-              <figcaption>
-                <a href="#profils"
-                  >Explorer une décision
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M7 17 17 7M7 7h10v10"></path></svg
-                ></a>
-              </figcaption>
+            <figure class="product-figure hero-product">
+              <img
+                src="/assets/app/status.webp"
+                width="2400"
+                height="1043"
+                alt="Écran État d&#x27;OMR Desktop avec les routes Économie, Équilibré, Qualité et Direct"
+                loading="eager"
+                fetchpriority="high"
+              />
             </figure>
           </div>
-          <div class="hero-baseline">
-            <span>01 / THE CHOICE IS YOURS</span>
-            <div>
-              <span>ROUTEUR LOCAL</span><i></i
-              ><span>AUTOMATIQUE OU DIRECT</span>
-            </div>
-            <a href="#pourquoi"
-              >Découvrir
-              <svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path></svg
-            ></a>
-          </div>
         </div>
       </section>
-      <section class="manifesto light-section" id="pourquoi">
+      <section class="section benefit" id="route">
         <div class="wrap">
-          <div class="manifesto-grid">
-            <p class="eyebrow">La limite du modèle unique</p>
+          <div class="benefit-head">
+            <p class="eyebrow">Un seul nom de modèle</p>
             <h2>
-              Aucun modèle n’excelle<br />en tout.
-              <span
-                >Votre architecture ne devrait pas prétendre le contraire.</span
+              Un seul nom dans Codex.<br /><em>Trois modèles derrière.</em>
+            </h2>
+            <p>
+              OMR envoie chaque nouveau message à Sol, Terra ou Luna selon ce
+              qu&#x27;il demande, et laisse les appels d&#x27;outil sur le
+              modèle qui les a lancés.
+            </p>
+          </div>
+          <figure class="product-figure">
+            <img
+              src="/assets/app/inspector.webp"
+              width="2280"
+              height="1252"
+              alt="Activité d&#x27;OMR Desktop : une session Codex en mode Économie qui passe de gpt-6.1-sol à gpt-6.1-terra"
+              loading="lazy"
+            />
+            <figcaption>
+              Requêtes d&#x27;un run Terminal-Bench, 18 novembre 2026.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="section benefit" id="effort">
+        <div class="wrap">
+          <div class="benefit-head">
+            <p class="eyebrow">Effort</p>
+            <h2>
+              Réglez l&#x27;effort une fois.<br /><em
+                >OMR le transmet à chaque fois.</em
               >
             </h2>
-          </div>
-          <div class="manifesto-bottom">
-            <span>LE CHOIX AU CENTRE. LE CHANGEMENT EN VUE.</span
-            ><a
-              aria-label="Explorer les scénarios"
-              class="circle-link"
-              href="#profils"
-              ><svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path></svg
-            ></a>
-          </div>
-        </div>
-      </section>
-      <section class="section playground" id="profils">
-        <div class="wrap">
-          <div class="section-head">
-            <div>
-              <p class="eyebrow">Comprendre le choix</p>
-              <h2>Changez de tâche.<br /><em>Observez le routage.</em></h2>
-            </div>
-            <p class="section-intro">
-              Les requêtes n’ont pas toutes les mêmes besoins. Explorez une
-              décision selon des préférences configurées.
+            <p>
+              Donnez à chaque modèle un niveau, un prix et un effort de
+              raisonnement. Terra tourne en medium et Luna en low, sans toucher
+              aux réglages de Codex.
             </p>
           </div>
-          <div class="scenario-explorer">
-            <div class="scenario-sidebar">
-              <p class="micro">01 / EXEMPLE DE TÂCHE</p>
-              <div
-                aria-label="Choisir une tâche"
-                class="scenario-options"
-                role="group"
-              >
-                <button
-                  aria-pressed="false"
-                  class="scenario-button"
-                  data-scenario="quick"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="m13 2-9 12h7l-1 8 10-12h-8Z"></path></svg
-                  ><span>Réponse rapide</span><small>01</small></button
-                ><button
-                  aria-pressed="true"
-                  class="scenario-button selected"
-                  data-scenario="chat"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M21 11a9 9 0 0 1-9 9H3l2-4a9 9 0 1 1 16-5Z"></path>
-                    <path d="M8 10h8m-8 4h5"></path></svg
-                  ><span>Échange courant</span><small>02</small></button
-                ><button
-                  aria-pressed="false"
-                  class="scenario-button"
-                  data-scenario="reason"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M5 3v15a3 3 0 0 0 3 3h2M5 7h9a3 3 0 0 1 3 3v4"
-                    ></path>
-                    <circle cx="5" cy="3" r="2"></circle>
-                    <circle cx="17" cy="17" r="3"></circle></svg
-                  ><span>Raisonnement approfondi</span><small>03</small></button
-                ><button
-                  aria-pressed="false"
-                  class="scenario-button"
-                  data-scenario="vision"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <rect height="18" rx="3" width="18" x="3" y="3"></rect>
-                    <circle cx="8" cy="8" r="1"></circle>
-                    <path d="m3 17 5-5 4 4 3-6 6 8"></path></svg
-                  ><span>Analyse visuelle</span><small>04</small>
-                </button>
-              </div>
-            </div>
-            <div class="decision-panel">
-              <div class="panel-heading">
-                <span class="micro">02 / PARCOURS DE DÉCISION</span>
-              </div>
-              <div class="sample-request">
-                <span class="micro">VOTRE REQUÊTE</span>
-                <blockquote data-request="">
-                  “Rédige une réponse attentive à ce client.”
-                </blockquote>
-              </div>
-              <div class="decision-body">
-                <div class="decision-copy">
-                  <h3 data-family="">Modèle de texte généraliste</h3>
-                  <div class="decision-lines">
-                    <p>
-                      <svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="m5 12 4 4L19 6"></path></svg
-                      ><span data-intent=""
-                        >Une rédaction en langage naturel adaptée au
-                        contexte.</span
-                      >
-                    </p>
-                    <p>
-                      <svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="m5 12 4 4L19 6"></path></svg
-                      ><span
-                        >Équilibrer coût et adéquation parmi les modèles
-                        autorisés.</span
-                      >
-                    </p>
-                    <p>
-                      <svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="m5 12 4 4L19 6"></path></svg
-                      ><span data-fit=""
-                        >Un modèle généraliste adapté à la demande.</span
-                      >
-                    </p>
-                  </div>
-                </div>
-                <aside class="takeaway">
-                  <span class="micro">À RETENIR</span>
-                  <p data-takeaway="">
-                    Un modèle généraliste répond aux besoins de rédaction et de
-                    conversation du quotidien.
-                  </p>
-                  <svg
-                    aria-hidden="true"
-                    class="icon"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="1.6"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M7 17 17 7M7 7h10v10"></path>
-                  </svg>
-                </aside>
-              </div>
-              <div class="decision-bottom">
-                <span>Automatique · préférence Équilibré</span>
-              </div>
-            </div>
-          </div>
-          <p aria-live="polite" class="sr-only" id="scenario-announcement"></p>
-        </div>
-      </section>
-      <section class="section features" id="capacites">
-        <div class="wrap">
-          <div class="section-head">
-            <div>
-              <p class="eyebrow">Au-delà du point d’entrée</p>
-              <h2>Une architecture<br /><em>conçue pour choisir.</em></h2>
-            </div>
-            <p class="section-intro">
-              Sortez les décisions du code dispersé de vos applications.
-              Regroupez-les dans une couche que vous pouvez comprendre,
-              configurer et faire évoluer.
-            </p>
-          </div>
-          <div class="feature-grid">
-            <article class="feature-card">
-              <p class="eyebrow">01 / ROUTAGE CONTEXTUEL</p>
-              <h3>La requête donne le cap.</h3>
-              <p>
-                Tenez compte de la requête, de vos préférences et des modèles
-                que vous autorisez.
-              </p>
-              <div class="feature-art">
-                <div class="intent-art">
-                  <span
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        d="M21 11a9 9 0 0 1-9 9H3l2-4a9 9 0 1 1 16-5Z"
-                      ></path>
-                      <path d="M8 10h8m-8 4h5"></path>
-                    </svg>
-                    Requête</span
-                  ><span class="tiny-line"></span
-                  ><span class="art-core"
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle cx="6" cy="18" r="3"></circle>
-                      <circle cx="18" cy="6" r="3"></circle>
-                      <path
-                        d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"
-                      ></path></svg></span
-                  ><span class="tiny-line"></span>
-                  <div class="art-outputs">
-                    <i>Texte</i><i>Raisonnement</i><i>Vision</i>
-                  </div>
-                </div>
-                <p class="micro">REQUÊTE → INTENTION → ROUTES ÉLIGIBLES</p>
-              </div>
-            </article>
-            <article class="feature-card">
-              <p class="eyebrow">02 / CONTRÔLE DU ROUTAGE</p>
-              <h3>Vos priorités. Vos règles.</h3>
-              <p>
-                Économie, Équilibré ou Qualité : trois préférences automatiques.
-                Le mode direct conserve votre choix explicite de modèle, sans
-                appel au décideur.
-              </p>
-              <div class="feature-art">
-                <div class="mode-art">
-                  <div>
-                    <span>Automatique</span>
-                    <div>
-                      <i>Économie</i><i class="active">Équilibré</i
-                      ><i>Qualité</i>
-                    </div>
-                  </div>
-                  <div>
-                    <span>Direct</span
-                    ><strong
-                      >Votre choix explicite de modèle
-                      <svg
-                        aria-hidden="true"
-                        class="icon"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.6"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M5 12h14m-6-6 6 6-6 6"></path></svg
-                    ></strong>
-                  </div>
-                </div>
-              </div>
-            </article>
-            <article class="feature-card">
-              <p class="eyebrow">03 / PRÉVOIR LES ALTERNATIVES</p>
-              <h3>Anticipez les imprévus.</h3>
-              <p>
-                Prévoyez des routes alternatives éligibles. Leur disponibilité
-                et les possibilités de reprise dépendent du fournisseur et de la
-                configuration.
-              </p>
-              <div class="feature-art">
-                <div class="alt-art">
-                  <div>
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle cx="6" cy="18" r="3"></circle>
-                      <circle cx="18" cy="6" r="3"></circle>
-                      <path d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"></path>
-                    </svg>
-                    Route principale<span>Configurée</span>
-                  </div>
-                  <div>
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle cx="6" cy="18" r="3"></circle>
-                      <circle cx="18" cy="6" r="3"></circle>
-                      <path d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"></path>
-                    </svg>
-                    Route alternative<span>Si éligible</span>
-                  </div>
-                </div>
-                <p class="micro">CONCEPT · PAS UN ÉTAT EN DIRECT</p>
-              </div>
-            </article>
-            <article class="feature-card">
-              <p class="eyebrow">04 / INDÉPENDANCE DES MODÈLES</p>
-              <h3>Au-delà d’un fournisseur.</h3>
-              <p>
-                Configurez plusieurs fournisseurs et modèles tout en gardant le
-                contrôle des choix accessibles à votre client.
-              </p>
-              <div class="feature-art">
-                <div class="model-matrix">
-                  <span
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <rect height="12" rx="2" width="12" x="6" y="6"></rect>
-                      <path
-                        d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"
-                      ></path>
-                    </svg>
-                    MODÈLE / A</span
-                  ><span
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <rect height="12" rx="2" width="12" x="6" y="6"></rect>
-                      <path
-                        d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"
-                      ></path>
-                    </svg>
-                    MODÈLE / B</span
-                  ><span
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <rect height="12" rx="2" width="12" x="6" y="6"></rect>
-                      <path
-                        d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"
-                      ></path>
-                    </svg>
-                    MODÈLE / C</span
-                  ><span
-                    ><svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <rect height="12" rx="2" width="12" x="6" y="6"></rect>
-                      <path
-                        d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"
-                      ></path>
-                    </svg>
-                    MODÈLE / D</span
-                  >
-                </div>
-                <p class="micro">UNE INTÉGRATION / PLUSIEURS OPTIONS</p>
-              </div>
-            </article>
-          </div>
-          <div class="inspector">
-            <div class="inspector-copy">
-              <p class="eyebrow">INSPECTEUR ET USAGE OBSERVÉ</p>
-              <h3>Comprenez la décision.<br />Observez ce qui s’est passé.</h3>
-              <p>
-                Reliez chaque décision aux règles, au modèle sélectionné et à
-                l’usage observé. Le texte intégral des conversations n’est pas
-                conservé par défaut.
-              </p>
-              <p>
-                Durée, erreurs, tokens d’entrée, de sortie, de cache et de
-                raisonnement, lorsqu’ils sont fournis. Les données manquantes
-                restent inconnues, pas nulles.
-              </p>
-            </div>
-            <div class="inspector-preview">
-              <div class="panel-heading">
-                <span class="micro">OMR / INSPECTOR</span>
-              </div>
-              <div class="inspect-row">
-                <span>Modèle sélectionné</span
-                ><strong data-short-family="">Texte généraliste</strong>
-              </div>
-              <div class="inspect-row">
-                <span>Tokens</span><strong>— </strong>
-              </div>
-              <div class="inspect-row">
-                <span>Coût API</span><strong>Estimé</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section integration" id="integration">
-        <div class="wrap integration-layout">
-          <div>
-            <p class="eyebrow">Une connexion, plus de choix</p>
-            <h2>Gardez la connexion.<br /><em>Ouvrez les possibilités.</em></h2>
-            <p class="section-intro">
-              Connectez votre client au point d’entrée local. Orientez les
-              requêtes vers vos modèles configurés, automatiquement ou
-              directement. Les possibilités dépendent de votre configuration.
-            </p>
-            <a class="text-link" href="#fonctionnement"
-              >Voir le parcours Desktop
-              <svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path></svg
-            ></a>
-          </div>
-          <figure class="architecture">
-            <div class="architecture-flow">
-              <div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <rect height="13" rx="2" width="18" x="3" y="3"></rect>
-                  <path d="M8 21h8m-4-5v5"></path></svg
-                ><strong>Votre client</strong><span>Outils existants</span>
-              </div>
-              <svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path>
-              </svg>
-              <div class="architecture-router">
-                <img
-                  alt=""
-                  height="52"
-                  src="/assets/logo.webp"
-                  width="52"
-                /><strong>Open Model Router</strong
-                ><span>Point d’entrée local</span>
-              </div>
-              <svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path>
-              </svg>
-              <div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <rect height="12" rx="2" width="12" x="6" y="6"></rect>
-                  <path
-                    d="M9 2v4m6-4v4m-6 12v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"
-                  ></path></svg
-                ><strong>Vos modèles</strong><span>Accès configurés</span>
-              </div>
-            </div>
+          <figure class="product-figure">
+            <img
+              src="/assets/app/effort.webp"
+              width="2230"
+              height="590"
+              alt="Réglages de gpt-6.1-terra dans OMR Desktop : niveau 2, effort medium, prix par million de tokens"
+              loading="lazy"
+            />
           </figure>
+        </div>
+      </section>
+      <section class="section benefit" id="recu">
+        <div class="wrap">
+          <div class="benefit-head">
+            <p class="eyebrow">Sur votre machine</p>
+            <h2>
+              Chaque requête a son reçu.<br /><em
+                >Vos prompts n&#x27;y sont pas.</em
+              >
+            </h2>
+            <p>
+              Modèle demandé, modèle qui a répondu, tokens, durée et motif du
+              choix, enregistrés sur votre ordinateur. OMR n&#x27;écoute que sur
+              localhost.
+            </p>
+          </div>
+          <figure class="product-figure receipt-figure">
+            <img
+              src="/assets/app/receipt.webp"
+              width="1444"
+              height="1360"
+              alt="Reçu OMR Desktop : gpt-6.1-terra en mode Économie, 7 177 tokens en entrée et 99 en sortie, choisi pour l&#x27;exigence de la tâche"
+              loading="lazy"
+            />
+          </figure>
+        </div>
+      </section>
+      <section class="section savings" id="savings">
+        <div class="wrap savings-layout">
+          <div>
+            <p class="eyebrow">Sol 6.1 contre OMR</p>
+            <h2>Terminal-Bench <em>2.0</em></h2>
+            <p class="savings-lead">
+              OMR a coûté
+              <!--tbench-saved-->
+              de moins que Sol 6.1 sur les
+              <!--tbench-tasks-->
+              mêmes tâches.
+            </p>
+          </div>
+          <div class="savings-body">
+            <ul
+              class="tbench-chart"
+              aria-label="Coût par configuration sur Terminal-Bench 2.0"
+            >
+              <!--tbench-chart-->
+            </ul>
+            <p class="tbench-method">
+              30 tâches de Terminal-Bench 2.0 lancées avec Codex le 18 novembre
+              2026, notées par les vérificateurs officiels du benchmark. Même
+              abonnement Codex des deux côtés ; le coût correspond aux tokens
+              utilisés, au prix de l’API.
+              <a
+                class="text-link"
+                href="/assets/savings/terminal-bench-2.0-2026-11-18.json"
+                >Résultats par tâche (JSON)</a
+              >
+            </p>
+          </div>
         </div>
       </section>
       <section class="section workflow light-section" id="fonctionnement">
         <div class="wrap workflow-layout">
           <div>
-            <p class="eyebrow">Le parcours Desktop</p>
-            <h2>Configurez.<br />Choisissez.<br /><em>Comprenez.</em></h2>
-            <p class="section-intro">
-              De vos accès à la compréhension d’une décision : un parcours
-              local, sans nouvelle API à apprendre.
-            </p>
-            <a class="outline-button" href="#download"
-              ><svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"></path></svg
-              >Choisir votre téléchargement<svg
-                aria-hidden="true"
-                class="icon"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.6"
-                viewBox="0 0 24 24"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6"></path></svg
-            ></a>
+            <p class="eyebrow">Démarrer</p>
+            <h2>Trois étapes.<br /><em>Ensuite, utilisez Codex.</em></h2>
           </div>
-          <div class="workflow-panel">
-            <div class="panel-heading">
-              <span class="window-dots"><i></i><i></i><i></i></span
-              ><span class="micro">OMR DESKTOP / LES ÉTAPES</span>
-            </div>
-            <ol>
-              <li>
-                <span class="step-num">01</span>
-                <div>
-                  <h3>Configurez vos accès</h3>
-                  <p>
-                    Déclarez vos fournisseurs et modèles, puis vérifiez leurs
-                    accès avant de les utiliser.
-                  </p>
-                </div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M3 6h8m4 0h6M3 18h4m4 0h10M11 3v6m-4 6v6"></path>
-                </svg>
-              </li>
-              <li>
-                <span class="step-num">02</span>
-                <div>
-                  <h3>Choisissez votre mode</h3>
-                  <p>
-                    Une préférence automatique, ou un modèle explicite sans
-                    appel au décideur.
-                  </p>
-                </div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <circle cx="6" cy="18" r="3"></circle>
-                  <circle cx="18" cy="6" r="3"></circle>
-                  <path d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"></path>
-                </svg>
-              </li>
-              <li>
-                <span class="step-num">03</span>
-                <div>
-                  <h3>Connectez votre client</h3>
-                  <p>Connectez un client au point d’entrée local.</p>
-                </div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <rect height="13" rx="2" width="18" x="3" y="3"></rect>
-                  <path d="M8 21h8m-4-5v5"></path>
-                </svg>
-              </li>
-              <li>
-                <span class="step-num">04</span>
-                <div>
-                  <h3>Inspectez et ajustez</h3>
-                  <p>
-                    Consultez la décision et l’usage observé, puis ajustez vos
-                    préférences.
-                  </p>
-                </div>
-                <svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </li>
-            </ol>
-          </div>
+          <ol class="start-steps">
+            <li>
+              <h3>Installez OMR Desktop</h3>
+              <p>Téléchargez-le plus bas et ouvrez-le.</p>
+            </li>
+            <li>
+              <h3>Ajoutez vos modèles</h3>
+              <p>
+                Connectez votre abonnement ChatGPT, puis donnez à chaque modèle
+                son niveau, son prix et son effort.
+              </p>
+            </li>
+            <li>
+              <h3>Branchez Codex</h3>
+              <p>
+                Copiez l'URL et la clé locales depuis l'écran État dans un
+                profil Codex, avec le modèle <code>omr/economy</code>.
+              </p>
+            </li>
+          </ol>
         </div>
       </section>
       <section class="section faq-section" id="faq">
@@ -1320,110 +418,37 @@
             </p>
           </div>
           <div class="faq-list">
-            <details open="">
-              <summary>
-                Qu’est-ce qu’Open Model Router ?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
-              </summary>
+            <details>
+              <summary>Mon abonnement suffit-il ?</summary>
               <p>
-                Une couche de routage conçue pour choisir un modèle adapté à une
-                requête selon des préférences configurables, au lieu d’attribuer
-                toutes les tâches à un même modèle par défaut.
+                Pour Codex, oui : OMR se connecte à votre abonnement ChatGPT, et
+                Codex n’a besoin que de la clé locale d’OMR. Les autres
+                abonnements ne fournissent pas automatiquement d’accès API
+                utilisable par OMR ; cela dépend du fournisseur.
+              </p>
+            </details>
+            <details>
+              <summary>Que signifie « local » ?</summary>
+              <p>
+                OMR tourne sur votre ordinateur et n’écoute que sur localhost.
+                Local ne signifie pas hors ligne : un modèle distant reçoit la
+                requête. Un décideur externe ne tourne que s’il est
+                explicitement configuré et consenti ; les commandes locales que
+                vous ajoutez sont du code de confiance, pas un bac à sable.
               </p>
             </details>
             <details>
               <summary>
-                Est-ce un autre modèle d’IA ?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
+                Que se passe-t-il si une route est indisponible ?
               </summary>
               <p>
-                Non. C’est une couche de routage entre votre client et les
-                modèles qu’il peut utiliser, pas un nouveau modèle fondation.
+                OMR refuse la requête et dit pourquoi. Il ne passe jamais en
+                douce sur un autre modèle.
               </p>
             </details>
             <details>
-              <summary>
-                Comment un modèle est-il sélectionné ?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
-              </summary>
-              <p>
-                Le décideur prend en compte la requête, vos préférences et les
-                modèles éligibles. Le mode direct utilise votre choix explicite.
-              </p>
-            </details>
-            <details>
-              <summary>
-                Mon abonnement suffit-il ?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
-              </summary>
-              <p>
-                Un abonnement ne fournit pas automatiquement un accès API
-                utilisable par OMR. L’accès dépend des méthodes prises en charge
-                par chaque fournisseur.
-              </p>
-            </details>
-            <details>
-              <summary>
-                Que signifie « local » ?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.6"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="m6 9 6 6 6-6"></path>
-                </svg>
-              </summary>
-              <p>
-                Le routeur s’exécute sur votre machine. Un modèle distant reçoit
-                les données nécessaires à la requête ; local ne signifie pas
-                hors ligne. Le contexte envoyé à un décideur externe doit être
-                explicitement configuré et consenti. Les commandes locales
-                configurées sont du code de confiance, non isolé du système.
-              </p>
+              <summary>Quels clients et systèmes ?</summary>
+              <p>Codex, Claude Code et Hermes, sur macOS, Windows et Linux.</p>
             </details>
           </div>
         </div>
@@ -1433,11 +458,12 @@
           <div class="section-head">
             <div>
               <p class="eyebrow">La prochaine étape</p>
-              <h2>Vos modèles.<br /><em>Le choix vous appartient.</em></h2>
+              <h2>
+                Téléchargez OMR Desktop.<br /><em
+                  >Gratuit, sur votre ordinateur.</em
+                >
+              </h2>
             </div>
-            <p class="section-intro">
-              La même sélection que dans le hero. Choisissez votre paquet.
-            </p>
           </div>
           <div class="availability-grid">
             <div>
@@ -1463,7 +489,7 @@
                   <div>
                     <strong class="detected-label"
                       >Choisissez votre système</strong
-                    ><span>Votre système. Vos modèles. Vos règles.</span>
+                    ><span>macOS, Windows ou Linux</span>
                   </div>
                   <span class="build-tag"><!--version--></span>
                 </div>
@@ -1539,27 +565,6 @@
                   <span class="neutral-hint"
                     >Sélectionnez un système pour voir son paquet.</span
                   >
-                </div>
-                <div class="chip-help" hidden="">
-                  <button aria-expanded="false" class="text-link" type="button">
-                    Identifier ma puce
-                    <svg
-                      aria-hidden="true"
-                      class="icon"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.6"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="m6 9 6 6 6-6"></path>
-                    </svg>
-                  </button>
-                  <p hidden="">
-                    Menu Apple → À propos de ce Mac. Le navigateur ne permet pas
-                    toujours d’identifier la puce.
-                  </p>
                 </div>
                 <a
                   aria-disabled="true"
@@ -1656,8 +661,7 @@
             ></a
           >
           <p>
-            Un point d’entrée local pour vos modèles.<br />Le choix vous
-            appartient.
+            Choisit le bon modèle pour chaque requête, sur votre ordinateur.
           </p>
           <a class="text-link" href="#top"
             >Retour en haut<svg
@@ -1677,19 +681,14 @@
           <span>UN PROJET INDÉPENDANT</span
           ><a href="#faq">Vos données et vos accès</a>
           <a
-            class="source-materials"
-            href="https://open-model-router-materials-3.vercel.app/"
-            >Sources et licences · macOS 0.3.0 ARM64</a
-          >
-          <a href="/assets/materials/0.3.1/">Sources du moteur · 0.3.1 ARM64</a>
-          <!--r15-materials-->
-          <span class="github-unavailable"
+            class="source-materials github-unavailable"
+            href="https://github.com/Zacaria/openmodelrouter"
             ><svg aria-hidden="true" viewBox="0 0 24 24">
               <path
                 fill="currentColor"
                 d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.13c-3.09.67-3.74-1.32-3.74-1.32-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.23.92.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.49 0-1.21.43-2.2 1.14-2.98-.11-.28-.49-1.4.11-2.94 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.04-1.14 3.04-1.14.6 1.54.22 2.66.11 2.94.71.78 1.14 1.77 1.14 2.98 0 4.26-2.6 5.2-5.08 5.48.4.35.75 1.02.75 2.06v3.02c0 .3.2.65.76.54A11.1 11.1 0 0 0 12 .9Z"
               ></path></svg
-            >GitHub · indisponible</span
+            >GitHub</a
           >
         </div>
       </div>
@@ -1697,8 +696,8 @@
     <div aria-live="polite" class="toast" hidden="" role="status"></div>
     <noscript
       ><div class="noscript-note">
-        JavaScript active la détection du système et les exemples interactifs.
-        Tous les liens de paquets restent accessibles en bas de page.
+        JavaScript active la détection du système. Tous les liens de paquets
+        restent accessibles en bas de page.
         <a href="#disponibilite">Voir les téléchargements</a>
       </div></noscript
     >
@@ -1716,17 +715,12 @@
         "chooseOS": "Choisissez votre système",
         "mobile": "Application desktop · choisissez un système",
         "manual": "Système choisi : {os}",
-        "archQuestion": "Quelle est la puce de votre Mac ?",
-        "archHelp": "Menu Apple → À propos de ce Mac. Le navigateur ne permet pas toujours d’identifier la puce.",
-        "archHelpLabel": "Identifier ma puce",
-        "chooseChip": "Choisissez la puce de votre Mac",
         "download": "Télécharger pour {os}",
         "noOS": "Choisissez un système",
         "architecture": "Architecture",
         "package": "Paquet",
-        "macos": { "arm64": "Apple Silicon", "x64": "Intel" },
-        "archHint": "Puce non détectée",
-        "unsupportedArch": "Aucun paquet natif ne correspond à cette architecture. Seul le paquet x64 est disponible.",
+        "macos": "Apple Silicon · M1 et suivants",
+        "unsupportedArch": "Aucun paquet natif ne correspond à cette architecture. Seul le paquet {arch} est disponible.",
         "choosePackage": "Choisissez un paquet",
         "linux": "Debian / Ubuntu · x64",
         "windows": "Windows · x64",
@@ -1742,58 +736,6 @@
         "unselectedDetail": "Sélectionnez un système ci-dessus pour afficher le paquet et son empreinte.",
         "allPackages": "Tous les paquets publiés"
       }
-    </script>
-    <script id="scenario-data" type="application/json">
-      [
-        {
-          "key": "quick",
-          "icon": "bolt",
-          "title": "Réponse rapide",
-          "family": "Modèle de texte léger",
-          "short": "Texte léger",
-          "input": "Entrée texte",
-          "request": "Résume cette note en une phrase.",
-          "intent": "Un résumé court et simple.",
-          "fit": "Un modèle de texte compatible parmi ceux que vous autorisez.",
-          "takeaway": "Un modèle léger convient à un résumé court sans complexité inutile."
-        },
-        {
-          "key": "chat",
-          "icon": "chat",
-          "title": "Échange courant",
-          "family": "Modèle de texte généraliste",
-          "short": "Texte généraliste",
-          "input": "Entrée texte",
-          "request": "Rédige une réponse attentive à ce client.",
-          "intent": "Une rédaction en langage naturel adaptée au contexte.",
-          "fit": "Un modèle généraliste adapté à la demande.",
-          "takeaway": "Un modèle généraliste répond aux besoins de rédaction et de conversation du quotidien."
-        },
-        {
-          "key": "reason",
-          "icon": "logic",
-          "title": "Raisonnement approfondi",
-          "family": "Modèle de raisonnement",
-          "short": "Raisonnement",
-          "input": "Entrée texte",
-          "request": "Analyse les compromis de cette proposition complexe.",
-          "intent": "Une analyse en plusieurs étapes d’un problème complexe.",
-          "fit": "Un modèle autorisé adapté au raisonnement approfondi.",
-          "takeaway": "Un modèle de raisonnement convient à une analyse approfondie malgré un coût potentiellement plus élevé."
-        },
-        {
-          "key": "vision",
-          "icon": "image",
-          "title": "Analyse visuelle",
-          "family": "Modèle avec capacité vision",
-          "short": "Capacité vision",
-          "input": "Entrée image",
-          "request": "Décris l’image jointe.",
-          "intent": "Comprendre et décrire une image.",
-          "fit": "Uniquement les modèles autorisés acceptant les images.",
-          "takeaway": "Une image nécessite un modèle avec capacité vision. La compatibilité passe avant la préférence."
-        }
-      ]
     </script>
   </body>
 </html>

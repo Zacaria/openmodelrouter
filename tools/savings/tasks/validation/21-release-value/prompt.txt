@@ -1,0 +1,1 @@
+Read the service release from config.json and write just its value followed by a newline to answer.txt.

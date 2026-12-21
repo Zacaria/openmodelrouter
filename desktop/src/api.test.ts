@@ -15,6 +15,8 @@ describe("generation diagnostic messages", () => {
       "L’identité du modèle reçu ne correspond pas au modèle demandé. La génération n’est pas vérifiée.",
     generation_upstream_rejected:
       "Le fournisseur a rejeté la requête de test. Consultez le reçu pour le statut HTTP.",
+    upstream_timeout:
+      "Le fournisseur n’a rien envoyé pendant 5 minutes. OMR a arrêté la requête, sans nouvel essai.",
     generation_timeout:
       "Le test a dépassé son délai. Aucun nouvel essai n’est lancé automatiquement.",
     generation_cancelled:

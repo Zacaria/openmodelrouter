@@ -14,4 +14,4 @@ Une seule requête HTTPS directe vers `api.typesafe.ai/v1/systemone`, sans proxy
 
 Test hors ligne : `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest test_jev_decider -v`. Transport et réponses simulés, pas de fournisseur appelé.
 
-Un seul smoke synthétique réel préexistant (`evidence/jev-smoke.json` dans le dépôt canonique) a rapporté **317,5 ms**, 363 tokens d'entrée et 33 de sortie. Ce point isolé n'est ni une latence générale, ni une mesure de qualité. Dépense et facture effectives inconnues ; aucun achat autorisé ou effectué dans ce travail.
+Un seul essai synthétique réel a rapporté **317,5 ms**, 363 tokens d'entrée et 33 de sortie. Ce point isolé n'est ni une latence générale, ni une mesure de qualité. Dépense et facture effectives inconnues ; aucun achat autorisé ou effectué dans ce travail.
