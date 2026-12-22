@@ -30,10 +30,10 @@
           ></a
         >
         <nav aria-label="Navigation principale" class="desktop-nav">
-          <a href="#route">Fonctionnement</a><a href="#effort">Effort</a
-          ><a href="#recu">Reçus</a><a href="#savings">Terminal-Bench</a
-          ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a
-          ><a href="#disponibilite">Télécharger</a>
+          <a href="#route">Fonctionnement</a><a href="#claude">Claude Code</a
+          ><a href="#effort">Effort</a><a href="#recu">Reçus</a
+          ><a href="#savings">Terminal-Bench</a
+          ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a>
         </nav>
         <div class="header-right">
           <nav aria-label="Langue" class="language-switch">
@@ -92,8 +92,9 @@
         hidden=""
         id="mobile-nav"
       >
-        <a href="#route">Fonctionnement</a><a href="#effort">Effort</a
-        ><a href="#recu">Reçus</a><a href="#savings">Terminal-Bench</a
+        <a href="#route">Fonctionnement</a><a href="#claude">Claude Code</a
+        ><a href="#effort">Effort</a><a href="#recu">Reçus</a
+        ><a href="#savings">Terminal-Bench</a
         ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a
         ><a href="#disponibilite">Télécharger</a>
       </nav>
@@ -294,6 +295,45 @@
           </figure>
         </div>
       </section>
+      <section class="section benefit" id="claude">
+        <div class="wrap">
+          <div class="benefit-head">
+            <p class="eyebrow">Claude Code</p>
+            <h2>Claude Code aussi.<br /><em>Même nom, même routage.</em></h2>
+            <p>
+              Donnez à Claude Code l’adresse et la clé locales d’OMR. OMR
+              choisit un modèle pour chaque message, et pour ses sous-agents.
+            </p>
+          </div>
+          <div class="command-card">
+            <div class="command-head">
+              <span>Terminal macOS ou Linux</span
+              ><button type="button" data-copy-command>Copier</button>
+            </div>
+            <pre
+              tabindex="0"
+              aria-label="Terminal macOS ou Linux"
+            ><code id="claude-command">export ANTHROPIC_BASE_URL="http://127.0.0.1:PORT"
+export ANTHROPIC_AUTH_TOKEN="CLE_LOCALE"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="omr/economy"
+claude --model omr/economy</code></pre>
+          </div>
+          <p class="command-note">
+            L’écran État affiche l’adresse et la clé. Retirez le
+            <code>/v1</code> final. Le port et la clé changent quand OMR
+            redémarre.
+          </p>
+          <p class="command-note">
+            Dans l’app, ce sont les modèles que vous avez connectés qui
+            répondent. Pour faire répondre les modèles Claude, utilisez la
+            passerelle en ligne de commande.
+            <a
+              href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md"
+              >Lire le guide</a
+            >
+          </p>
+        </div>
+      </section>
       <section class="section benefit" id="effort">
         <div class="wrap">
           <div class="benefit-head">
@@ -337,9 +377,9 @@
           <figure class="product-figure receipt-figure">
             <img
               src="/assets/app/receipt.webp"
-              width="1280"
-              height="900"
-              alt="Inspecteur OMR Desktop affichant des reçus de requêtes synthétiques"
+              width="1440"
+              height="908"
+              alt="Reçu OMR Desktop : modèle demandé, modèle qui a répondu, raison, durée, tokens et coût estimé"
               loading="lazy"
             />
           </figure>
@@ -383,7 +423,9 @@
         <div class="wrap workflow-layout">
           <div>
             <p class="eyebrow">Démarrer</p>
-            <h2>Trois étapes.<br /><em>Ensuite, utilisez Codex.</em></h2>
+            <h2>
+              Trois étapes.<br /><em>Ensuite, codez comme d’habitude.</em>
+            </h2>
           </div>
           <ol class="start-steps">
             <li>
@@ -398,10 +440,11 @@
               </p>
             </li>
             <li>
-              <h3>Branchez Codex</h3>
+              <h3>Branchez Codex ou Claude Code</h3>
               <p>
                 Copiez l'URL et la clé locales depuis l'écran État dans un
-                profil Codex, avec le modèle <code>omr/economy</code>.
+                profil Codex, avec le modèle <code>omr/economy</code>, ou dans
+                <a href="#claude">la commande Claude Code</a>.
               </p>
             </li>
           </ol>
@@ -429,11 +472,14 @@
             <details>
               <summary>OMR fonctionne-t-il avec Claude Code ?</summary>
               <p>
-                Claude Code peut se connecter à OMR via l&#x27;API Anthropic
-                Messages et la clé locale d&#x27;OMR comme
-                <code>ANTHROPIC_AUTH_TOKEN</code>. Cette connexion client est
-                distincte de l&#x27;accès aux modèles Claude : l&#x27;accès
-                fournisseur et ses identifiants restent à configurer.
+                Oui, via l’API Anthropic Messages. Dans OMR Desktop, ce sont les
+                modèles que vous avez connectés qui répondent, par exemple ceux
+                de votre abonnement ChatGPT. Les modèles Claude répondent via la
+                passerelle en ligne de commande :
+                <a
+                  href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md"
+                  >lire le guide</a
+                >.
               </p>
             </details>
             <details>
@@ -738,6 +784,9 @@
         "sha": "SHA-256",
         "copy": "Copier l’empreinte",
         "copied": "Empreinte copiée.",
+        "command": "Copier",
+        "commandCopied": "Copié",
+        "commandFailed": "Copie indisponible. La commande est sélectionnée.",
         "copyFailed": "Copie indisponible. Sélectionnez l’empreinte ci-dessous.",
         "details": "Détails du paquet",
         "checksums": "Empreinte et source",

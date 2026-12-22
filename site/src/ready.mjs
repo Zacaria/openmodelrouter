@@ -275,6 +275,19 @@
       }
       return;
     }
+    const copyButton = event.target.closest("[data-copy-command]");
+    if (copyButton) {
+      const node = document.getElementById("claude-command");
+      try {
+        await navigator.clipboard.writeText(node.textContent);
+        copyButton.textContent = copy.commandCopied;
+        setTimeout(() => (copyButton.textContent = copy.command), 2000);
+      } catch (_) {
+        window.getSelection()?.selectAllChildren(node);
+        toast(copy.commandFailed);
+      }
+      return;
+    }
     if (event.target.closest(".menu-toggle")) {
       const open = menuButton.getAttribute("aria-expanded") === "true";
       menuButton.setAttribute("aria-expanded", String(!open));
