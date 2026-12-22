@@ -1009,7 +1009,9 @@ export default function App() {
                     }
                   />
                   {autostart === undefined && (
-                    <p className="muted">Autostart non vérifié sur cet hôte.</p>
+                    <p className="muted">
+                      OMR n’a pas pu lire ce réglage sur cet appareil.
+                    </p>
                   )}
                 </Card>
                 <ReasoningEffortSettings draft={draft} edit={edit} />
