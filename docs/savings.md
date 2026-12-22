@@ -1,5 +1,78 @@
 # Combien le routage économise — mesures du 18/11 au 22/12/2026
 
+## Modèles Claude sur des tâches de difficulté variée (22/12)
+
+**Sur 15 tâches de SWE-bench Verified, Haiku seul en résout 10, OMR 14 et Opus partout 14. OMR coûte 49,1 % de moins qu'Opus partout. Mais il a encore choisi Sonnet pour toutes les tâches, et il coûte 14,8 fois plus que Haiku.** Un seul essai par tâche et par bras : ces chiffres donnent une tendance, pas un écart établi.
+
+Les 20 tâches courtes de la section suivante ne départagent pas les modèles : Haiku les résout toutes. Celles-ci sont de vrais tickets de projets Python (Django, matplotlib, pytest, Sphinx, SymPy), jugés par les tests cachés du jeu de données.
+
+| Bras | Faciles (7) | Difficiles (8) | **Total (15)** | Coût total | Coût par tâche résolue | Requêtes | Durée médiane | Durée moyenne |
+|---|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` partout (`medium`) | 7 | 3 | **10** | 0,1276 $ | 0,0128 $ | 167 | 79 s | 138 s |
+| `claude-opus-5-6` partout (`medium`) | 7 | 7 | **14** | 3,7031 $ | 0,2645 $ | 71 | 135 s | 297 s |
+| OMR (Haiku / Sonnet / Opus) | 7 | 7 | **14** | 1,8851 $ | 0,1346 $ | 87, toutes Sonnet | 69 s | 384 s |
+
+Le coût est une estimation au prix public de l'API. Les essais ont tourné sur un abonnement Claude, sans clé API.
+
+Ce qu'on a observé :
+
+- **Haiku échoue sur 5 des 8 tâches difficiles** : `django-12325`, `matplotlib-24870`, `sphinx-9461`, `sympy-12489` et `sympy-17630`. OMR en résout 4, Opus les 5. Ce sous-ensemble est choisi après avoir vu les résultats : il montre où Haiku s'arrête, il ne mesure pas un taux de réussite.
+- **OMR et Opus ratent chacun une tâche, pas la même.** OMR rate `sympy-17630`, qu'Opus résout. Opus rate `django-14011`, que Haiku et OMR résolvent.
+- **L'économie vient encore du prix de Sonnet**, moitié de celui d'Opus : au prix d'Opus, les tokens d'OMR auraient coûté 3,7702 $. Les scores s1d1 vont de 0,414 à 0,558, tous dans la bande de Sonnet (0,2 à 0,625). « Sonnet partout » aurait fait le même choix de modèle ; ce bras n'a pas été lancé.
+- **OMR n'a pas séparé les tâches faciles des difficiles.** Haiku suffisait sur les 7 faciles, pour 0,0409 $ contre 0,4762 $ avec OMR.
+- **Haiku d'abord, puis Opus en cas d'échec, ferait mieux qu'OMR ici** : 15 sur 15 pour 1,5044 $. C'est un calcul sur les mêmes essais, pas un bras lancé. Il suppose qu'on sache à coup sûr que Haiku a échoué ; ici, ce sont les tests cachés qui le disent.
+- **OMR n'est pas clairement plus rapide qu'Opus** : sa médiane est plus basse, sa moyenne plus haute. Il est plus lent sur 4 tâches : `django-12325`, `matplotlib-23314`, `sympy-13878` et `sympy-20154`.
+- **L'écart entre Haiku et OMR n'est pas établi** : 4 tâches gagnées, aucune perdue, soit p = 0,125 au test exact de McNemar.
+
+### Détail par tâche
+
+Résolue · coût · durée. « Durée humaine » est l'estimation du jeu de données.
+
+| Tâche | Groupe | Durée humaine | Haiku | Opus | OMR | Score s1d1 |
+|---|---|---|---|---|---|---|
+| `pytest-dev__pytest-10081` | facile | < 15 min | oui · 0,0028 $ · 24 s | oui · 0,1112 $ · 27 s | oui · 0,0357 $ · 24 s | 0,457 |
+| `matplotlib__matplotlib-23314` | facile | 15 min à 1 h | oui · 0,0032 $ · 67 s | oui · 0,0739 $ · 62 s | oui · 0,0479 $ · 69 s | 0,431 |
+| `django__django-11740` | facile | 15 min à 1 h | oui · 0,0062 $ · 46 s | oui · 0,1380 $ · 40 s | oui · 0,0549 $ · 28 s | 0,461 |
+| `django__django-11880` | facile | < 15 min | oui · 0,0025 $ · 40 s | oui · 0,1247 $ · 190 s | oui · 0,0410 $ · 148 s | 0,542 |
+| `django__django-13837` | facile | 1 à 4 h | oui · 0,0091 $ · 79 s | oui · 0,2060 $ · 107 s | oui · 0,0815 $ · 38 s | 0,531 |
+| `django__django-14631` | facile | 1 à 4 h | oui · 0,0095 $ · 240 s | oui · 0,2120 $ · 135 s | oui · 0,1172 $ · 122 s | 0,528 |
+| `sympy__sympy-20154` | facile | 15 min à 1 h | oui · 0,0076 $ · 115 s | oui · 0,1436 $ · 272 s | oui · 0,0979 $ · 307 s | 0,451 |
+| `django__django-12325` | difficile | 1 à 4 h | **non** · 0,0116 $ · 104 s | oui · 0,2519 $ · 1768 s | oui · 0,1905 $ · 2686 s | 0,519 |
+| `django__django-14011` | difficile | 1 à 4 h | oui · 0,0094 $ · 62 s | **non** · 0,3721 $ · 95 s | oui · 0,1246 $ · 50 s | 0,500 |
+| `matplotlib__matplotlib-24870` | difficile | 15 min à 1 h | **non** · 0,0034 $ · 44 s | oui · 0,1904 $ · 90 s | oui · 0,0814 $ · 52 s | 0,507 |
+| `sphinx-doc__sphinx-9461` | difficile | 1 à 4 h | **non** · 0,0137 $ · 93 s | oui · 0,3907 $ · 156 s | oui · 0,1904 $ · 91 s | 0,414 |
+| `sphinx-doc__sphinx-9673` | difficile | 15 min à 1 h | oui · 0,0058 $ · 86 s | oui · 0,1476 $ · 28 s | oui · 0,0431 $ · 24 s | 0,426 |
+| `sympy__sympy-12489` | difficile | 1 à 4 h | **non** · 0,0076 $ · 195 s | oui · 0,3195 $ · 311 s | oui · 0,1807 $ · 305 s | 0,558 |
+| `sympy__sympy-13878` | difficile | > 4 h | oui · 0,0282 $ · 839 s | oui · 0,7974 $ · 1009 s | oui · 0,4295 $ · 1767 s | 0,501 |
+| `sympy__sympy-17630` | difficile | 1 à 4 h | **non** · 0,0069 $ · 38 s | oui · 0,2242 $ · 166 s | **non** · 0,1687 $ · 53 s | 0,483 |
+
+### Choix des tâches
+
+La liste est `tools/savings/swebench-chat-tasks.txt`, fixée le 26/11 pour les modèles GPT, **avant tout résultat Claude**, et reprise sans changement. Elle contient 16 tâches :
+
+- **8 difficiles** : toutes celles du banc du 24/11 que Sol résolvait 2 fois sur 2 et Terra jamais. Elles sont donc sélectionnées sur des résultats GPT.
+- **8 faciles** : tirées au sort (graine 20261126) parmi les 21 que Luna résolvait 2 fois sur 2.
+
+La liste mélange deux extrêmes : le taux de réussite ne vaut pas pour SWE-bench entier. La 16e tâche, `django-13028` (facile), n'a pas tourné : le banc s'est arrêté à 92 % du quota hebdomadaire de l'abonnement.
+
+### Méthode
+
+- Claude Code 2.1.354 → `omr.py serve` → `api.anthropic.com`, sur la VM Linux. Les commandes de l'agent s'exécutent dans le conteneur de la tâche, sans réseau. Le correctif est ensuite appliqué dans un conteneur neuf, où tournent les tests du jeu de données.
+- Mêmes consignes, mêmes outils et mêmes limites pour les trois bras, lancés en parallèle sur chaque tâche, 50 min au plus par essai (jamais atteintes). Routes OMR : Haiku `low` sous 0,2, Sonnet `medium` sous 0,625, Opus `medium` au-delà.
+- Haiku est en `medium` ici, contre `low` dans la mesure des 20 tâches courtes : c'est un contrôle plus fort.
+- Mêmes prix que dans la section suivante. Aucun essai écarté, aucune requête d'essai échouée.
+- Contrôle des verdicts : pour les 6 tâches où au moins un bras échoue, les correctifs des trois bras ont été rejugés 2 fois chacun, sans appel de modèle. Les 36 verdicts sont identiques à ceux d'origine.
+- Le quota hebdomadaire est passé de 88 à 92 % pendant le banc, avec d'autres travaux sur le même abonnement : 4 points sont un maximum.
+
+### Limites
+
+- Une seule série : un autre essai peut changer le verdict d'une tâche.
+- Les durées sont indicatives : la VM était très chargée (charge de 26 à 33), et `django-12325` a pris 29 min avec Opus et 45 min avec OMR.
+- SWE-bench Verified est public : les modèles ont pu voir ces tickets à l'entraînement.
+- Que du Python, et une seule demande par conversation.
+
+Rejouer : `python3 -B tools/savings/claude_swebench.py run DOSSIER --dataset SWEBENCH_HARBOR --weights POIDS_S1D1 --series 1`, puis `claude_swebench.py report DOSSIER SORTIE.json`. Résultats : `tools/savings/results-claude-hard-2026-12-22.json`.
+
 ## Modèles Claude : Opus partout, ou OMR (22/12)
 
 **OMR coûte 50,9 % de moins qu'Opus partout, sans tâche ratée. Mais il a choisi Sonnet pour les 20 tâches, et Haiku seul les résout toutes aussi, pour 14 fois moins cher qu'OMR.** Sur ces tâches courtes, OMR ne bat donc pas un petit modèle fixe.
@@ -54,7 +127,7 @@ Moyenne des deux séries par tâche :
 - Les bras Opus et OMR s'enchaînent tâche par tâche, en alternant l'ordre. **Le contrôle Haiku a été ajouté après avoir vu les résultats et a tourné à la suite** : son coût est comparable, sa durée l'est moins. La VM était chargée (charge de 20 à 33) ; les durées sont indicatives.
 - Prix par million de tokens (entrée, écriture en cache 1 h, cache lu, sortie), relevés le 22/12 : Opus 4 / 8 / 0,20 / 20 $ ; Sonnet 2 / 4 / 0,10 / 10 $ ; Haiku 0,10 / 0,20 / 0,01 / 0,50 $ jusqu'à 100 000 tokens par requête.
 - Essais écartés : la première paire de `38-rust-dedup`, ratée dans les deux bras parce que le runner ne copiait que le dossier `src/` du projet Rust. Le runner est corrigé (`run.py` aussi) et la paire rejouée. Deux essais coupés par une limite de temps de l'outil de lancement ont été repris de zéro ; leurs tokens ne sont pas comptés.
-- Non mesuré : le quota d'abonnement consommé, et des tâches assez dures pour départager Haiku, Sonnet et Opus.
+- Non mesuré : le quota d'abonnement consommé. Des tâches plus dures sont mesurées dans la section précédente.
 
 Rejouer : `python3 -B tools/savings/claude_run.py run DOSSIER --weights POIDS_S1D1 --arms opus,omr` (puis `--arms haiku`), et `claude_run.py report DOSSIER SORTIE.json [--compared haiku]`. Résultats bruts : `tools/savings/results-claude-2026-12-22.json` et `results-claude-haiku-2026-12-22.json`.
 

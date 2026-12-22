@@ -15,8 +15,14 @@ class ClaudeSavingsTests(unittest.TestCase):
         self.assertAlmostEqual(c.price("claude-opus-5-6", usage, None), 32.2)
         with self.assertRaises(ValueError):
             c.price("unknown", usage, 0)
-        with self.assertRaises(ValueError):
-            c.price("claude-haiku-5-5", usage, 0)
+        self.assertAlmostEqual(c.price("claude-haiku-5-5", usage, 0), 4.05)
+        self.assertAlmostEqual(c.price("claude-haiku-5-5", usage, 0, "claude-opus-5-6"), 32.2)
+        self.assertAlmostEqual(c.price("claude-opus-5-6", usage, 0, "claude-haiku-5-5"), 4.05)
+        self.assertAlmostEqual(c.price("claude-haiku-5-5", {"input_tokens": 100000}, 0), 0.01)
+        self.assertAlmostEqual(c.price("claude-haiku-5-5", {"input_tokens": 100001}, 0), 0.0500005)
+        self.assertEqual(c.config("haiku", Path("."), Path("."))["routes"]["haiku"]["effort"], "low")
+        self.assertEqual(c.config("haiku", Path("."), Path("."), effort="medium")["routes"]["haiku"]["effort"], "medium")
+        self.assertEqual(c.config("omr", Path("."), Path("."), effort="medium")["routes"]["haiku"]["effort"], "low")
 
     def test_child_environment(self):
         with patch.dict(c.os.environ, {"ANTHROPIC_API_KEY": "secret", "ANTHROPIC_AUTH_TOKEN": "secret",
