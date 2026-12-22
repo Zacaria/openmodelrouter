@@ -241,6 +241,12 @@ class PluginTests(unittest.TestCase):
         self.ctx.origin = 'kanban_wake'
         self.assertEqual(self.turn('card finished, here is a long notice written by the gateway'), 'claude-opus')
 
+    def test_clearing_the_label_logs_nothing(self):
+        with self.assertLogs(self.plugin.__name__, level=logging.INFO) as logs:
+            self.turn(HARD, model='claude-haiku')
+            self.turn(HARD)
+        self.assertEqual([r.getMessage() for r in logs.records], ['OMR selected claude-opus; effort low'])
+
     def test_utf8_limit(self):
         self.turn([{'type':'text','text':'é' * 9000}, {'type':'image','text':'ignored'}])
         self.assertEqual(len(self.seen[0][0].encode()), 16000)

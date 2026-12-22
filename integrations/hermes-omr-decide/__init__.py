@@ -58,10 +58,8 @@ def register(ctx):
                 emitter(session_id, 'selection', payload)
         except Exception:
             pass  # A display failure must never affect routing.
-        if log_selection and changed:
-            message = 'OMR selected %s' + ('; effort %s' if effort is not None else '')
-            args = (model or 'unavailable', effort) if effort is not None else (model or 'unavailable',)
-            logging.getLogger(__name__).info(message, *args)
+        if log_selection and changed and model:
+            logging.getLogger(__name__).info('OMR selected %s', model if effort is None else f'{model}; effort {effort}')
 
     def on_turn(session_id='', turn_id='', user_message=None, platform='', model='', is_first_turn=False, **_):
         """Runs once per turn with the text as typed, before memory and plugin context are added."""
