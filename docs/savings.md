@@ -1,5 +1,20 @@
 # Combien le routage économise — mesures du 18/11 au 22/12/2026
 
+## Cas havesome-sdd avec Claude : éco, équilibré, qualité (protocole fixé le 22/12, pas encore mesuré)
+
+Les 15 tâches SWE-bench ci-dessous laissent Haiku en réussir 10. Les cas de [havesome-sdd](https://github.com/Zacaria/havesome-sdd) demandent de construire ou de modifier une application entière, notée par des tests de bout en bout que l'agent ne voit pas : Opus 5.5 y laisse déjà beaucoup de tests en échec.
+
+- **Cas** : `greenfield`, `brownfield`, `security`, `pokemon-battle`. Approche `plan` (mode plan natif de Claude Code), mêmes tickets, même product owner simulé, mêmes tests que le benchmark d'origine.
+- **Bras** : Haiku partout (contrôle le moins cher), puis `omr/economy`, `omr/balanced` et `omr/quality`. Le moteur est celui de Desktop avec ses réglages par défaut ; modèles connectés : Haiku 5.5 (qualité 1), Sonnet 5.6 (2), Opus 5.6 (3). Le plancher de `omr/quality` est 3 : ce bras est donc aussi « Opus partout ».
+- **Effort** : `medium` pour tous les bras.
+- **Séries** : 3 visées. Les totaux ne comptent que les séries complètes. Un essai qui échoue garde son score ; seule une panne d'infrastructure est rejouée.
+- **Coût** : reçus OMR au prix de l'API. Le product owner simulé n'est pas compté.
+- **Publication** : les résultats seront publiés quels qu'ils soient.
+
+Les scores publiés par havesome-sdd viennent d'Opus 5.5 sans OMR : ils ne servent pas de bras de comparaison.
+
+Lanceur : `tools/savings/sdd_bench.py`. Essai de la chaîne complète sur le petit cas `toy` (pas un résultat) : Haiku 7/8 puis 5/8, 0,02 $ au second essai ; `omr/economy` 7/8, un seul essai, pour 0,16 $, avec 6 requêtes Sonnet et 13 Haiku.
+
 ## Modèles Claude sur des tâches de difficulté variée (22/12)
 
 **Sur 15 tâches de SWE-bench Verified, Haiku seul en résout 10, OMR 14 et Opus partout 14. OMR coûte 49,1 % de moins qu'Opus partout. Mais il a encore choisi Sonnet pour toutes les tâches, et il coûte 14,8 fois plus que Haiku.** Un seul essai par tâche et par bras : ces chiffres donnent une tendance, pas un écart établi.

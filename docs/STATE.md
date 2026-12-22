@@ -28,6 +28,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 2. Rejouer le routage mixte abonnement + local dans l'app Mac (vérifié sur Linux).
 3. Rendre OMR meilleur qu'un modèle intermédiaire fixe sur les tâches difficiles.
 4. Avec Claude Code, noter la demande sans les `<system-reminder>` que le client ajoute au premier message : ils poussent les tâches faciles de Haiku vers Sonnet.
+5. Mesurer les cas havesome-sdd avec Claude en éco, équilibré et qualité, puis publier sur le site : protocole dans `docs/savings.md`, lanceur `tools/savings/sdd_bench.py`.
 
 ## 5. Règles gardées
 Boucle locale uniquement, aucun prompt ni identifiant dans les reçus, identifiants non relayés par défaut, refus explicite plutôt que bascule silencieuse.
