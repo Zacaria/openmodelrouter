@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.codex/omr_model_label.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
