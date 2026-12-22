@@ -3,7 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Topology, ReceiptDetails } from "./components/observability";
 import type { Config, Receipt } from "./types";
-import App, { ReasoningEffortSettings } from "./App";
+import App, {
+  ReasoningEffortSettings,
+  AttentionNeeded,
+  restoreConnection,
+} from "./App";
+import { formatDuration, plural } from "./metrics";
 import { version } from "../package.json";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -43,7 +48,7 @@ describe("reasoning effort settings", () => {
     expect(html).toContain("Niveau de réflexion");
     expect(html).toContain("Celui de l’agent");
     expect(html).toContain("le décideur choisit");
-    expect(html).toContain("l’effort de chaque requête");
+    expect(html).toContain("l’effort de chaque demande");
     const field = tree.props.children[2];
     const select = field.props.children;
     select.props.onValueChange("decider");
@@ -118,10 +123,10 @@ describe("local routing presentation", () => {
     const html = renderToStaticMarkup(
       <Topology config={config} receipts={[]} revision={3} />,
     );
-    expect(html).toContain("Aucune route observée");
+    expect(html).toContain("Aucune demande pour l’instant");
     expect(html).toContain("Décideur non configuré");
     expect(html).toContain("0 modèle direct autorisé");
-    expect(html).toContain("r3");
+    expect(html).toContain("Version 3");
     expect(html).not.toContain('data-selected="true"');
   });
   it("highlights only the last observed route, not a configuration guess", () => {
@@ -136,8 +141,8 @@ describe("local routing presentation", () => {
       />,
     );
     expect(html).toMatch(/data-selected="true"[^>]*><span>Qualité/);
-    expect(html).toContain("Dernière requête observée");
-    expect(html).not.toContain("Aucune route observée");
+    expect(html).toContain("Dernière demande");
+    expect(html).not.toContain("Aucune demande pour l’instant");
     expect(html.match(/data-selected="true"/g)).toHaveLength(1);
   });
   it("presents unknown usage and a structured reason without inventing a model identity", () => {
@@ -156,7 +161,7 @@ describe("local routing presentation", () => {
     expect(html).toContain("Non mesuré");
     expect(html).toContain("Coût de continuité");
     expect(html).toContain("candidate-a");
-    expect(html).toContain("Métadonnées complètes");
+    expect(html).toContain("Détails techniques");
   });
   it.each([
     ["decider_not_configured", "Le mode direct reste disponible."],
@@ -173,7 +178,7 @@ describe("local routing presentation", () => {
     const alert =
       html.match(/<div[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
     expect(alert).toContain(guidance);
-    expect(alert).toContain(`<code>${error}</code>`);
+    expect(html).toContain(error);
     expect(alert).not.toContain("<button");
   });
   it.each(["future_error", "constructor", "toString", "__proto__"])(
@@ -185,7 +190,7 @@ describe("local routing presentation", () => {
       expect(html).toContain(
         "Action impossible. Vérifiez les réglages et l’état du moteur.",
       );
-      expect(html).toContain(`<code>${error}</code>`);
+      expect(html).toContain(error);
     },
   );
   it("escapes an unknown error without sending a request or invoking IPC", () => {
@@ -290,5 +295,106 @@ describe("local routing presentation", () => {
     expect(html).toContain(
       "Décideur · durée / tokens</dt><dd>Non mesuré / Non mesuré",
     );
+  });
+});
+
+describe("état et restauration", () => {
+  const connection = {
+    id: "local",
+    name: "Local",
+    url: "http://127.0.0.1",
+    models: [],
+  };
+  it("affiche uniquement les points à régler", () => {
+    const clean = { config, connection_states: {} } as any;
+    expect(
+      renderToStaticMarkup(
+        <AttentionNeeded state={clean} navigate={() => {}} />,
+      ),
+    ).toBe("");
+    const pending = {
+      ...clean,
+      config: { ...config, connections: [connection] },
+      connection_states: { local: { discovery: "failed" } },
+    };
+    const html = renderToStaticMarkup(
+      <AttentionNeeded state={pending} navigate={() => {}} />,
+    );
+    expect(html).toContain("À régler");
+    expect(html).toContain("Les profils automatiques attendent un décideur");
+    expect(html).toContain("Local ne répond pas");
+    expect(
+      renderToStaticMarkup(
+        <AttentionNeeded
+          state={{
+            ...pending,
+            config: {
+              ...pending.config,
+              decider: { model: "x", consent: true },
+            },
+            connection_states: {},
+          }}
+          navigate={() => {}}
+        />,
+      ),
+    ).toBe("");
+  });
+  it("restaure une connexion à sa place sans écraser les autres modifications", () => {
+    const later = {
+      ...config,
+      context_tokens: 123,
+      connections: [{ ...connection, id: "other" }],
+    };
+    const result = restoreConnection(later, connection, 0, null, null);
+    expect(result.context_tokens).toBe(123);
+    expect(result.connections.map((c) => c.id)).toEqual(["local", "other"]);
+  });
+  it("restaure le décideur et la référence sans remplacer de nouveaux choix", () => {
+    const decider = {
+      connection: "local",
+      model: "local-model",
+      consent: true,
+    };
+    const model = {
+      id: "model",
+      upstream: "local-model",
+      protocols: ["chat"],
+      enabled: true,
+      tools: false,
+      quality: 1,
+      input_price: null,
+      output_price: null,
+      effort: null,
+    };
+    const saved = { ...connection, models: [model] };
+    const restored = restoreConnection(config, saved, 0, decider, model.id);
+    expect(restored).toMatchObject({
+      connections: [saved],
+      decider,
+      baseline: model.id,
+    });
+    const alternate = { ...decider, connection: "other", model: "other-model" };
+    const updated = restoreConnection(
+      { ...config, decider: alternate, baseline: "other-model" },
+      saved,
+      0,
+      decider,
+      model.id,
+    );
+    expect(updated.decider).toEqual(alternate);
+    expect(updated.baseline).toBe("other-model");
+  });
+  it("formate durées et pluriels", () => {
+    expect([
+      formatDuration(null),
+      formatDuration(850),
+      formatDuration(3200),
+      formatDuration(72000),
+    ]).toEqual(["Non mesuré", "850 ms", "3,2 s", "1 min 12 s"]);
+    expect([
+      plural(0, "modèle"),
+      plural(1, "modèle"),
+      plural(2, "modèle"),
+    ]).toEqual(["0 modèle", "1 modèle", "2 modèles"]);
   });
 });

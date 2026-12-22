@@ -171,6 +171,7 @@ export function SubscriptionAccess({
           )}
           <div className="actions">
             <Button
+              variant={login.status === "connected" ? "secondary" : undefined}
               disabled={disabled || working || waiting}
               onClick={() => void run("start")}
             >

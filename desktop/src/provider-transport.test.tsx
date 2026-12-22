@@ -47,10 +47,8 @@ describe("provider transport", () => {
       ),
     ).toBe(true);
     expect(html).toContain("pi-ai · adaptateurs fournisseurs");
-    expect(html).toContain("Clé API ou serveur local sans clé");
-    expect(html).toContain(
-      "Les abonnements Codex et Nous Portal utilisent leurs connexions dédiées",
-    );
+    expect(html).toContain("clé API ou un serveur local sans clé");
+    expect(html).toContain("les options incompatibles sont refusées");
   });
   it("allows provider actions while autosave is pending instead of requiring Apply", () => {
     const html = renderToStaticMarkup(

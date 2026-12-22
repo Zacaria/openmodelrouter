@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { plural } from "../metrics";
 import { Layers, ShieldCheck, Zap } from "lucide-react";
 import { Badge, Button, Card, Field, Input, Select, Switch } from "./ui";
 import type { Grant } from "../config-autosave";
@@ -27,6 +29,7 @@ export function Profiles({
   ) => Promise<T | undefined>;
   restore: (config: Config) => void;
 }) {
+  const [showAllVersions, setShowAllVersions] = useState(false);
   const models = state.config.connections.flatMap((c) =>
     c.models.map((m) => ({ c, m })),
   );
@@ -56,9 +59,9 @@ export function Profiles({
             <p>
               {
                 [
-                  "Coût déclaré minimal respectant l’exigence de la tâche.",
-                  "Plancher de qualité déclaré 2, puis coût minimal.",
-                  "Plancher de qualité déclaré 3, puis coût minimal.",
+                  "Le moins cher qui sait faire la tâche.",
+                  "Un modèle de niveau 2 au moins, le moins cher.",
+                  "Un modèle de niveau 3, le moins cher.",
                 ][i]
               }
             </p>
@@ -81,137 +84,165 @@ export function Profiles({
         />
       </div>
       <Card>
-        <h2>Réévaluation & contexte</h2>
+        <h2>Quand changer de modèle</h2>
         <Switch
           label="Réévaluer à chaque nouveau tour utilisateur"
           checked={draft.reevaluate}
           onCheckedChange={(reevaluate) => edit({ ...draft, reevaluate })}
         />
         <p className="muted">
-          Sans réévaluation, le premier choix reste attaché à la session et au
-          profil. Un cycle d’outils ne déclenche pas de switch. Aucun repli
-          silencieux.
+          Sans réévaluation, le premier modèle reste associé à la session et au
+          profil. Un cycle d’outils ne change pas de modèle.
         </p>
-        <div className="form-grid">
-          {(
-            [
-              ["context_tokens", "Extrait conversation · tokens estimés"],
-              ["total_tokens", "Enveloppe totale · tokens estimés"],
-              ["max_messages", "Messages maximum · vide = sans plafond"],
-              ["expected_output", "Sortie attendue pour l’estimation"],
-            ] as const
-          ).map(([key, label]) => (
-            <Field key={key} label={label}>
+        <Field label="Économie minimale pour changer de modèle (%)">
+          <Input
+            type="number"
+            step="1"
+            min="0"
+            max="100"
+            value={Math.round(draft.switch_margin * 100)}
+            onChange={(e) =>
+              edit({
+                ...draft,
+                switch_margin: Number(e.target.value) / 100,
+              })
+            }
+          />
+        </Field>
+        <details>
+          <summary>Réglages avancés</summary>
+          <h3>Contexte envoyé au décideur</h3>
+          <div className="form-grid">
+            {(
+              [
+                [
+                  "context_tokens",
+                  "Taille du contexte",
+                  "Maximum estimé pour les messages envoyés au décideur, en tokens.",
+                ],
+                [
+                  "total_tokens",
+                  "Taille totale",
+                  "Maximum estimé pour toute la demande au décideur, en tokens.",
+                ],
+                [
+                  "max_messages",
+                  "Nombre de messages",
+                  "Maximum de messages envoyés au décideur ; vide signifie sans plafond.",
+                ],
+                [
+                  "expected_output",
+                  "Réponse attendue",
+                  "Nombre de tokens de réponse utilisé pour estimer le coût des modèles.",
+                ],
+              ] as const
+            ).map(([key, label, hint]) => (
+              <Field key={key} label={label} hint={hint}>
+                <Input
+                  type="number"
+                  min={key === "max_messages" ? 1 : 0}
+                  value={draft[key] ?? ""}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      [key]:
+                        e.target.value === "" && key === "max_messages"
+                          ? null
+                          : Number(e.target.value),
+                    })
+                  }
+                />
+              </Field>
+            ))}
+            <Field
+              label="Messages précédents lus"
+              hint="Nombre de messages utilisateur précédents relus selon le décideur et l’autorisation. À 0, aucune relecture supplémentaire ; sinon le niveau ne baisse pas, sauf nouvelle tâche détectée."
+            >
               <Input
                 type="number"
-                min={key === "max_messages" ? 1 : 0}
-                value={draft[key] ?? ""}
+                min="0"
+                max="8"
+                value={draft.conversation_messages}
                 onChange={(e) =>
                   edit({
                     ...draft,
-                    [key]:
-                      e.target.value === "" && key === "max_messages"
-                        ? null
-                        : Number(e.target.value),
+                    conversation_messages: Number(e.target.value),
                   })
                 }
               />
             </Field>
-          ))}
-          <Field label="Niveau d’effort (Fusion)">
-            <Select
-              value={draft.effort_tier ?? ""}
-              onValueChange={(value) =>
-                edit({
-                  ...draft,
-                  effort_tier: (value || null) as Config["effort_tier"],
-                })
-              }
-              options={[
-                { value: "", label: "Désactivé" },
-                { value: "standard", label: "Standard" },
-                { value: "high", label: "High" },
-                { value: "max", label: "Max" },
-              ]}
-            />
-          </Field>
-          <Field label="Note minimale acceptée par le juge">
-            <Input
-              type="number"
-              min="1"
-              max="5"
-              step="1"
-              value={draft.cascade_accept}
-              onChange={(e) =>
-                edit({
-                  ...draft,
-                  cascade_accept: Number(e.target.value),
-                })
-              }
-            />
-          </Field>
-          <Field label="Messages précédents lus par le décideur · 0 = dernier seul, au-delà le niveau ne baisse plus dans la session">
-            <Input
-              type="number"
-              min="0"
-              max="8"
-              value={draft.conversation_messages}
-              onChange={(e) =>
-                edit({
-                  ...draft,
-                  conversation_messages: Number(e.target.value),
-                })
-              }
-            />
-          </Field>
-          <Field label="Seuil nouvelle tâche (Jev) · %">
-            <Input
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              value={Math.round(draft.new_task_threshold * 100)}
-              onChange={(e) =>
-                edit({
-                  ...draft,
-                  new_task_threshold: Number(e.target.value) / 100,
-                })
-              }
-            />
-          </Field>
-          <Field label="Économie minimale avant changement · %">
-            <Input
-              type="number"
-              step="1"
-              min="0"
-              max="100"
-              value={Math.round(draft.switch_margin * 100)}
-              onChange={(e) =>
-                edit({
-                  ...draft,
-                  switch_margin: Number(e.target.value) / 100,
-                })
-              }
-            />
-          </Field>
-        </div>
-        <p className="muted">
-          Choix de l’agent, à l’essai. Plus le niveau monte, plus les tours vont
-          aux modèles forts. L’app ne lance pas encore de juge : la note
-          minimale ne sert qu’aux essais Cascade.
-        </p>
-        <p className="muted">
-          Estimateur conservateur : octets UTF-8, pas un tokenizer exact. Les
-          tours et groupes outils restent entiers ; un tour courant trop grand
-          est refusé.
-        </p>
+          </div>
+          <h3>À l’essai</h3>
+          <div className="form-grid">
+            <Field
+              label="Niveau d’effort"
+              hint="Adapte le niveau de modèle choisi selon le score de la tâche."
+            >
+              <Select
+                value={draft.effort_tier ?? ""}
+                onValueChange={(value) =>
+                  edit({
+                    ...draft,
+                    effort_tier: (value || null) as Config["effort_tier"],
+                  })
+                }
+                options={[
+                  { value: "", label: "Désactivé" },
+                  { value: "standard", label: "Standard" },
+                  { value: "high", label: "High" },
+                  { value: "max", label: "Max" },
+                ]}
+              />
+            </Field>
+            <Field
+              label="Note minimale"
+              hint="Seuil utilisé pour les essais de cascade ; aucun juge ne démarre ici."
+            >
+              <Input
+                type="number"
+                min="1"
+                max="5"
+                step="1"
+                value={draft.cascade_accept}
+                onChange={(e) =>
+                  edit({
+                    ...draft,
+                    cascade_accept: Number(e.target.value),
+                  })
+                }
+              />
+            </Field>
+            <Field
+              label="Seuil de nouvelle tâche (%)"
+              hint="À partir de ce score, le niveau peut baisser si une nouvelle tâche est détectée."
+            >
+              <Input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={Math.round(draft.new_task_threshold * 100)}
+                onChange={(e) =>
+                  edit({
+                    ...draft,
+                    new_task_threshold: Number(e.target.value) / 100,
+                  })
+                }
+              />
+            </Field>
+          </div>
+          <p className="muted">
+            Les tailles sont estimées, pas comptées exactement. Les groupes
+            d’outils restent entiers ; une demande courante trop grande est
+            refusée.
+          </p>
+        </details>
       </Card>
       <Card>
         <h2>Référence de coût</h2>
         <p>
-          Coût recalculé au même volume de tokens observés. Ce n’est ni une
-          facture ni une économie de tokens. Sans tarifs, la comparaison reste
-          non mesurée.
+          Comparaison au même volume de tokens : ce n’est pas une facture. Sans
+          tarifs, elle reste non mesurée.
         </p>
         <Field label="Modèle de référence">
           <Select
@@ -256,27 +287,87 @@ export function Profiles({
         )}
       </Card>
       <Card>
-        <h2>Révisions locales</h2>
+        <h2>Versions précédentes</h2>
         <p>
-          Configuration active : révision {state.revision}. Restaurer applique
-          une nouvelle révision sans redémarrer le moteur. Un nouvel accord est
-          requis pour le décideur après restauration.
+          {state.history.length
+            ? "Restaurer crée une nouvelle version sans redémarrer le moteur. Un nouvel accord est requis pour le décideur après restauration."
+            : "Aucune version précédente. Chaque modification de vos réglages en ajoutera une ici."}
         </p>
         <div className="revision-list">
-          {state.history
-            .slice()
+          {[...state.history]
             .reverse()
-            .map((item) => (
-              <Button
-                key={item.revision}
-                variant="secondary"
-                disabled={busy || dirty}
-                onClick={() => restore(item.config)}
-              >
-                Restaurer r{item.revision}
-              </Button>
-            ))}
+            .slice(0, showAllVersions ? undefined : 5)
+            .map((item) => {
+              const previous = item.config;
+              const current = state.config;
+              const changes = [
+                [
+                  "fournisseurs",
+                  previous.connections.map(
+                    ({ models: _models, ...connection }) => connection,
+                  ),
+                  current.connections.map(
+                    ({ models: _models, ...connection }) => connection,
+                  ),
+                ],
+                [
+                  "modèles",
+                  previous.connections.map(({ id, models }) => ({
+                    id,
+                    models,
+                  })),
+                  current.connections.map(({ id, models }) => ({ id, models })),
+                ],
+                ["décideur", previous.decider, current.decider],
+                [
+                  "règles",
+                  Object.fromEntries(
+                    Object.entries(previous).filter(
+                      ([key]) => !["connections", "decider"].includes(key),
+                    ),
+                  ),
+                  Object.fromEntries(
+                    Object.entries(current).filter(
+                      ([key]) => !["connections", "decider"].includes(key),
+                    ),
+                  ),
+                ],
+              ]
+                .filter(
+                  ([, left, right]) =>
+                    JSON.stringify(left) !== JSON.stringify(right),
+                )
+                .map(([label]) => label);
+              const enabled = previous.connections
+                .flatMap((connection) => connection.models)
+                .filter((model) => model.enabled).length;
+              return (
+                <div className="revision-row" key={item.revision}>
+                  <span>
+                    Version {item.revision} ·{" "}
+                    {plural(previous.connections.length, "fournisseur")} ·{" "}
+                    {plural(enabled, "modèle activé", "modèles activés")} ·{" "}
+                    {changes.length
+                      ? `Différences : ${changes.join(", ")}`
+                      : "Identique à la configuration actuelle"}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    disabled={busy || dirty}
+                    aria-label={`Restaurer la version ${item.revision}`}
+                    onClick={() => restore(item.config)}
+                  >
+                    Restaurer
+                  </Button>
+                </div>
+              );
+            })}
         </div>
+        {!showAllVersions && state.history.length > 5 && (
+          <Button variant="secondary" onClick={() => setShowAllVersions(true)}>
+            Afficher les {state.history.length - 5} autres
+          </Button>
+        )}
       </Card>
     </>
   );

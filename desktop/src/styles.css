@@ -1152,11 +1152,6 @@ input[type="checkbox"] {
   max-width: 620px;
   font-size: 13px;
 }
-.revision-list {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-}
 .filters {
   display: flex;
   gap: 18px;
@@ -1733,4 +1728,85 @@ summary {
 .toast-action:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+/* Profils & règles */
+.revision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.revision-row span {
+  flex: 1 1 260px;
+}
+
+/* Inspecteur */
+.inspector-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  border: 0;
+  padding: 8px 0 16px;
+  margin: 0;
+}
+.inspector-filter legend {
+  font-size: 12px;
+  font-weight: 600;
+}
+.inspector-filter label {
+  font-size: 12px;
+  cursor: pointer;
+}
+.inspector-filter input[type="radio"] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--selected);
+  vertical-align: middle;
+}
+.inspector-day h3 {
+  margin: 20px 0 0;
+  font-size: 13px;
+}
+.inspector-more {
+  margin-top: 16px;
+}
+.receipt:focus-visible {
+  outline: 2px solid var(--selected);
+  outline-offset: -2px;
+}
+
+/* Finitions communes */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.attention {
+  border-left: 3px solid var(--warn);
+}
+.attention .button {
+  display: flex;
+  padding-left: 0;
+  color: var(--text);
+}
+.empty .button svg {
+  display: inline;
+  margin: 0;
+  color: inherit;
+}
+.revision-row {
+  border-bottom: 1px solid var(--line);
+}
+.inspector-day .receipt > span:nth-last-child(2) {
+  width: 78px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[role="dialog"] details {
+  margin-top: 16px;
 }

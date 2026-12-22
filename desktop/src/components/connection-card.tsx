@@ -31,7 +31,6 @@ export function ConnectionCard({
   const [testModel, setTestModel] = useState<Model>();
   const [discovered, setDiscovered] = useState<string[]>();
   useEffect(() => setDiscovered(undefined), [c.url, c.transport]);
-  const [removeOpen, setRemoveOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const updateModel = (model: Model) =>
     change({
@@ -54,20 +53,18 @@ export function ConnectionCard({
           tone={
             state.connection_states[c.id]?.discovery === "reachable"
               ? "good"
-              : ""
+              : state.connection_states[c.id]?.discovery === "failed"
+                ? "warn"
+                : ""
           }
         >
           {state.connection_states[c.id]?.discovery === "reachable"
-            ? "Catalogue accessible"
+            ? "Joignable"
             : state.connection_states[c.id]?.discovery === "failed"
-              ? "Découverte échouée"
-              : "Non testé"}
+              ? "Ne répond pas"
+              : "Non testée"}
         </Badge>
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() => setRemoveOpen(true)}
-        >
+        <Button variant="ghost" disabled={busy} onClick={remove}>
           Retirer
         </Button>
       </div>
@@ -112,9 +109,8 @@ export function ConnectionCard({
       )}
       {c.transport === "pi-ai" && !c.subscription && (
         <p className="muted">
-          Clé API ou serveur local sans clé. Les abonnements Codex et Nous
-          Portal utilisent leurs connexions dédiées. Les options non prises en
-          charge sont refusées.
+          Utilisez une clé API ou un serveur local sans clé ; les options
+          incompatibles sont refusées.
         </p>
       )}
       {c.subscription ? (
@@ -277,7 +273,7 @@ export function ConnectionCard({
                   </div>
                   <div className="model-switches">
                     <Switch
-                      label="Autoriser cette route"
+                      label="Autoriser ce modèle"
                       checked={m.enabled}
                       onCheckedChange={(enabled) =>
                         updateModel({ ...m, enabled })
@@ -425,21 +421,6 @@ export function ConnectionCard({
             }}
           >
             Lancer le test autorisé
-          </Button>
-        </div>
-      </Modal>
-      <Modal
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        title="Retirer cette connexion ?"
-        description="Ses modèles ne seront plus proposés après enregistrement. Sa clé reste dans le coffre OS : retirez-la séparément avant la connexion si nécessaire."
-      >
-        <div className="dialog-actions">
-          <Button variant="secondary" onClick={() => setRemoveOpen(false)}>
-            Annuler
-          </Button>
-          <Button variant="destructive" onClick={remove}>
-            Retirer des réglages
           </Button>
         </div>
       </Modal>

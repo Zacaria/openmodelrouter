@@ -52,11 +52,14 @@ import {
   Topology,
   ReceiptDetails,
   profileNames,
-  statusNames,
+  statusLabel,
+  profileLabel,
 } from "./components/observability";
 import type { Config, Connection, Receipt, Snapshot } from "./types";
 import {
   comparisonTotals,
+  formatDuration,
+  plural,
   money,
   number,
   routeStats,
@@ -76,7 +79,7 @@ export function ReasoningEffortSettings({
       <p>
         Celui de l’agent : OMR transmet au modèle choisi l’effort demandé par
         Codex, Hermes ou Claude Code. Choisi par OMR : le décideur choisit
-        l’effort de chaque requête. Si le décideur n’en choisit pas, celui de
+        l’effort de chaque demande. Si le décideur n’en choisit pas, celui de
         l’agent est transmis.
       </p>
       <Field label="Effort transmis au modèle">
@@ -133,10 +136,63 @@ const descriptions: Record<Page, string> = {
   "Stratégies natives": "Des commandes explicites, dans une session isolée.",
   Chat: "Choisissez un profil automatique ou un modèle direct.",
   Consommation: "Mesurer ce qui a réellement circulé.",
-  Inspecteur: "Comprendre chaque requête.",
+  Inspecteur: "Comprendre chaque demande.",
   Réglages: "Votre environnement de travail.",
 };
 const clone = <T,>(value: T): T => structuredClone(value);
+
+export function AttentionNeeded({
+  state,
+  navigate,
+}: {
+  state: Snapshot;
+  navigate: (page: Page) => void;
+}) {
+  const failed = state.config.connections.filter(
+    (c) => state.connection_states[c.id]?.discovery === "failed",
+  );
+  const decider =
+    state.config.connections.length > 0 && !state.config.decider?.consent;
+  if (!decider && !failed.length) return null;
+  return (
+    <Card className="attention">
+      <h2>À régler</h2>
+      {decider && (
+        <Button variant="ghost" onClick={() => navigate("Profils & règles")}>
+          Les profils automatiques attendent un décideur{" "}
+          <ArrowRight size={14} />
+        </Button>
+      )}
+      {failed.map((c) => (
+        <Button
+          key={c.id}
+          variant="ghost"
+          onClick={() => navigate("Fournisseurs")}
+        >
+          {c.name} ne répond pas <ArrowRight size={14} />
+        </Button>
+      ))}
+    </Card>
+  );
+}
+
+export function restoreConnection(
+  current: Config,
+  connection: Connection,
+  index: number,
+  decider: Config["decider"],
+  baseline: Config["baseline"],
+): Config {
+  if (current.connections.some((c) => c.id === connection.id)) return current;
+  const connections = [...current.connections];
+  connections.splice(Math.min(index, connections.length), 0, connection);
+  return {
+    ...current,
+    connections,
+    decider: current.decider ?? decider,
+    baseline: current.baseline ?? baseline,
+  };
+}
 
 export default function App() {
   const notify = useNotify();
@@ -255,14 +311,14 @@ export default function App() {
       void navigation.then((fn) => fn());
     };
   }, []);
-  function edit(next: Config) {
+  function edit(next: Config, restoreConsent = false) {
     if (reloadLock.current) return;
     if (
       JSON.stringify(deciderTarget(draftRef.current ?? undefined)) !==
       JSON.stringify(deciderTarget(next))
     ) {
       consentFor.current = null;
-      if (next.decider)
+      if (next.decider && !restoreConsent)
         next = { ...next, decider: { ...next.decider, consent: false } };
     }
     draftRef.current = next;
@@ -342,7 +398,7 @@ export default function App() {
         setBaseRevision(next.revision);
         consentFor.current = null;
         notify(
-          "Fichier chargé. Les prochaines requêtes utilisent ces réglages.",
+          "Fichier chargé. Les prochaines demandes utilisent ces réglages.",
         );
       });
     } finally {
@@ -351,21 +407,96 @@ export default function App() {
     }
   }
   const changeConnection = (connection: Connection) => {
-    if (draft)
-      edit({
-        ...draft,
-        connections: draft.connections.map((c) =>
-          c.id === connection.id ? connection : c,
-        ),
-        baseline:
-          draft.baseline &&
-          draft.connections
-            .find((c) => c.id === connection.id)
-            ?.models.some((m) => m.id === draft.baseline) &&
-          !connection.models.some((m) => m.id === draft.baseline)
-            ? null
-            : draft.baseline,
-      });
+    const current = draftRef.current;
+    if (!current) return;
+    const old = current.connections.find((c) => c.id === connection.id);
+    if (!old) return;
+    const removed = old.models
+      .map((model, index) => ({ model, index }))
+      .filter(({ model }) => !connection.models.some((m) => m.id === model.id));
+    const baseline = removed.some(({ model }) => model.id === current.baseline)
+      ? current.baseline
+      : null;
+    edit({
+      ...current,
+      connections: current.connections.map((c) =>
+        c.id === connection.id ? connection : c,
+      ),
+      baseline: baseline ? null : current.baseline,
+    });
+    if (removed.length)
+      notify(
+        removed.length === 1
+          ? `${removed[0].model.upstream || "Modèle"} retiré`
+          : `${plural(removed.length, "modèle retiré", "modèles retirés")}`,
+        "success",
+        {
+          label: "Annuler",
+          run: () => {
+            const latest = draftRef.current;
+            if (!latest) return;
+            const target = latest.connections.find(
+              (c) => c.id === connection.id,
+            );
+            if (!target) return;
+            const models = [...target.models];
+            for (const { model, index } of removed)
+              if (!models.some((m) => m.id === model.id))
+                models.splice(Math.min(index, models.length), 0, model);
+            edit({
+              ...latest,
+              baseline: latest.baseline ?? baseline,
+              connections: latest.connections.map((c) =>
+                c.id === connection.id ? { ...c, models } : c,
+              ),
+            });
+          },
+        },
+      );
+  };
+  const removeConnection = (id: string) => {
+    const current = draftRef.current;
+    if (!current) return;
+    const index = current.connections.findIndex((c) => c.id === id);
+    if (index < 0) return;
+    const connection = clone(current.connections[index]);
+    const decider =
+      current.decider?.connection === id ? clone(current.decider) : null;
+    const baseline = connection.models.some((m) => m.id === current.baseline)
+      ? current.baseline
+      : null;
+    const grant = decider?.consent ? deciderTarget(current) : null;
+    edit({
+      ...current,
+      connections: current.connections.filter((c) => c.id !== id),
+      decider: decider ? null : current.decider,
+      baseline: baseline ? null : current.baseline,
+    });
+    notify(
+      `${connection.name} retirée. Sa clé reste dans le coffre OS.`,
+      "success",
+      {
+        label: "Annuler",
+        run: () => {
+          const latest = draftRef.current;
+          if (!latest || latest.connections.some((c) => c.id === id)) return;
+          const restoringDecider = !!decider && !latest.decider;
+          const next = restoreConnection(
+            latest,
+            connection,
+            index,
+            decider,
+            baseline,
+          );
+          if (restoringDecider && grant) consentFor.current = grant;
+          edit(next, restoringDecider);
+          if (restoringDecider && grant) {
+            consentFor.current = grant;
+            autosave.edit(next, grant);
+          }
+        },
+      },
+    );
   };
   const [selected, setSelected] = useState<Receipt>();
   const [period, setPeriod] = useState(30);
@@ -479,14 +610,6 @@ export default function App() {
           <p className="page-description">{descriptions[page]}</p>
         </div>
 
-        {draft && (
-          <ModelRanking
-            config={draft}
-            change={edit}
-            visible={page === "Fournisseurs"}
-            run={act}
-          />
-        )}
         {state?.receipt_storage === "unavailable" && (
           <div className="alert error" role="alert">
             Le stockage des reçus est indisponible. Les mesures restent en
@@ -564,6 +687,7 @@ export default function App() {
             )}
             {page === "État" && (
               <>
+                <AttentionNeeded state={state} navigate={setPage} />
                 <div className="overview-heading">
                   <div className="service-strip" aria-label="État du service">
                     <span
@@ -575,16 +699,15 @@ export default function App() {
                       {healthy ? "Moteur disponible" : "Moteur indisponible"}
                     </span>
                     <span>
-                      {state.config.connections.length} fournisseur
-                      {state.config.connections.length > 1 ? "s" : ""}
+                      {plural(state.config.connections.length, "fournisseur")}
                     </span>
                     <span>
-                      {models.filter(({ m }) => m.enabled).length} modèle
-                      {models.filter(({ m }) => m.enabled).length > 1
-                        ? "s"
-                        : ""}
+                      {plural(
+                        models.filter(({ m }) => m.enabled).length,
+                        "modèle",
+                      )}
                     </span>
-                    <span title="Fermer la fenêtre n’arrête pas les requêtes">
+                    <span title="Fermer la fenêtre n’arrête pas les demandes">
                       {state.active} en cours
                     </span>
                   </div>
@@ -633,7 +756,7 @@ export default function App() {
                     {!receipts.length ? (
                       <div className="empty compact">
                         <Activity size={25} />
-                        <h3>Aucune requête observée</h3>
+                        <h3>Aucune demande observée</h3>
                         <p>
                           Essayez un modèle dans le Chat. Les reçus apparaîtront
                           ici, sans enregistrer le contenu de vos échanges.
@@ -667,14 +790,21 @@ export default function App() {
                               <b>
                                 {row.native ? `${row.native.action} · ` : ""}
                                 {row.model_requested ||
-                                  "Route non sélectionnée"}
+                                  "Modèle non sélectionné"}
                               </b>
                               <small>
                                 {row.mode === "direct"
                                   ? "Direct"
-                                  : profileNames[row.profile || ""] ||
-                                    "Automatique"}{" "}
-                                · {statusNames[row.status] || row.status}
+                                  : row.profile
+                                    ? profileLabel(row.profile)
+                                    : "Automatique"}{" "}
+                                · {statusLabel(row.status)} ·{" "}
+                                {new Date(
+                                  row.timestamp * 1000,
+                                ).toLocaleTimeString("fr-FR", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </small>
                             </span>
                             <ArrowRight size={14} />
@@ -700,15 +830,31 @@ export default function App() {
                             <div>
                               <strong>{connection.name}</strong>
                               <small>
-                                {
+                                {plural(
                                   connection.models.filter(
                                     (model) => model.enabled,
-                                  ).length
-                                }{" "}
-                                modèle(s) autorisé(s)
+                                  ).length,
+                                  "modèle autorisé",
+                                  "modèles autorisés",
+                                )}
                               </small>
                             </div>
-                            <Badge>Configuré</Badge>
+                            <Badge
+                              tone={
+                                { reachable: "good", failed: "warn" }[
+                                  state.connection_states[connection.id]
+                                    ?.discovery ?? ""
+                                ] ?? ""
+                              }
+                            >
+                              {state.connection_states[connection.id]
+                                ?.discovery === "reachable"
+                                ? "Joignable"
+                                : state.connection_states[connection.id]
+                                      ?.discovery === "failed"
+                                  ? "Ne répond pas"
+                                  : "Non testée"}
+                            </Badge>
                           </div>
                         ))
                       ) : (
@@ -784,7 +930,7 @@ export default function App() {
                       )}
                       <p className="muted">
                         Continuité : envoyez X-OMR-Session avec un UUID par
-                        conversation. Sans cet en-tête, chaque requête est
+                        conversation. Sans cet en-tête, chaque demande est
                         indépendante.
                       </p>
                     </Card>
@@ -869,7 +1015,7 @@ export default function App() {
                 <ReasoningEffortSettings draft={draft} edit={edit} />
                 <Card>
                   <h2>Aide et version</h2>
-                  <Badge>{`v${version}`}</Badge>
+                  <p>OMR Desktop {version}</p>
                   <div className="actions">
                     <Button
                       variant="secondary"
@@ -893,73 +1039,6 @@ export default function App() {
                     </Button>
                   </div>
                 </Card>
-              </>
-            )}
-            {page === "Fournisseurs" && (
-              <>
-                <ConfigFilePanel
-                  state={state}
-                  busy={busy || !healthy}
-                  dirty={dirty}
-                  load={() => void loadConfigFile()}
-                />
-                <div data-tour="providers">
-                  <ProviderSetup
-                    busy={busy}
-                    add={(connection) =>
-                      edit({
-                        ...draft,
-                        connections: [...draft.connections, connection],
-                        decider:
-                          !draft.decider &&
-                          connection.url === "https://api.typesafe.ai/v1"
-                            ? {
-                                connection: connection.id,
-                                model: "jev-1.13.0",
-                                mode: "byok",
-                                protocol: "jev",
-                                consent: false,
-                              }
-                            : draft.decider,
-                      })
-                    }
-                  />
-                </div>
-                {!draft.connections.length && (
-                  <Card className="empty">
-                    <Unplug size={32} />
-                    <h2>Aucun fournisseur configuré</h2>
-                    <p>
-                      Ajoutez votre endpoint API et ses modèles. Aucune clé
-                      n’est importée automatiquement.
-                    </p>
-                  </Card>
-                )}
-                {draft.connections.map((c) => (
-                  <ConnectionCard
-                    key={c.id}
-                    connection={c}
-                    state={state}
-                    busy={busy}
-                    change={changeConnection}
-                    remove={() =>
-                      edit({
-                        ...draft,
-                        connections: draft.connections.filter(
-                          (value) => value.id !== c.id,
-                        ),
-                        decider:
-                          draft.decider?.connection === c.id
-                            ? null
-                            : draft.decider,
-                        baseline: c.models.some((m) => m.id === draft.baseline)
-                          ? null
-                          : draft.baseline,
-                      })
-                    }
-                    act={act}
-                  />
-                ))}
               </>
             )}
             {page === "Profils & règles" && (
@@ -998,7 +1077,7 @@ export default function App() {
                   />
                 </label>
                 <label>
-                  Route
+                  Choix
                   <Select
                     value={mode}
                     onValueChange={setMode}
@@ -1057,7 +1136,7 @@ export default function App() {
                 )}
                 {filtered.some((r) => r.mode !== "native") && (
                   <details className="consumption-detail">
-                    <summary>Détail des tokens et des routes</summary>
+                    <summary>Détail des tokens et des modèles</summary>
                     <Card>
                       <div className="section-heading">
                         <h2>Détail des catégories</h2>
@@ -1079,8 +1158,13 @@ export default function App() {
                       </div>
                       <p className="muted">
                         Référence configurée · écart :{" "}
-                        {money(comparisons.difference)} · {comparisons.measured}{" "}
-                        reçu(s) comparables, hors décideur.
+                        {money(comparisons.difference)} ·{" "}
+                        {plural(
+                          comparisons.measured,
+                          "reçu comparable",
+                          "reçus comparables",
+                        )}
+                        , hors décideur.
                       </p>
                       <p className="muted">
                         Cache et raisonnement ne sont pas ajoutés aux totaux. Un
@@ -1090,7 +1174,7 @@ export default function App() {
                       </p>
                     </Card>
                     <Card>
-                      <h2>Modèles & routes</h2>
+                      <h2>Modèles</h2>
                       {!filtered.length ? (
                         <div className="empty">
                           <Gauge size={30} />
@@ -1127,7 +1211,12 @@ export default function App() {
                                       )?.name ?? "Connexion inconnue"}
                                     </small>
                                   </td>
-                                  <td>{group.mode}</td>
+                                  <td>
+                                    {profileNames[group.mode] ??
+                                      (group.mode === "Direct"
+                                        ? "Direct"
+                                        : "Automatique")}
+                                  </td>
                                   <td>
                                     {group.calls} / {group.failures}
                                   </td>
@@ -1136,7 +1225,21 @@ export default function App() {
                                     {number(usageTotals(group.rows).output)}
                                   </td>
                                   <td>
-                                    {number(group.duration / group.calls)} ms
+                                    {formatDuration(
+                                      group.rows.some(
+                                        (r) => r.elapsed_ms != null,
+                                      )
+                                        ? group.rows
+                                            .filter((r) => r.elapsed_ms != null)
+                                            .reduce(
+                                              (sum, r) => sum + r.elapsed_ms!,
+                                              0,
+                                            ) /
+                                            group.rows.filter(
+                                              (r) => r.elapsed_ms != null,
+                                            ).length
+                                        : null,
+                                    )}
                                   </td>
                                 </tr>
                               ))}
@@ -1153,6 +1256,7 @@ export default function App() {
               <Inspector
                 rows={filtered}
                 total={receipts.length}
+                filterKey={`${period}-${mode}`}
                 filteredOut={period < 30 || mode !== "all"}
                 showAll={() => {
                   setPeriod(30);
@@ -1164,14 +1268,70 @@ export default function App() {
             )}
           </>
         )}
+        {state && draft && (
+          <div hidden={page !== "Fournisseurs"}>
+            {draft.connections.map((c) => (
+              <ConnectionCard
+                key={c.id}
+                connection={c}
+                state={state}
+                busy={busy}
+                change={changeConnection}
+                remove={() => removeConnection(c.id)}
+                act={act}
+              />
+            ))}
+            <div data-tour="providers">
+              <ProviderSetup
+                busy={busy}
+                add={(connection) => {
+                  const current = draftRef.current;
+                  if (!current) return;
+                  edit({
+                    ...current,
+                    connections: [...current.connections, connection],
+                    decider:
+                      !current.decider &&
+                      connection.url === "https://api.typesafe.ai/v1"
+                        ? {
+                            connection: connection.id,
+                            model: "jev-1.13.0",
+                            mode: "byok",
+                            protocol: "jev",
+                            consent: false,
+                          }
+                        : current.decider,
+                  });
+                }}
+              />
+            </div>
+            <ModelRanking
+              config={draft}
+              change={edit}
+              visible={page === "Fournisseurs"}
+              run={act}
+            />
+            <details className="card">
+              <summary>Fichier de configuration</summary>
+              <ConfigFilePanel
+                state={state}
+                busy={busy || !healthy}
+                dirty={dirty}
+                load={() => void loadConfigFile()}
+              />
+            </details>
+          </div>
+        )}
         <footer>
           <span>
             <ShieldCheck size={13} />
-            Contrôle local · reçus sans transcript
+            Vos messages ne sont pas conservés
           </span>
           <span>
-            OMR Desktop /{" "}
-            {state ? `configuration r${state.revision}` : "moteur non connecté"}
+            OMR Desktop ·{" "}
+            {state
+              ? `version ${state.revision} des réglages`
+              : "moteur non connecté"}
           </span>
         </footer>
       </main>
@@ -1187,13 +1347,18 @@ export default function App() {
         open={quitting}
         onOpenChange={setQuitOpen}
         title="Quitter OMR Desktop ?"
-        description="Le gateway local sera arrêté. Vos clients devront être reconnectés après un redémarrage."
+        description="Le moteur local sera arrêté. Vos clients devront être reconnectés après un redémarrage."
       >
-        <p>{state?.active ?? "?"} requête(s) en cours.</p>
+        <p>
+          {state
+            ? plural(state.active, "demande en cours", "demandes en cours")
+            : "Nombre de demandes en cours inconnu"}
+          .
+        </p>
         <Switch
           checked={force}
           onCheckedChange={setForce}
-          label="J’accepte d’interrompre les requêtes en cours"
+          label="J’accepte d’interrompre les demandes en cours"
         />
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setQuitOpen(false)}>

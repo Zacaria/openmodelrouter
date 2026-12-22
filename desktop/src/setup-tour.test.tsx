@@ -6,6 +6,7 @@ import {
   saveTour,
   tourEvent,
   SetupTour,
+  tourUnavailable,
 } from "./setup-tour";
 import App from "./App";
 
@@ -91,5 +92,9 @@ describe("self-contained setup tour", () => {
         <SetupTour navigate={() => {}} close={() => {}} initialStep={0} />,
       ),
     ).not.toContain("configuration vérifiée");
+  });
+  it("points recovery to the current guided-tour button in settings", () => {
+    expect(tourUnavailable).toContain("Visite guidée");
+    expect(tourUnavailable).toContain("Réglages › Aide et version");
   });
 });

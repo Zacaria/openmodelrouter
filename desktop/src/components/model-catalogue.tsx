@@ -93,7 +93,7 @@ export function ModelCatalogue({
         </span>
       </div>
       <p className="muted">
-        Capacités non vérifiées. Cocher ajoute et active la route ; aucun test
+        Capacités non vérifiées. Cocher ajoute et active le modèle ; aucun test
         n’est lancé.
       </p>
       <Field label="Rechercher un modèle">

@@ -109,10 +109,10 @@ export function DeciderPanel({
     });
   return (
     <Card>
-      <h2>Décideur interchangeable</h2>
+      <h2>Décideur</h2>
       <p>
-        Le mode direct fonctionne sans décideur. Un décideur classe la tâche ;
-        le modèle répondant rédige la réponse.
+        Le décideur classe la demande pour choisir un modèle. L’accès direct
+        fonctionne sans lui.
       </p>
       <Field label="Mode du décideur">
         <Select
@@ -205,10 +205,6 @@ export function DeciderPanel({
           </p>
           {d.protocol === "jev" && (
             <>
-              <p className="muted">
-                SystemOne /systemone, pas Chat Completions. URL habituelle :
-                https://api.typesafe.ai/v1.
-              </p>
               <Switch
                 label="Envoyer aussi les messages précédents à TypeSafe"
                 checked={d.conversation === true}
@@ -220,38 +216,57 @@ export function DeciderPanel({
           )}
         </>
       )}
-      {d?.protocol === "imajev" && (
-        <p className="muted">
-          Le serveur Imajev doit charger son véritable décodeur de décisions,
-          pas une API chat Ollama. OMR utilise /systemone et refuse les
-          abstentions ou une probabilité « unknown » supérieure à 0,25. Les
-          poids Imajev ne sont pas gérés ni qualifiés ici.
-        </p>
-      )}
-      {d?.protocol === "ollama-systemone" && (
-        <p className="muted">
-          Pour un modèle de décision natif Ollama, comme d3:4b. OMR utilise
-          /systemone ; une abstention ou une réponse invalide refuse le routage.
-        </p>
+      {(d?.protocol === "imajev" ||
+        d?.protocol === "ollama-systemone" ||
+        d?.protocol === "jev") && (
+        <details>
+          <summary>Détails techniques</summary>
+          {d?.protocol === "jev" && (
+            <p className="muted">
+              SystemOne /systemone, pas Chat Completions. URL habituelle :
+              https://api.typesafe.ai/v1.
+            </p>
+          )}
+          {d?.protocol === "imajev" && (
+            <p className="muted">
+              Le serveur Imajev doit charger son véritable décodeur de
+              décisions, pas une API chat Ollama. OMR utilise /systemone et
+              refuse les abstentions ou une probabilité « unknown » supérieure à
+              0,25. Les poids Imajev ne sont pas gérés ni qualifiés ici.
+            </p>
+          )}
+          {d?.protocol === "ollama-systemone" && (
+            <p className="muted">
+              Pour un modèle de décision natif Ollama, comme d3:4b. OMR utilise
+              /systemone ; une abstention ou une réponse invalide refuse le
+              routage.
+            </p>
+          )}
+        </details>
       )}
       {d && mode === "managed" && (
         <>
-          <Badge tone={managed?.running ? "good" : "warn"}>
-            {managedNames[managed?.status ?? "absent"] ?? "État inconnu"}
-          </Badge>
+          <div className="actions">
+            <Badge tone={managed?.running ? "good" : "warn"}>
+              {managedNames[managed?.status ?? "absent"] ?? "État inconnu"}
+            </Badge>
+          </div>
           <p>
-            <b>s1d1 ONNX INT8</b> · révision dac13b5 · CPU. Téléchargement
-            public depuis Hugging Face ; aucun prompt envoyé. Six fichiers
-            vérifiés par SHA-256, installation atomique, poids sur cet appareil.
-          </p>
-          <p className="muted">
-            Messages utilisateur textuels, 1024 tokens maximum. Seuils
-            expérimentaux de complexité, pas une mesure de qualité garantie.
+            Le modèle est téléchargé sur cet appareil sans envoyer vos messages.
             Aucun démarrage automatique. Arrêter interrompt les décisions
             locales en cours.
-            {!managed?.supported &&
+            {managed?.supported === false &&
               " Le mode géré est indisponible sur cet appareil."}
           </p>
+          <details>
+            <summary>Détails techniques</summary>
+            <p className="muted">
+              s1d1 ONNX INT8 · révision dac13b5 · CPU. Six fichiers publics
+              téléchargés depuis Hugging Face et vérifiés par SHA-256. Messages
+              utilisateur textuels, 1024 tokens maximum. Les seuils de
+              complexité sont expérimentaux et ne garantissent pas la qualité.
+            </p>
+          </details>
           <p aria-live="polite">
             {managed?.downloaded_bytes
               ? `${managed.downloaded_bytes} octets reçus`
