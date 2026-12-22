@@ -379,7 +379,7 @@ class DomJourneyTest(unittest.TestCase):
                         "connections": [
                             {
                                 "id": "fixture-connection",
-                                "name": "fixture",
+                                "name": "API synthétique locale",
                                 "url": "http://127.0.0.1:23456/v1",
                                 "transport": "pi-ai",
                                 "models": [

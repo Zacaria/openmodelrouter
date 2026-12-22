@@ -232,6 +232,8 @@ def configure(view, backend):
     view.page("Profils & règles")
     connection = view.read("snapshot")["config"]["connections"][0]
     require(connection["transport"] == "pi-ai", "real_pi_ai_required")
+    # Accents cross the shell-to-engine pipe on every save.
+    require(connection["name"] == "API synthétique locale", "connection_name_mangled")
     require(
         {model["upstream"]: model["quality"] for model in connection["models"]}
         == {"synthetic-small": 1, "synthetic-large": 3},

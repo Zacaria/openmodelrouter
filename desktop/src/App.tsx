@@ -329,11 +329,14 @@ export default function App() {
   async function act<T>(
     action: () => Promise<T>,
     success?: string,
+    leaving = false,
   ): Promise<T | undefined> {
     setBusy(true);
     setError("");
     try {
-      const result = await autosave.run(action);
+      const result = await (leaving
+        ? autosave.leave(action)
+        : autosave.run(action));
       await refresh();
       if (success) notify(success);
       return result;
@@ -1372,7 +1375,11 @@ export default function App() {
             onClick={() => {
               const confirmed = force;
               setForce(false);
-              void act(() => invoke("quit", { force: confirmed }));
+              void act(
+                () => invoke("quit", { force: confirmed }),
+                undefined,
+                true,
+              );
             }}
           >
             Arrêter le moteur et quitter

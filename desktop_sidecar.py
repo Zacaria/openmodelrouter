@@ -17,6 +17,8 @@ from desktop_portal import PortalConnector
 
 def main():
     directory = Path(sys.argv[1])
+    # The shell writes UTF-8. Windows would decode it with its own code page.
+    sys.stdin.reconfigure(encoding="utf-8")
     first = json.loads(sys.stdin.readline())
     if (
         first.get("command") != "init"
