@@ -380,6 +380,12 @@ if ($Action -ne 'State' -and -not $identity) { throw 'window_identity_required' 
 if ($Action -eq 'ExitState') {
     # Only explicit shutdown may wait after the native window was destroyed.
     $app.Refresh()
+    # Start time and path become unreadable while the process exits: it is gone,
+    # not replaced. Remaining engine processes are still reported and awaited.
+    if ($app.HasExited) {
+        @{alive=$false; processes=@($owned | Select-Object -First 32 | ForEach-Object { @{pid=$_.ProcessId; name=$_.Name} })} | ConvertTo-Json -Depth 4 -Compress
+        exit 0
+    }
     if ($app.Id -ne $identity.pid -or $app.StartTime.ToUniversalTime().Ticks -ne $identity.process_start -or
         $app.Path -cne $identity.path) { throw 'window_identity_changed' }
     @{alive=$true; processes=@($owned | Select-Object -First 32 | ForEach-Object { @{pid=$_.ProcessId; name=$_.Name} })} | ConvertTo-Json -Depth 4 -Compress

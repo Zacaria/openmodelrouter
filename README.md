@@ -2,7 +2,7 @@
 
 Un point d'entrée local `open-model-router` pour choisir une route de modèle, conserver ce choix pendant une conversation et mesurer ce qui a réellement été exécuté.
 
-**État : prototype utilisable.** OMR Desktop 0.3.5 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Ce qui marche et ce qui reste à faire : [docs/STATE.md](docs/STATE.md). Ce dépôt est le dépôt de travail du projet ; son origine est décrite dans [PUBLIC-HISTORY.md](PUBLIC-HISTORY.md).
+**État : prototype utilisable.** OMR Desktop 0.3.6 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Ce qui marche et ce qui reste à faire : [docs/STATE.md](docs/STATE.md). Ce dépôt est le dépôt de travail du projet ; son origine est décrite dans [PUBLIC-HISTORY.md](PUBLIC-HISTORY.md).
 
 ## Lancer la passerelle
 

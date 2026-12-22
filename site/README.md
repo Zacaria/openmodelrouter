@@ -22,14 +22,14 @@ npm run test:staging
 
 ## Téléchargements
 
-Un paquet n'apparaît que s'il est décrit par un manifeste et présent à côté de lui avec la bonne taille et le bon SHA-256. Manifeste de la version en ligne : `releases/0.3.5/catalog.json`. Champs exigés : `version`, `os`, `arch`, `file`, `bytes`, `sha256`, `sourceCommit`, `prerelease`, `releaseApproved`, `native`, `generation`, `trust` (validation dans `scripts/downloads.ts`). Un champ manquant rend le paquet indisponible, jamais deviné. `sourceCommit` des versions jusqu'à 0.3.5 désigne l'historique d'avant ce dépôt (`../PUBLIC-HISTORY.md`).
+Un paquet n'apparaît que s'il est décrit par un manifeste et présent à côté de lui avec la bonne taille et le bon SHA-256. Manifeste de la version en ligne : `releases/0.3.6/catalog.json`. Champs exigés : `version`, `os`, `arch`, `file`, `bytes`, `sha256`, `sourceCommit`, `prerelease`, `releaseApproved`, `native`, `generation`, `trust` (validation dans `scripts/downloads.ts`). Un champ manquant rend le paquet indisponible, jamais deviné. `sourceCommit` des versions jusqu'à 0.3.5 désigne l'historique d'avant ce dépôt (`../PUBLIC-HISTORY.md`).
 
 ## Déployer
 
 Les paquets ne sont pas dans Git. Les télécharger depuis le site en ligne à côté du manifeste, avec le complément source `assets/materials/0.3.2/rebuild.tar`, puis :
 
 ```sh
-OMR_DOWNLOADS_MANIFEST=/chemin/0.3.5/catalog.json OMR_R15_SOURCE_DELTA=/chemin/rebuild.tar npm run build
+OMR_DOWNLOADS_MANIFEST=/chemin/0.3.6/catalog.json OMR_R15_SOURCE_DELTA=/chemin/rebuild.tar npm run build
 ```
 
 Un déploiement remplace tous les fichiers : vérifier que `dist/downloads/` contient chaque paquet du manifeste avant de publier `dist/` avec `vercel deploy --prod` (dossier racine du projet Vercel : `site`).

@@ -6,7 +6,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 ## 2. Ce qui marche aujourd'hui
 - **Passerelle** (`python3 omr.py serve`, loopback, `/v1/chat/completions`, `/v1/responses`, `/v1/messages`) : protocole et limites dans `GATEWAY-SPEC.md`. Les en-têtes des réponses réussies montrent le modèle sélectionné et l'effort transmis ; le reçu distingue le modèle observé. Une requête n'est coupée que si l'amont ne renvoie rien pendant 300 s (`timeout_seconds`) ; le reçu porte alors `upstream_timeout`.
 - **Décision seule** (`POST /v1/decide`, routes sans `url`) : le client demande quel modèle utiliser, puis appelle le fournisseur lui-même. Le plugin Hermes `integrations/hermes-omr-decide` s'en sert pour choisir le modèle Claude et l'effort une fois par tour ; si OMR ne répond pas, le tour garde le modèle de la session et le log le dit.
-- **Desktop 0.3.5 (Mac, Windows, Linux)** sur https://open-model-router.vercel.app/ : trois modes `omr/economy|balanced|quality`, connexions abonnement, API et modèles locaux, reçus et coûts dans l'Inspecteur. Mac Apple Silicon signé Developer ID et notarisé ; Linux `.deb`/AppImage et Windows `.exe` non signés. Pas de paquet Mac Intel.
+- **Desktop 0.3.6 (Mac, Windows, Linux)** sur https://open-model-router.vercel.app/ : trois modes `omr/economy|balanced|quality`, connexions abonnement, API et modèles locaux, reçus et coûts dans l'Inspecteur. Mac Apple Silicon signé Developer ID et notarisé ; Linux `.deb`/AppImage et Windows `.exe` non signés. Pas de paquet Mac Intel.
 - **Niveau de réflexion réglable** : `harness` transmet l'effort de l'agent ; `decider` laisse s1d1 choisir par requête selon son score (`desktop_managed.EFFORT_TIERS`). Les reçus indiquent la source et le score.
 - **Routage mixte abonnement + local** : avec `omr/economy`, le décideur s1d1 envoie les messages simples au modèle local et les difficiles à l'abonnement, dans la même session Codex ; les appels d'outil restent sur leur modèle (`docs/codex-desktop.md`).
 - **Agents vérifiés** : Codex, Claude Code, Hermes, OpenCode et Goose passent les trois modes dans Harbor (`docs/harbor.md`). Aider ne résout pas la tâche d'essai ; gemini-cli n'est pas supporté (API Google seulement).
@@ -22,7 +22,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - Mesurés puis laissés désactivés, parce qu'aucun ne bat le défaut : délégation des tours d'outil (`tool_delegation`), routage sur la conversation (`conversation_messages`), niveaux Fusion (`effort_tier`), coupe des anciens résultats d'outils (`OMR_TRIM_TOOL_OUTPUTS`), cascade avec juge (banc seulement).
 
 ## 4. Reste à faire
-1. Relecture GUI Windows (`ci/windows_replay.py`, `configure()`) : elle attend encore l'ancien onboarding ; la porter vers la visite guidée et l'écran Fournisseurs actuels. Jusque-là le job Windows échoue à cette étape, après avoir construit et téléversé l'installateur.
+1. Tester la clé API Anthropic comme fournisseur dans Desktop. Aujourd'hui, les modèles Claude ne répondent que par la passerelle (`docs/claude-code.md`).
 2. Rejouer le routage mixte abonnement + local dans l'app Mac (vérifié sur Linux).
 3. Rendre OMR meilleur qu'un modèle intermédiaire fixe sur les tâches difficiles.
 4. Avec Claude Code, noter la demande sans les `<system-reminder>` que le client ajoute au premier message : ils poussent les tâches faciles de Haiku vers Sonnet.
