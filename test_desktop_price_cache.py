@@ -40,6 +40,12 @@ class PriceCacheTests(unittest.TestCase):
     def lookup(self, term, context):
         return {"models": [{"id": "vendor/" + term}]}
 
+    def halt(self, cache):
+        # stop() does not wait: the thread may still be writing its file.
+        cache.stop()
+        cache.thread.join(4)
+        self.assertFalse(cache.thread.is_alive())
+
     def wait(self, predicate):
         deadline = time.monotonic() + 4
         while time.monotonic() < deadline:
@@ -114,7 +120,7 @@ class PriceCacheTests(unittest.TestCase):
             patch.object(prices, "offers", return_value={"offers": [self.offer]}),
         ):
             cache.start()
-            self.addCleanup(cache.stop)
+            self.addCleanup(self.halt, cache)
             self.wait(lambda: len(cache.entries) == 2)
             self.assertNotIn("private", calls)
             calls.clear()
@@ -153,7 +159,7 @@ class PriceCacheTests(unittest.TestCase):
         with patch.object(prices, "search") as search:
             restarted.prices.start()
             time.sleep(0.25)
-            restarted.prices.stop()
+            self.halt(restarted.prices)
             search.assert_not_called()
         Path(self.tmp.name, "token-ledger-prices.json").write_text(
             "{bad", encoding="utf-8"
@@ -177,7 +183,7 @@ class PriceCacheTests(unittest.TestCase):
             patch.object(prices, "offers", return_value={"offers": [self.offer]}),
         ):
             cache.start()
-            self.addCleanup(cache.stop)
+            self.addCleanup(self.halt, cache)
             self.wait(lambda: len(cache.entries) == 2)
             self.wait(lambda: not cache.refreshing)
             calls.clear()
@@ -274,7 +280,7 @@ class PriceCacheTests(unittest.TestCase):
             now[0] += 10
             cache.force()
             cache.start()
-            self.addCleanup(cache.stop)
+            self.addCleanup(self.halt, cache)
             self.wait(
                 lambda: cache.error == "price_rate_limited" and not cache.refreshing
             )
