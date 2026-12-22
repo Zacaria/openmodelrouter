@@ -65,7 +65,7 @@ Le replay utilise uniquement une clé factice dans un coffre jetable, des serveu
 
 ## Mesures
 
-Pour un modèle distant, deux prix `null` activent les prix automatiques Token Ledger. Le relevé se fait au lancement s’il a plus de 24 h, chaque jour, à l’ajout d’un modèle et avec « Actualiser les prix ». Seul l’identifiant du modèle quitte la machine ; les connexions locales ne sont jamais consultées. Un prix manuel gagne et peut être réinitialisé ; hors ligne, le dernier prix est conservé.
+Pour un modèle distant, deux prix `null` activent les prix automatiques Token Ledger. Le relevé se fait au lancement s’il a plus de 24 h, chaque jour, à l’ajout d’un modèle et avec « Actualiser les prix ». Seul l’identifiant du modèle quitte la machine ; les connexions locales ou du réseau privé ne sont jamais consultées, et les demandes sont espacées de 5 s. Un prix manuel gagne et peut être réinitialisé ; hors ligne, le dernier prix est conservé.
 
 Niveaux qualité, prix par million de tokens en USD et sortie attendue sont déclarés par l'utilisateur. Aucun gain de qualité ou d'économie n'est garanti. Le repricing d'une référence utilise le même volume observé, sans facture de souscription, réduction cache ou économie de tokens inventée. Le surcoût du décideur est séparé. Sans référence ni prix, la comparaison est non mesurée. Sans historique direct local, le classement personnel est vide.
 
