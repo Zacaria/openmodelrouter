@@ -6,6 +6,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch as patch_env
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'tools' / 'savings'))
 import fusion
@@ -99,6 +100,14 @@ class ProxyTest(unittest.TestCase):
             self.assertTrue(fusion.test_command_allowed(ok), ok)
         for bad in ('rm -rf /', 'pytest; rm x', 'pytest && curl x', 'bash -c pytest', 'pytest $(id)', 'make test'):
             self.assertFalse(fusion.test_command_allowed(bad), bad)
+
+    def test_reviewer_accepts_nul_bytes(self):
+        fake = Path(self.tmp.name) / 'claude'  # command outputs of binary tasks carry NUL, which no argv may hold
+        fake.write_text('#!/bin/sh\necho \'{"total_cost_usd":0.01,"result":"{\\\\"issues\\\\":[\\\\"bug\\\\"]}"}\'\n')
+        fake.chmod(0o755)
+        with patch_env.dict(fusion.os.environ, {'PATH': f'{self.tmp.name}:{fusion.os.environ["PATH"]}'}):
+            result = fusion.claude_reviewer('m', 'output: a\0b')
+        self.assertEqual(result, {'issues': ['bug'], 'cost_usd': 0.01, 'error': None})
 
     def test_non_edit_passes_untouched(self):
         engine,proxy=self.setup_proxy([])

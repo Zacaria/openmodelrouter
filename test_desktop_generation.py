@@ -161,6 +161,27 @@ class GenerationTest(unittest.TestCase):
         )
         return state["generation_diagnostic"]
 
+    def test_desktop_gateway_headers_with_harness_effort(self):
+        import http.client
+        self.configure('chat')
+        config = copy.deepcopy(self.runtime.config)
+        config['connections'][0]['models'][0]['effort'] = None
+        self.runtime.save_config(config, self.runtime.revision)
+        client = http.client.HTTPConnection('127.0.0.1', self.gateway.server_port, timeout=3)
+        client.request('POST', '/v1/chat/completions', json.dumps({'model': self.direct, 'messages': [{'role': 'user', 'content': 'private-prompt'}], 'reasoning_effort': 'high'}), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + 'k' * 48})
+        response = client.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.getheader('X-OMR-Model'), 'nvidia%2Fnemotron-3.5-super-vl%3Afree')
+        self.assertEqual(response.getheader('X-OMR-Effort'), 'high')
+        request_id = response.getheader('X-OMR-Request')
+        response.read(); client.close(); self.wait_receipts()
+        row = self.runtime.rows[-1]
+        self.assertEqual(row['request_id'], request_id)
+        self.assertEqual(row['effort_transmitted'], 'high')
+        self.assertEqual(row['model_observed'], MODEL)
+        self.assertNotIn('private-prompt', Path(self.directory.name, 'receipts.jsonl').read_text())
+        self.assertNotIn(CANARY, Path(self.directory.name, 'receipts.jsonl').read_text())
+
     def test_reasoning_budget_regression_via_gateway_both_protocols(self):
         self.budget_sensitive = True
         for protocol in ("chat", "responses"):

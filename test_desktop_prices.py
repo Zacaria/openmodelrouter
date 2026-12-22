@@ -61,9 +61,14 @@ class Prices(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.dict("os.environ", {"OMR_PRICE_REFRESH": "off"}),
             patch.object(sys, "argv", ["sidecar", directory]),
-            patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO(
-                "".join(json.dumps(row) + "\n" for row in messages).encode()
-            ), encoding="utf-8")),
+            patch.object(
+                sys,
+                "stdin",
+                io.TextIOWrapper(
+                    io.BytesIO("".join(json.dumps(row) + "\n" for row in messages).encode("utf-8")),
+                    encoding="utf-8",
+                ),
+            ),
             patch.object(sys, "stdout", output),
         ):
             desktop_sidecar.main()

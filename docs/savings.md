@@ -58,6 +58,51 @@ Moyenne des deux séries par tâche :
 
 Rejouer : `python3 -B tools/savings/claude_run.py run DOSSIER --weights POIDS_S1D1 --arms opus,omr` (puis `--arms haiku`), et `claude_run.py report DOSSIER SORTIE.json [--compared haiku]`. Résultats bruts : `tools/savings/results-claude-2026-12-22.json` et `results-claude-haiku-2026-12-22.json`.
 
+## Niveaux Fusion sur de longues tâches Terminal-Bench (21-22/12)
+
+**Sur de longues tâches, High résout 15 essais sur 20 contre 9 pour le défaut, mais coûte 3,8 fois plus et ne fait pas mieux que Sol seul (14/20, un peu moins cher).** Un essai d'écart est dans le bruit. Max gagne encore un essai pour presque le double du prix de High. Standard fait moins bien que le défaut. Les niveaux restent désactivés par défaut.
+
+10 tâches longues de Terminal-Bench 2.0 × 2 essais, vérificateurs Harbor, Codex sur OMR Desktop (liste : `tools/savings/tbench-long.txt`). Cinq n'étaient résolues que par Sol le 23/11.
+
+| Bras | Résolus /20 | Coût total | $ par essai résolu | Requêtes (part de Sol) | Essais Single / Cascade / Critique |
+|---|---|---|---|---|---|
+| OMR par défaut | 9 | 1,51 $ | **0,17 $** | 510 (10 %) | 20 / 0 / 0 |
+| Fusion Standard | 6 | 1,75 $ | 0,29 $ | 581 (15 %) | 10 / 10 / 0 |
+| Fusion High | 15 | 5,67 $ | 0,38 $ | 661 (86 %) | 1 / 2 / 17 |
+| Fusion Max | **16** | 10,45 $ | 0,65 $ | 784 (100 %) | 2 / 0 / 18 |
+| Sol seul | 14 | 5,28 $ | 0,38 $ | 711 (100 %) | 20 / 0 / 0 |
+| Terra seul | 8 | 1,37 $ | 0,17 $ | 548 (0 %) | 20 / 0 / 0 |
+| Défaut + coupe OMR | 7 | **1,30 $** | 0,19 $ | 478 (6 %) | 20 / 0 / 0 |
+| Défaut + context-mode | 8 | 1,44 $ | 0,18 $ | 526 (6 %) | 20 / 0 / 0 |
+
+Le coût inclut les relecteurs Claude au prix public : 1,17 $ pour High, 3,78 $ pour Max.
+
+| Tâche (résolus /2) | Défaut | Standard | High | Max | Sol | Terra | Coupe | context-mode |
+|---|---|---|---|---|---|---|---|---|
+| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |
+| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |
+| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
+| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |
+| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |
+| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |
+| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |
+
+Ce qu'on a observé :
+
+- **Le gain vient de Sol, pas des relecteurs.** High envoie 86 % de ses requêtes à Sol et retrouve son score. La Critique a relu 35 essais (High et Max) et a toujours fait au moins une remarque ; hors `make-mips-interpreter` et `protein-assembly`, High, Max et Sol résolvent exactement les mêmes essais.
+- **La Cascade répare bien ce qu'elle refuse.** Les 4 brouillons refusés, tous sur `extract-moves-from-video`, sont résolus après réparation par Sol ; le défaut y fait 0/2. Mais sur les 8 brouillons que le juge a acceptés, 4 étaient faux.
+- **Standard rate surtout les abandons.** Dans 8 de ses 14 échecs, le modèle s'arrête sans créer le fichier demandé (« je n'ai pas pu… »). Sans modification de code, la Cascade ne se déclenche pas.
+- **Coupe et context-mode ne gagnent pas non plus sur de longues tâches** : 7 et 8 essais contre 9 pour le défaut, pour un coût voisin.
+
+Limites : 20 essais par bras, une seule série. Sur `make-mips-interpreter`, les relecteurs de High et Max ne démarraient pas (octets nuls dans la sortie des commandes) ; corrigé, puis les 4 essais rejoués, de 0/2 à 1/2 dans chaque bras. Sans ce rejeu, High et Max font 14 et 15. Les essais coupés par une relance du banc ont aussi été rejoués. Cascade et Critique n'existent que dans le banc : dans l'application, `effort_tier` ne change que le choix du modèle, et ce réglage seul n'est pas mesuré ici.
+
+Conseil : garder le défaut pour le travail courant. Pour une longue tâche vérifiable par des tests, choisir Sol directement ; High fait aussi bien, sans être moins cher.
+
+Rejouer : `tools/savings/tbench_long.py drive RUNS --dataset TERMINAL_BENCH --tasks tools/savings/tbench-long.txt --arms …`, puis `report RUNS SORTIE.json --arms …`. Résultats : `tools/savings/tbench-long-fusion.json`.
+
 ## Niveaux d'effort façon Copilot Fusion : Standard, High, Max (20-21/12)
 
 **Aucun niveau ne bat le routage actuel à coût acceptable.** High gagne un essai sur le défaut (28/32 contre 27/32) mais coûte 4 fois plus ; Max fait 29/32 pour plus cher que Sol partout, qui reste meilleur (31/32). Standard fait moins bien que le défaut et coûte plus. Les niveaux restent désactivés par défaut (`effort_tier`, Réglages → Fusion).
@@ -88,7 +133,7 @@ Ce qu'on a observé :
 - Les bras tournent sans contexte de conversation : chaque message est routé seul, comme le défaut. Garder le modèle principal d'un tour à l'autre passe par `conversation_messages` (mesuré plus bas, 26/32 pour 3,26 $) ; il n'est pas combiné ici avec les niveaux.
 - 4 appels Haiku sur 38 ont échoué en Max (relecteur compté sans remarque).
 
-Proposition (non activée) : garder Single par défaut. Si un niveau devait revenir, ce serait High sur des tâches longues, à mesurer par la carte suivante.
+Proposition (non activée) : garder Single par défaut. High sur des tâches longues est mesuré plus haut : il égale Sol seul, sans être moins cher.
 
 ## Alléger les anciens résultats d'outils : coupe OMR ou context-mode (20/12)
 

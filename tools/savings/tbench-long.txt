@@ -1,0 +1,10 @@
+extract-moves-from-video	sol-only
+path-tracing-reverse	sol-only
+video-processing	sol-only
+protein-assembly	sol-only
+model-extraction-relu-logits	sol-only
+fix-ocaml-gc	both
+train-fasttext	both
+gpt2-codegolf	both
+regex-chess	mixed
+make-mips-interpreter	mixed
