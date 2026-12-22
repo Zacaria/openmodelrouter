@@ -98,7 +98,7 @@ export function ModelPrice({
                   </>
                 )
               ) : price?.status === "pending" ? (
-                "Prix pas encore disponible, saisissez-le à la main."
+                "Prix indisponible : Token Ledger n’a pas encore de prix pour ce modèle. Saisissez-le à la main."
               ) : price?.status === "not_found" ? (
                 "Prix indisponible : ce modèle n’est pas dans Token Ledger. Saisissez-le à la main."
               ) : state.prices.error && saved?.upstream === model.upstream ? (

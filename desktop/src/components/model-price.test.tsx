@@ -72,7 +72,10 @@ describe("automatic model prices", () => {
     expect(html).not.toContain('role="alert"');
   });
   it.each([
-    ["pending", "Prix pas encore disponible, saisissez-le à la main."],
+    [
+      "pending",
+      "Prix indisponible : Token Ledger n’a pas encore de prix pour ce modèle. Saisissez-le à la main.",
+    ],
     [
       "not_found",
       "Prix indisponible : ce modèle n’est pas dans Token Ledger. Saisissez-le à la main.",
