@@ -38,7 +38,7 @@ La mesure retenue est le coût réel en $, pas les tokens bruts : un token n'a p
 
 - Codex CLI : `docs/codex-desktop.md`.
 - Hermes : `USE-WITH-HERMES.md`, ou `integrations/hermes-omr-decide/` pour demander seulement la décision (`POST /v1/decide`) sans faire passer les requêtes par OMR.
-- Claude Code, OpenCode, Goose : `docs/harbor.md` montre chaque agent sur les trois modes.
+- Claude Code : `docs/claude-code.md`. OpenCode, Goose : `docs/harbor.md` montre chaque agent sur les trois modes.
 
 ## Vérifier hors ligne
 

@@ -164,51 +164,63 @@ LAST_MODEL = (
 )
 
 
-def save(view):
-    revision = view.read("snapshot")["revision"]
-    view.button("Appliquer les réglages")
+def save(view, revision, accepted):
+    # Edits are saved automatically; prove both the new revision and its values.
     wait_for(
         lambda: (
-            view.read("snapshot")["revision"] > revision
-            and "Modifications non enregistrées" not in view.text()
+            (snapshot := view.read("snapshot"))["revision"] > revision
+            and accepted(snapshot["config"])
+            and "Réglages enregistrés" in view.text()
         ),
         "config_not_applied",
     )
-    view.expect_text("Réglages appliqués")
 
 
 def configure(view, backend):
     view.expect_text("Moteur disponible")
+    view.button("Passer la visite")
+    view.page("État")
+    view.button("Configurer OMR")
     view.expect_text("Brancher OMR, à votre rythme")
     require(not backend.models, "onboarding_sent_generation")
     view.fill("Nom de la connexion guidée", "API synthétique locale")
     view.fill("URL API du parcours guidé", backend.url + "/v1")
     view.fill("Modèle répondant · identifiant exact", "synthetic-small")
-    view.select("Qualité déclarée du répondant", "1")
+    view.select("Qualité déclarée du répondant", "1", option="1 · léger")
     view.button("Enregistrer le répondant")
     wait_for(
         lambda: len(view.read("snapshot")["config"]["connections"]) == 1,
         "respondent_not_saved",
     )
     view.button("Continuer en accès direct")
-    view.button("Fournisseurs")
-    view.click("//label[contains(.,'Chat Completions')]//input")
-    view.switch("Outils compatibles")
-    view.fill("Entrée · USD / M tokens", "1")
-    view.fill("Sortie · USD / M tokens", "2")
-    save(view)
+    view.page("Fournisseurs")
+    view.open_details("synthetic-small", LAST_MODEL + "/..")
+    revision = view.read("snapshot")["revision"]
+    view.click(LAST_MODEL + "//label[contains(.,'Chat Completions')]//input")
+    view.switch("Outils compatibles", LAST_MODEL)
+    view.fill("Entrée · USD / M tokens", "1", LAST_MODEL)
+    view.fill("Sortie · USD / M tokens", "2", LAST_MODEL)
+    save(view, revision, lambda c: c["connections"][0]["models"][0]["output_price"] == 2
+         and c["connections"][0]["models"][0]["input_price"] == 1
+         and c["connections"][0]["models"][0]["tools"]
+         and "chat" in c["connections"][0]["models"][0]["protocols"])
     port = view.read("snapshot")["port"]
     view.button("Découvrir les modèles")
-    view.expect_text("Catalogue accessible")
+    view.expect_text("Modèles annoncés par l’API")
     require(not backend.models, "discovery_sent_generation")
-    view.button("synthetic-large")
-    view.switch("Autoriser cette route", LAST_MODEL)
-    view.select("Qualité déclarée", "3", LAST_MODEL)
+    revision = view.read("snapshot")["revision"]
+    view.click("//label[contains(@class,'catalogue-option')][span[normalize-space(.)='synthetic-large']]//button[@role='checkbox']")
+    view.open_details("synthetic-large", LAST_MODEL + "/..")
+    view.select("Qualité déclarée", "3", LAST_MODEL, option="3 · complexe")
     view.fill("Entrée · USD / M tokens", "10", LAST_MODEL)
     view.fill("Sortie · USD / M tokens", "20", LAST_MODEL)
-    save(view)
+    save(view, revision, lambda c: len(c["connections"][0]["models"]) == 2
+         and c["connections"][0]["models"][1]["enabled"]
+         and c["connections"][0]["models"][1]["quality"] == 3
+         and c["connections"][0]["models"][1]["input_price"] == 10
+         and c["connections"][0]["models"][1]["output_price"] == 20)
     require(view.read("snapshot")["port"] == port, "config_restarted_gateway")
-    view.button("Profils & règles")
+    view.page("Profils & règles")
     connection = view.read("snapshot")["config"]["connections"][0]
     require(connection["transport"] == "pi-ai", "real_pi_ai_required")
     require(
@@ -216,27 +228,33 @@ def configure(view, backend):
         == {"synthetic-small": 1, "synthetic-large": 3},
         "fixture_model_qualities_not_declared",
     )
-    view.select("Mode du décideur", "server")
-    view.select("Connexion du décideur", connection["id"])
+    revision = view.read("snapshot")["revision"]
+    view.select("Mode du décideur", "server", option="Serveur existant · URL, dont Ollama")
+    view.select("Connexion du décideur", connection["id"], option=f"{connection['name']} · {connection['url']}")
     view.fill("Identifiant exact du modèle de décision", "synthetic-decider")
     view.switch("J’autorise l’envoi")
-    view.select("Modèle de référence", connection["models"][1]["id"])
-    save(view)
+    view.select("Modèle de référence", connection["models"][1]["id"], option=f"{connection['name']} / synthetic-large")
+    save(view, revision, lambda c: c["decider"] is not None
+         and c["decider"]["model"] == "synthetic-decider"
+         and c["decider"]["connection"] == connection["id"]
+         and c["decider"]["consent"]
+         and c["baseline"] == connection["models"][1]["id"])
 
 
 def inspect_gui(view):
-    view.button("Consommation")
+    view.page("Consommation")
     view.button("Actualiser")
+    view.open_details("Détail des tokens et des modèles")
     view.expect_text("synthetic-small")
-    view.button("Inspecteur")
+    view.page("Inspecteur")
     wait_for(
         lambda: view.has(
-            "//*[contains(concat(' ',normalize-space(@class),' '),' receipt ')]"
+            "//section[contains(concat(' ',normalize-space(@class),' '),' inspector-day ')]//button[contains(concat(' ',normalize-space(@class),' '),' receipt ')]"
         ),
         "inspector_receipts_missing",
     )
     view.click(
-        "(//*[contains(concat(' ',normalize-space(@class),' '),' receipt ')])[1]"
+        "(//section[contains(concat(' ',normalize-space(@class),' '),' inspector-day ')]//button[contains(concat(' ',normalize-space(@class),' '),' receipt ')])[1]"
     )
     wait_for(lambda: view.has("//*[@role='dialog']"), "receipt_dialog_missing")
     require(
@@ -252,10 +270,12 @@ def inspect_gui(view):
 
 
 def managed_inference(view, backend):
-    view.button("Profils & règles")
-    view.select("Mode du décideur", "managed")
+    view.page("Profils & règles")
+    revision = view.read("snapshot")["revision"]
+    view.select("Mode du décideur", "managed", option="Modèle ouvert géré par OMR")
     view.switch("J’autorise la classification locale")
-    save(view)
+    save(view, revision, lambda c: c["decider"] is not None
+         and c["decider"].get("mode") == "managed" and c["decider"]["consent"])
     view.switch("J’autorise le téléchargement")
     view.button("Télécharger et vérifier s1d1")
     wait_for(
