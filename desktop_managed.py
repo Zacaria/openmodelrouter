@@ -28,6 +28,7 @@ CHECKPOINT = "s1d1-dac13b5"
 MAX_FILE = 40_000_000
 # Tunable midpoints between s1d1_upstream.TIERS anchors.
 EFFORT_TIERS = ((0.13, "minimal"), (0.375, "low"), (0.625, "medium"))
+SCORE_CUTS = (0.2, 0.625)
 
 
 def open_download(name):
@@ -67,7 +68,7 @@ def decode_quality(logit):
         raise ValueError("invalid_decision")
     score = min(1.0, max(0.01, 0.5 + 0.25 * logit))
     return {
-        "required_quality": 1 if score < 0.2 else 2 if score < 0.625 else 3,
+        "required_quality": 1 if score < SCORE_CUTS[0] else 2 if score < SCORE_CUTS[1] else 3,
         "reason": "task_requirement",
         "score": score,
         "effort": next((effort for threshold, effort in EFFORT_TIERS if score < threshold), "high"),

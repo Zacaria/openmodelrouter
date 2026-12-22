@@ -1,6 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ChatPlayground, chatRoutes } from "./chat-playground";
+import {
+  ChatPlayground,
+  ChatConversation,
+  chatRoutes,
+  handleComposerKey,
+} from "./chat-playground";
+
+vi.mock("@ai-sdk/react", () => ({
+  useChat: () => ({
+    messages: [],
+    sendMessage: vi.fn(),
+    status: "error",
+    stop: vi.fn(),
+    error: new Error("chat_refused"),
+  }),
+}));
 import type { Config, Connection } from "./types";
 const model = {
   id: "model",
@@ -103,9 +118,47 @@ describe("Chat playground", () => {
       <ChatPlayground config={{ connections } as Config} revision={1} />,
     );
     expect(html).toContain("Choisir un modèle");
+    expect(html).toContain("Ce qui est envoyé et gardé");
     expect(html).toContain("Changer de modèle ou de profil efface");
     expect(html).toContain("décideur configuré");
     expect(html).toContain("facturé");
     expect(html).not.toContain("localStorage");
+  });
+  it("sends on Enter but not Shift+Enter, IME or when unavailable", () => {
+    const send = vi.fn();
+    const event = {
+      key: "Enter",
+      shiftKey: false,
+      nativeEvent: { isComposing: false },
+      preventDefault: vi.fn(),
+    };
+    handleComposerKey(event as never, true, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    handleComposerKey({ ...event, shiftKey: true } as never, true, send);
+    handleComposerKey(
+      { ...event, nativeEvent: { isComposing: true } } as never,
+      true,
+      send,
+    );
+    handleComposerKey(event as never, false, send);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it("shows one error near the conversation without raw status", () => {
+    const html = renderToStaticMarkup(
+      <ChatConversation
+        model={{ route: "direct/c/m", upstream: "Test", protocol: "chat" }}
+        provider="Test"
+        revision={1}
+        available
+        onBusy={() => {}}
+        onHasMessages={() => {}}
+      />,
+    );
+    expect(
+      html.match(/Le fournisseur a refusé cette génération/g),
+    ).toHaveLength(1);
+    expect(html).not.toContain("Transport :");
+    expect(html).not.toContain("chat_refused");
   });
 });

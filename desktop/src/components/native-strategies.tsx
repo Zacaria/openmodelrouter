@@ -62,6 +62,18 @@ export function NativeStrategies({
       setSending(false);
     }
   };
+  if (!available && !connected && !state.active) {
+    return (
+      <Card>
+        <h2>Stratégies natives indisponibles</h2>
+        <p>
+          Les stratégies natives permettent de continuer ou de déléguer dans une
+          session Codex isolée. Elles fonctionnent pour le moment uniquement sur
+          Linux x86_64 avec Codex 0.159.0 et Bubblewrap installés.
+        </p>
+      </Card>
+    );
+  }
   return (
     <>
       <Card>

@@ -26,7 +26,7 @@ Les paquets embarquent les autorités publiques certifi 2026.10.23 pour vérifie
 
 Brancher Codex CLI sur Desktop et l'abonnement ChatGPT : [docs/codex-desktop.md](../docs/codex-desktop.md).
 
-1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration » le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
+1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration », dans Réglages, le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
 Le choix du type de fournisseur propose les valeurs usuelles Ollama, LiteLLM et OpenRouter ; Codex conserve son parcours natif sans import de token. Le chemin du fichier éditable et « Charger le fichier » sont dans Fournisseurs : voir [PROVIDERS-FILE.md](PROVIDERS-FILE.md) pour modifier les réglages hors UI, les refus et les consentements.
 
 2. Ajouter la clé via « Enregistrer dans le coffre OS » si l'API l'exige. Sur Linux, un service Secret Service déverrouillé est nécessaire. En cas d'erreur, aucun repli non chiffré n'est utilisé.

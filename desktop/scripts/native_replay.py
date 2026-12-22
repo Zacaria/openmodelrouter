@@ -549,7 +549,10 @@ try:
         )
         consent_switch().click()
         save()
-        button(f"Restaurer r{original_revision}")
+        more = driver.find_elements(By.XPATH, "//button[starts-with(normalize-space(.), 'Afficher les ') and contains(normalize-space(.), ' autres')]")
+        if more:
+            more[0].click()
+        button(f"Restaurer la version {original_revision}")
         wait.until(
             lambda _: snapshot()["config"]["connections"][0]["url"] == connection["url"]
         )

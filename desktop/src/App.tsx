@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
@@ -23,8 +17,6 @@ import {
   Settings2,
   ShieldCheck,
   Unplug,
-  X,
-  Zap,
 } from "lucide-react";
 import {
   Badge,
@@ -37,21 +29,21 @@ import {
   Switch,
 } from "./components/ui";
 import { version } from "../package.json";
-import { command, errorMessage, saveSecret } from "./api";
+import { command, errorMessage } from "./api";
 import { useErrorToast, useNotify } from "./notifications";
 import { NativeStrategies } from "./components/native-strategies";
+import { Consumption } from "./components/consumption";
+import { ConnectionCard } from "./components/connection-card";
+import { Inspector } from "./components/inspector";
+import { Profiles } from "./components/profiles";
 import { ContextMode } from "./components/context-mode";
 import { ChatPlayground } from "./chat-playground";
 import { SetupTour, readTour, saveTour } from "./setup-tour";
-import { SubscriptionAccess } from "./subscription-access";
 import { ProviderSetup, ConfigFilePanel } from "./provider-setup";
 import { ConfigAutosave, type SaveStatus, type Grant } from "./config-autosave";
-import { ModelCatalogue, newModel } from "./components/model-catalogue";
 import { ModelRanking } from "./components/model-ranking";
-import { chooseQuality } from "./benchmark-ranking";
 import {
   Onboarding,
-  DeciderPanel,
   deciderTarget,
   needsOnboarding,
   writeOnboarding,
@@ -60,11 +52,14 @@ import {
   Topology,
   ReceiptDetails,
   profileNames,
-  statusNames,
+  statusLabel,
+  profileLabel,
 } from "./components/observability";
-import type { Config, Connection, Model, Receipt, Snapshot } from "./types";
+import type { Config, Connection, Receipt, Snapshot } from "./types";
 import {
   comparisonTotals,
+  formatDuration,
+  plural,
   money,
   number,
   routeStats,
@@ -84,7 +79,7 @@ export function ReasoningEffortSettings({
       <p>
         Celui de l’agent : OMR transmet au modèle choisi l’effort demandé par
         Codex, Hermes ou Claude Code. Choisi par OMR : le décideur choisit
-        l’effort de chaque requête. Si le décideur n’en choisit pas, celui de
+        l’effort de chaque demande. Si le décideur n’en choisit pas, celui de
         l’agent est transmis.
       </p>
       <Field label="Effort transmis au modèle">
@@ -117,7 +112,13 @@ const pages = [
   "Réglages",
 ] as const;
 type Page = (typeof pages)[number];
-const everydayPages: Page[] = ["État", "Fournisseurs", "Chat", "Réglages"];
+const everydayPages: Page[] = [
+  "État",
+  "Fournisseurs",
+  "Chat",
+  "Consommation",
+  "Réglages",
+];
 const pageIcons = [
   Activity,
   Unplug,
@@ -135,28 +136,62 @@ const descriptions: Record<Page, string> = {
   "Stratégies natives": "Des commandes explicites, dans une session isolée.",
   Chat: "Choisissez un profil automatique ou un modèle direct.",
   Consommation: "Mesurer ce qui a réellement circulé.",
-  Inspecteur: "Comprendre chaque requête.",
+  Inspecteur: "Comprendre chaque demande.",
   Réglages: "Votre environnement de travail.",
 };
 const clone = <T,>(value: T): T => structuredClone(value);
-const directId = (c: Connection, m: Model) => `direct/${c.id}/${m.id}`;
 
-function Stat({
-  label,
-  value,
-  detail,
+export function AttentionNeeded({
+  state,
+  navigate,
 }: {
-  label: string;
-  value: ReactNode;
-  detail?: string;
+  state: Snapshot;
+  navigate: (page: Page) => void;
 }) {
+  const failed = state.config.connections.filter(
+    (c) => state.connection_states[c.id]?.discovery === "failed",
+  );
+  const decider =
+    state.config.connections.length > 0 && !state.config.decider?.consent;
+  if (!decider && !failed.length) return null;
   return (
-    <Card className="stat">
-      <span className="eyebrow">{label}</span>
-      <strong>{value}</strong>
-      {detail && <small>{detail}</small>}
+    <Card className="attention">
+      <h2>À régler</h2>
+      {decider && (
+        <Button variant="ghost" onClick={() => navigate("Profils & règles")}>
+          Les profils automatiques attendent un décideur{" "}
+          <ArrowRight size={14} />
+        </Button>
+      )}
+      {failed.map((c) => (
+        <Button
+          key={c.id}
+          variant="ghost"
+          onClick={() => navigate("Fournisseurs")}
+        >
+          {c.name} ne répond pas <ArrowRight size={14} />
+        </Button>
+      ))}
     </Card>
   );
+}
+
+export function restoreConnection(
+  current: Config,
+  connection: Connection,
+  index: number,
+  decider: Config["decider"],
+  baseline: Config["baseline"],
+): Config {
+  if (current.connections.some((c) => c.id === connection.id)) return current;
+  const connections = [...current.connections];
+  connections.splice(Math.min(index, connections.length), 0, connection);
+  return {
+    ...current,
+    connections,
+    decider: current.decider ?? decider,
+    baseline: current.baseline ?? baseline,
+  };
 }
 
 export default function App() {
@@ -172,7 +207,7 @@ export default function App() {
   const [saveError, setSaveError] = useState("");
   const [healthy, setHealthy] = useState(false);
   const [error, setError] = useState("");
-  useErrorToast(!healthy ? error : undefined);
+  useErrorToast(!healthy && state ? error : undefined);
   useErrorToast(saveError !== error ? saveError : undefined);
   useErrorToast(
     state?.receipt_storage === "unavailable"
@@ -276,14 +311,14 @@ export default function App() {
       void navigation.then((fn) => fn());
     };
   }, []);
-  function edit(next: Config) {
+  function edit(next: Config, restoreConsent = false) {
     if (reloadLock.current) return;
     if (
       JSON.stringify(deciderTarget(draftRef.current ?? undefined)) !==
       JSON.stringify(deciderTarget(next))
     ) {
       consentFor.current = null;
-      if (next.decider)
+      if (next.decider && !restoreConsent)
         next = { ...next, decider: { ...next.decider, consent: false } };
     }
     draftRef.current = next;
@@ -363,7 +398,7 @@ export default function App() {
         setBaseRevision(next.revision);
         consentFor.current = null;
         notify(
-          "Fichier chargé. Les prochaines requêtes utilisent ces réglages.",
+          "Fichier chargé. Les prochaines demandes utilisent ces réglages.",
         );
       });
     } finally {
@@ -372,27 +407,97 @@ export default function App() {
     }
   }
   const changeConnection = (connection: Connection) => {
-    if (draft)
-      edit({
-        ...draft,
-        connections: draft.connections.map((c) =>
-          c.id === connection.id ? connection : c,
-        ),
-        baseline:
-          draft.baseline &&
-          draft.connections
-            .find((c) => c.id === connection.id)
-            ?.models.some((m) => m.id === draft.baseline) &&
-          !connection.models.some((m) => m.id === draft.baseline)
-            ? null
-            : draft.baseline,
-      });
+    const current = draftRef.current;
+    if (!current) return;
+    const old = current.connections.find((c) => c.id === connection.id);
+    if (!old) return;
+    const removed = old.models
+      .map((model, index) => ({ model, index }))
+      .filter(({ model }) => !connection.models.some((m) => m.id === model.id));
+    const baseline = removed.some(({ model }) => model.id === current.baseline)
+      ? current.baseline
+      : null;
+    edit({
+      ...current,
+      connections: current.connections.map((c) =>
+        c.id === connection.id ? connection : c,
+      ),
+      baseline: baseline ? null : current.baseline,
+    });
+    if (removed.length)
+      notify(
+        removed.length === 1
+          ? `${removed[0].model.upstream || "Modèle"} retiré`
+          : `${plural(removed.length, "modèle retiré", "modèles retirés")}`,
+        "success",
+        {
+          label: "Annuler",
+          run: () => {
+            const latest = draftRef.current;
+            if (!latest) return;
+            const target = latest.connections.find(
+              (c) => c.id === connection.id,
+            );
+            if (!target) return;
+            const models = [...target.models];
+            for (const { model, index } of removed)
+              if (!models.some((m) => m.id === model.id))
+                models.splice(Math.min(index, models.length), 0, model);
+            edit({
+              ...latest,
+              baseline: latest.baseline ?? baseline,
+              connections: latest.connections.map((c) =>
+                c.id === connection.id ? { ...c, models } : c,
+              ),
+            });
+          },
+        },
+      );
   };
-  const suggestedBaseline = Object.entries(
-    state?.summary.direct_frequencies_30d ?? {},
-  )
-    .filter(([id]) => models.some(({ m }) => m.id === id && m.enabled))
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const removeConnection = (id: string) => {
+    const current = draftRef.current;
+    if (!current) return;
+    const index = current.connections.findIndex((c) => c.id === id);
+    if (index < 0) return;
+    const connection = clone(current.connections[index]);
+    const decider =
+      current.decider?.connection === id ? clone(current.decider) : null;
+    const baseline = connection.models.some((m) => m.id === current.baseline)
+      ? current.baseline
+      : null;
+    const grant = decider?.consent ? deciderTarget(current) : null;
+    edit({
+      ...current,
+      connections: current.connections.filter((c) => c.id !== id),
+      decider: decider ? null : current.decider,
+      baseline: baseline ? null : current.baseline,
+    });
+    notify(
+      `${connection.name} retirée. Sa clé reste dans le coffre OS.`,
+      "success",
+      {
+        label: "Annuler",
+        run: () => {
+          const latest = draftRef.current;
+          if (!latest || latest.connections.some((c) => c.id === id)) return;
+          const restoringDecider = !!decider && !latest.decider;
+          const next = restoreConnection(
+            latest,
+            connection,
+            index,
+            decider,
+            baseline,
+          );
+          if (restoringDecider && grant) consentFor.current = grant;
+          edit(next, restoringDecider);
+          if (restoringDecider && grant) {
+            consentFor.current = grant;
+            autosave.edit(next, grant);
+          }
+        },
+      },
+    );
+  };
   const [selected, setSelected] = useState<Receipt>();
   const [period, setPeriod] = useState(30);
   const [mode, setMode] = useState("all");
@@ -405,7 +510,9 @@ export default function App() {
           : r.profile === mode)),
   );
   const totals = usageTotals(filtered.filter((r) => r.mode !== "native"));
-  const comparisons = comparisonTotals(filtered);
+  const comparisons = comparisonTotals(
+    filtered.filter((r) => r.mode !== "native"),
+  );
   function navigationItem(name: Page) {
     const Icon = pageIcons[pages.indexOf(name)];
     return (
@@ -482,29 +589,6 @@ export default function App() {
               </span>
             )}
             <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setPage("État");
-                writeOnboarding(true);
-                setOnboarding(true);
-              }}
-            >
-              Reprendre la configuration
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                saveTour(true, 0);
-                setOnboarding(false);
-                setTour(0);
-              }}
-            >
-              Visite guidée
-            </Button>
-            <Badge>{`v${version}`}</Badge>
-            <Button
               variant="secondary"
               disabled={busy}
               onClick={() => void refresh()}
@@ -522,21 +606,10 @@ export default function App() {
           />
         )}
         <div className="page-intro">
-          <span className="eyebrow">
-            {page === "État" ? "ESPACE DE ROUTAGE" : "OPEN MODEL ROUTER"}
-          </span>
           <h1>{page === "État" ? "Votre routage, en un regard." : page}</h1>
           <p className="page-description">{descriptions[page]}</p>
         </div>
 
-        {draft && (
-          <ModelRanking
-            config={draft}
-            change={edit}
-            visible={page === "Fournisseurs"}
-            run={act}
-          />
-        )}
         {state?.receipt_storage === "unavailable" && (
           <div className="alert error" role="alert">
             Le stockage des reçus est indisponible. Les mesures restent en
@@ -581,12 +654,19 @@ export default function App() {
           <Card className="empty" role="status" aria-busy={!error}>
             <Unplug size={32} />
             <h2>
-              {error
-                ? "Connexion au moteur impossible"
-                : "Connexion au moteur…"}
+              {error ? "Le moteur ne répond pas" : "Démarrage du moteur…"}
             </h2>
-            <p>Le paquet embarque son moteur. Aucun Python à installer.</p>
-            <Button onClick={() => void refresh()}>Réessayer</Button>
+            {error && (
+              <>
+                <p>Réessayez ou quittez OMR Desktop avant de le relancer.</p>
+                <div className="actions">
+                  <Button onClick={() => void refresh()}>Réessayer</Button>
+                  <Button variant="secondary" onClick={() => setQuitOpen(true)}>
+                    Quitter OMR Desktop…
+                  </Button>
+                </div>
+              </>
+            )}
           </Card>
         ) : (
           <>
@@ -607,6 +687,7 @@ export default function App() {
             )}
             {page === "État" && (
               <>
+                <AttentionNeeded state={state} navigate={setPage} />
                 <div className="overview-heading">
                   <div className="service-strip" aria-label="État du service">
                     <span
@@ -618,23 +699,32 @@ export default function App() {
                       {healthy ? "Moteur disponible" : "Moteur indisponible"}
                     </span>
                     <span>
-                      {state.config.connections.length} fournisseur
-                      {state.config.connections.length > 1 ? "s" : ""}
+                      {plural(state.config.connections.length, "fournisseur")}
                     </span>
                     <span>
-                      {models.filter(({ m }) => m.enabled).length} modèle
-                      {models.filter(({ m }) => m.enabled).length > 1
-                        ? "s"
-                        : ""}
+                      {plural(
+                        models.filter(({ m }) => m.enabled).length,
+                        "modèle",
+                      )}
                     </span>
-                    <span title="Fermer la fenêtre n’arrête pas les requêtes">
+                    <span title="Fermer la fenêtre n’arrête pas les demandes">
                       {state.active} en cours
                     </span>
                   </div>
                   <div className="overview-actions">
-                    <Button onClick={() => setPage("Chat")}>
+                    <Button
+                      onClick={() => {
+                        if (state.config.connections.length) setPage("Chat");
+                        else {
+                          writeOnboarding(true);
+                          setOnboarding(true);
+                        }
+                      }}
+                    >
                       <MessageSquare size={15} />
-                      Ouvrir le Chat
+                      {state.config.connections.length
+                        ? "Ouvrir le Chat"
+                        : "Configurer OMR"}
                       <ArrowRight size={14} />
                     </Button>
                     <Button
@@ -666,7 +756,7 @@ export default function App() {
                     {!receipts.length ? (
                       <div className="empty compact">
                         <Activity size={25} />
-                        <h3>Aucune requête observée</h3>
+                        <h3>Aucune demande observée</h3>
                         <p>
                           Essayez un modèle dans le Chat. Les reçus apparaîtront
                           ici, sans enregistrer le contenu de vos échanges.
@@ -700,14 +790,21 @@ export default function App() {
                               <b>
                                 {row.native ? `${row.native.action} · ` : ""}
                                 {row.model_requested ||
-                                  "Route non sélectionnée"}
+                                  "Modèle non sélectionné"}
                               </b>
                               <small>
                                 {row.mode === "direct"
                                   ? "Direct"
-                                  : profileNames[row.profile || ""] ||
-                                    "Automatique"}{" "}
-                                · {statusNames[row.status] || row.status}
+                                  : row.profile
+                                    ? profileLabel(row.profile)
+                                    : "Automatique"}{" "}
+                                · {statusLabel(row.status)} ·{" "}
+                                {new Date(
+                                  row.timestamp * 1000,
+                                ).toLocaleTimeString("fr-FR", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </small>
                             </span>
                             <ArrowRight size={14} />
@@ -733,15 +830,31 @@ export default function App() {
                             <div>
                               <strong>{connection.name}</strong>
                               <small>
-                                {
+                                {plural(
                                   connection.models.filter(
                                     (model) => model.enabled,
-                                  ).length
-                                }{" "}
-                                modèle(s) autorisé(s)
+                                  ).length,
+                                  "modèle autorisé",
+                                  "modèles autorisés",
+                                )}
                               </small>
                             </div>
-                            <Badge>Configuré</Badge>
+                            <Badge
+                              tone={
+                                { reachable: "good", failed: "warn" }[
+                                  state.connection_states[connection.id]
+                                    ?.discovery ?? ""
+                                ] ?? ""
+                              }
+                            >
+                              {state.connection_states[connection.id]
+                                ?.discovery === "reachable"
+                                ? "Joignable"
+                                : state.connection_states[connection.id]
+                                      ?.discovery === "failed"
+                                  ? "Ne répond pas"
+                                  : "Non testée"}
+                            </Badge>
                           </div>
                         ))
                       ) : (
@@ -817,12 +930,12 @@ export default function App() {
                       )}
                       <p className="muted">
                         Continuité : envoyez X-OMR-Session avec un UUID par
-                        conversation. Sans cet en-tête, chaque requête est
+                        conversation. Sans cet en-tête, chaque demande est
                         indépendante.
                       </p>
                     </Card>
                     <Card>
-                      <h2>Politique active</h2>
+                      <h2>Règles actives</h2>
                       <dl>
                         <dt>Réévaluation</dt>
                         <dd>
@@ -835,7 +948,7 @@ export default function App() {
                         <dt>Décideur</dt>
                         <dd>
                           {state.config.decider?.consent
-                            ? "Contexte consenti"
+                            ? "Autorisé"
                             : "Non configuré · profils bloqués"}
                         </dd>
                       </dl>
@@ -856,7 +969,6 @@ export default function App() {
             )}
             {page === "Réglages" && (
               <>
-                <ReasoningEffortSettings draft={draft} edit={edit} />
                 <Card>
                   <h2>Apparence</h2>
                   <p>
@@ -880,9 +992,10 @@ export default function App() {
                 <Card>
                   <h2>Fonctionnement en arrière-plan</h2>
                   <p>
-                    Sous Linux, fermer minimise la fenêtre. Sur macOS/Windows,
-                    elle est masquée si l’icône système est disponible ; sinon,
-                    l’arrêt est proposé avec confirmation.
+                    {typeof navigator !== "undefined" &&
+                    /Linux/i.test(navigator.userAgent)
+                      ? "Sous Linux, fermer minimise la fenêtre."
+                      : "La fenêtre est masquée si l’icône système est disponible ; sinon, l’arrêt est proposé avec confirmation."}
                   </p>
                   <Switch
                     label="Lancer OMR à l’ouverture de session"
@@ -896,350 +1009,51 @@ export default function App() {
                     }
                   />
                   {autostart === undefined && (
-                    <p className="muted">Autostart non vérifié sur cet hôte.</p>
-                  )}
-                  <hr />
-                  <h3>Intégrations natives</h3>
-                  <p className="muted">
-                    Les sessions Hermes, Codex, Claude Code et OMP ne sont pas
-                    importées. Utilisez un endpoint API compatible ; une
-                    souscription native n’est pas une clé API portable.
-                  </p>
-                  <Badge tone="warn">
-                    Compaction & délégation indisponibles
-                  </Badge>
-                </Card>
-              </>
-            )}
-            {page === "Fournisseurs" && (
-              <>
-                <ConfigFilePanel
-                  state={state}
-                  busy={busy || !healthy}
-                  dirty={dirty}
-                  load={() => void loadConfigFile()}
-                />
-                <div data-tour="providers">
-                  <ProviderSetup
-                    busy={busy}
-                    add={(connection) =>
-                      edit({
-                        ...draft,
-                        connections: [...draft.connections, connection],
-                        decider:
-                          !draft.decider &&
-                          connection.url === "https://api.typesafe.ai/v1"
-                            ? {
-                                connection: connection.id,
-                                model: "jev-1.13.0",
-                                mode: "byok",
-                                protocol: "jev",
-                                consent: false,
-                              }
-                            : draft.decider,
-                      })
-                    }
-                  />
-                </div>
-                {!draft.connections.length && (
-                  <Card className="empty">
-                    <Unplug size={32} />
-                    <h2>Aucun fournisseur configuré</h2>
-                    <p>
-                      Ajoutez votre endpoint API et ses modèles. Aucune clé
-                      n’est importée automatiquement.
+                    <p className="muted">
+                      OMR n’a pas pu lire ce réglage sur cet appareil.
                     </p>
-                  </Card>
-                )}
-                {draft.connections.map((c) => (
-                  <ConnectionCard
-                    key={c.id}
-                    connection={c}
-                    state={state}
-                    busy={busy}
-                    change={changeConnection}
-                    remove={() =>
-                      edit({
-                        ...draft,
-                        connections: draft.connections.filter(
-                          (value) => value.id !== c.id,
-                        ),
-                        decider:
-                          draft.decider?.connection === c.id
-                            ? null
-                            : draft.decider,
-                        baseline: c.models.some((m) => m.id === draft.baseline)
-                          ? null
-                          : draft.baseline,
-                      })
-                    }
-                    act={act}
-                  />
-                ))}
+                  )}
+                </Card>
+                <ReasoningEffortSettings draft={draft} edit={edit} />
+                <Card>
+                  <h2>Aide et version</h2>
+                  <p>OMR Desktop {version}</p>
+                  <div className="actions">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setPage("État");
+                        writeOnboarding(true);
+                        setOnboarding(true);
+                      }}
+                    >
+                      Reprendre la configuration
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        saveTour(true, 0);
+                        setOnboarding(false);
+                        setTour(0);
+                      }}
+                    >
+                      Visite guidée
+                    </Button>
+                  </div>
+                </Card>
               </>
             )}
             {page === "Profils & règles" && (
-              <>
-                <p className="intro">
-                  Le décideur classe la tâche. Votre politique choisit parmi les
-                  modèles compatibles et autorisés.
-                </p>
-                <div className="profiles" data-tour="profiles">
-                  {Object.entries(profileNames).map(([id, title], i) => (
-                    <Card key={id}>
-                      <span className="profile-icon">
-                        {i === 0 ? (
-                          <Zap size={20} />
-                        ) : i === 1 ? (
-                          <Layers size={20} />
-                        ) : (
-                          <ShieldCheck size={20} />
-                        )}
-                      </span>
-                      <h2>{title}</h2>
-                      <code>omr/{id}</code>
-                      <p>
-                        {
-                          [
-                            "Coût déclaré minimal respectant l’exigence de la tâche.",
-                            "Plancher de qualité déclaré 2, puis coût minimal.",
-                            "Plancher de qualité déclaré 3, puis coût minimal.",
-                          ][i]
-                        }
-                      </p>
-                      <Badge tone={draft.decider?.consent ? "good" : "warn"}>
-                        {draft.decider?.consent
-                          ? "Décideur configuré"
-                          : "Bloqué sans décideur consenti"}
-                      </Badge>
-                    </Card>
-                  ))}
-                </div>
-                <div data-tour="decider">
-                  <DeciderPanel
-                    config={draft}
-                    state={state}
-                    busy={busy}
-                    change={edit}
-                    grant={setConsentFor}
-                    act={act}
-                  />
-                </div>
-                <Card>
-                  <h2>Réévaluation & contexte</h2>
-                  <Switch
-                    label="Réévaluer à chaque nouveau tour utilisateur"
-                    checked={draft.reevaluate}
-                    onCheckedChange={(reevaluate) =>
-                      edit({ ...draft, reevaluate })
-                    }
-                  />
-                  <p className="muted">
-                    Sans réévaluation, le premier choix reste attaché à la
-                    session et au profil. Un cycle d’outils ne déclenche pas de
-                    switch. Aucun repli silencieux.
-                  </p>
-                  <div className="form-grid">
-                    {(
-                      [
-                        [
-                          "context_tokens",
-                          "Extrait conversation · tokens estimés",
-                        ],
-                        ["total_tokens", "Enveloppe totale · tokens estimés"],
-                        [
-                          "max_messages",
-                          "Messages maximum · vide = sans plafond",
-                        ],
-                        [
-                          "expected_output",
-                          "Sortie attendue pour l’estimation",
-                        ],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <Field key={key} label={label}>
-                        <Input
-                          type="number"
-                          min={key === "max_messages" ? 1 : 0}
-                          value={draft[key] ?? ""}
-                          onChange={(e) =>
-                            edit({
-                              ...draft,
-                              [key]:
-                                e.target.value === "" && key === "max_messages"
-                                  ? null
-                                  : Number(e.target.value),
-                            })
-                          }
-                        />
-                      </Field>
-                    ))}
-                    <Field label="Niveau d’effort (Fusion)">
-                      <Select
-                        value={draft.effort_tier ?? ""}
-                        onValueChange={(value) =>
-                          edit({
-                            ...draft,
-                            effort_tier: (value ||
-                              null) as Config["effort_tier"],
-                          })
-                        }
-                        options={[
-                          { value: "", label: "Désactivé" },
-                          { value: "standard", label: "Standard" },
-                          { value: "high", label: "High" },
-                          { value: "max", label: "Max" },
-                        ]}
-                      />
-                    </Field>
-                    <Field label="Note minimale acceptée par le juge">
-                      <Input
-                        type="number"
-                        min="1"
-                        max="5"
-                        step="1"
-                        value={draft.cascade_accept}
-                        onChange={(e) =>
-                          edit({
-                            ...draft,
-                            cascade_accept: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Messages précédents lus par le décideur · 0 = dernier seul, au-delà le niveau ne baisse plus dans la session">
-                      <Input
-                        type="number"
-                        min="0"
-                        max="8"
-                        value={draft.conversation_messages}
-                        onChange={(e) =>
-                          edit({
-                            ...draft,
-                            conversation_messages: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Seuil nouvelle tâche (Jev) · %">
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={Math.round(draft.new_task_threshold * 100)}
-                        onChange={(e) =>
-                          edit({
-                            ...draft,
-                            new_task_threshold: Number(e.target.value) / 100,
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Économie minimale avant changement · %">
-                      <Input
-                        type="number"
-                        step="1"
-                        min="0"
-                        max="100"
-                        value={Math.round(draft.switch_margin * 100)}
-                        onChange={(e) =>
-                          edit({
-                            ...draft,
-                            switch_margin: Number(e.target.value) / 100,
-                          })
-                        }
-                      />
-                    </Field>
-                  </div>
-                  <p className="muted">
-                    Choix de l’agent, à l’essai. Plus le niveau monte, plus les
-                    tours vont aux modèles forts. L’app ne lance pas encore de
-                    juge : la note minimale ne sert qu’aux essais Cascade.
-                  </p>
-                  <p className="muted">
-                    Estimateur conservateur : octets UTF-8, pas un tokenizer
-                    exact. Les tours et groupes outils restent entiers ; un tour
-                    courant trop grand est refusé.
-                  </p>
-                </Card>
-                <Card>
-                  <h2>Référence de coût</h2>
-                  <p>
-                    Coût recalculé au même volume de tokens observés. Ce n’est
-                    ni une facture ni une économie de tokens. Sans tarifs, la
-                    comparaison reste non mesurée.
-                  </p>
-                  <Field label="Modèle de référence">
-                    <Select
-                      value={draft.baseline ?? ""}
-                      onValueChange={(value) =>
-                        edit({ ...draft, baseline: value || null })
-                      }
-                      options={[
-                        { value: "", label: "Aucune référence" },
-                        ...models.map(({ c, m }) => ({
-                          value: m.id,
-                          label: `${c.name} / ${m.upstream}`,
-                        })),
-                      ]}
-                    />
-                  </Field>
-                  {suggestedBaseline && !draft.baseline && (
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        edit({ ...draft, baseline: suggestedBaseline })
-                      }
-                    >
-                      Utiliser le modèle direct le plus choisi sur 30 jours
-                    </Button>
-                  )}
-                  <h3>Historique personnel · 30 jours</h3>
-                  {Object.keys(state.summary.direct_frequencies_30d).length ? (
-                    Object.entries(state.summary.direct_frequencies_30d)
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([id, count]) => (
-                        <p key={id}>
-                          <code>
-                            {models.find(({ m }) => m.id === id)?.m.upstream ??
-                              id}
-                          </code>{" "}
-                          · {count} choix {count > 1 ? "directs" : "direct"}
-                        </p>
-                      ))
-                  ) : (
-                    <p className="muted">
-                      Aucun historique admissible. Les profils automatiques
-                      n’inventent pas vos préférences.
-                    </p>
-                  )}
-                </Card>
-                <Card>
-                  <h2>Révisions locales</h2>
-                  <p>
-                    Configuration active : révision {state.revision}. Restaurer
-                    applique une nouvelle révision sans redémarrer le moteur. Un
-                    nouvel accord est requis pour le décideur après
-                    restauration.
-                  </p>
-                  <div className="revision-list">
-                    {state.history
-                      .slice()
-                      .reverse()
-                      .map((item) => (
-                        <Button
-                          key={item.revision}
-                          variant="secondary"
-                          disabled={busy || dirty}
-                          onClick={() => void save(item.config)}
-                        >
-                          Restaurer r{item.revision}
-                        </Button>
-                      ))}
-                  </div>
-                </Card>
-              </>
+              <Profiles
+                draft={draft}
+                state={state}
+                busy={busy}
+                dirty={dirty}
+                edit={edit}
+                grant={setConsentFor}
+                act={act}
+                restore={(config) => void save(config)}
+              />
             )}
             {page === "Stratégies natives" && state.native && (
               <NativeStrategies
@@ -1265,7 +1079,7 @@ export default function App() {
                   />
                 </label>
                 <label>
-                  Route
+                  Choix
                   <Select
                     value={mode}
                     onValueChange={setMode}
@@ -1299,52 +1113,19 @@ export default function App() {
             )}
             {page === "Consommation" && (
               <>
-                <div className="stats">
-                  <Stat
-                    label="TOKENS ENTRÉE OBSERVÉS"
-                    value={number(totals.input)}
-                    detail={`${totals.unknown} requête(s) partiellement non mesurée(s)`}
+                {filtered.some((r) => r.mode !== "native") && (
+                  <Consumption
+                    state={state}
+                    rows={filtered}
+                    period={period}
+                    onOpen={(row) => {
+                      setPage("Inspecteur");
+                      setSelected(row);
+                    }}
                   />
-                  <Stat
-                    label="TOKENS SORTIE OBSERVÉS"
-                    value={number(totals.output)}
-                    detail="Raisonnement inclus, si fourni"
-                  />
-                  <Stat
-                    label="ÉCART DE REPRICING · AUTO"
-                    value={money(comparisons.difference)}
-                    detail={`${comparisons.measured} reçu(s) comparable(s) · hors décideur`}
-                  />
-                </div>
-                <Card>
-                  <div className="section-heading">
-                    <h2>Détail des catégories</h2>
-                    <Badge>Pas une facture</Badge>
-                  </div>
-                  <div className="category-row">
-                    <div>
-                      <small>Cache lu · sous-catégorie</small>
-                      <strong>{number(totals.cache)}</strong>
-                    </div>
-                    <div>
-                      <small>Raisonnement · sous-catégorie</small>
-                      <strong>{number(totals.reasoning)}</strong>
-                    </div>
-                    <div>
-                      <small>Décideur · entrée + sortie séparées</small>
-                      <strong>{number(totals.decision)}</strong>
-                    </div>
-                  </div>
-                  <p className="muted">
-                    Cache et raisonnement ne sont pas ajoutés aux totaux. Un
-                    écart négatif signifie que le modèle choisi est plus cher
-                    que la référence. Les tarifs cache inconnus ne sont pas
-                    déduits.
-                  </p>
-                </Card>
-                <Card>
-                  <h2>Modèles & routes</h2>
-                  {!filtered.length ? (
+                )}
+                {!filtered.some((r) => r.mode !== "native") && (
+                  <Card>
                     <div className="empty">
                       <Gauge size={30} />
                       <h3>Aucune consommation observée</h3>
@@ -1353,126 +1134,206 @@ export default function App() {
                         apparaîtront ici.
                       </p>
                     </div>
-                  ) : (
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Modèle demandé / confirmé</th>
-                            <th>Mode</th>
-                            <th>Appels / erreurs</th>
-                            <th>Entrée / sortie</th>
-                            <th>Durée moyenne</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {routeStats(
-                            filtered.filter((r) => r.mode !== "native"),
-                          ).map((group) => (
-                            <tr key={group.key}>
-                              <td>
-                                <b>{group.model}</b>
-                                <small>{group.confirmed}</small>
-                                <small>
-                                  {state.config.connections.find(
-                                    (c) => c.id === group.rows[0].connection,
-                                  )?.name ?? "Connexion inconnue"}
-                                </small>
-                              </td>
-                              <td>{group.mode}</td>
-                              <td>
-                                {group.calls} / {group.failures}
-                              </td>
-                              <td>
-                                {number(usageTotals(group.rows).input)} /{" "}
-                                {number(usageTotals(group.rows).output)}
-                              </td>
-                              <td>{number(group.duration / group.calls)} ms</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </Card>
+                  </Card>
+                )}
+                {filtered.some((r) => r.mode !== "native") && (
+                  <details className="consumption-detail">
+                    <summary>Détail des tokens et des modèles</summary>
+                    <Card>
+                      <div className="section-heading">
+                        <h2>Détail des catégories</h2>
+                        <Badge>Pas une facture</Badge>
+                      </div>
+                      <div className="category-row">
+                        <div>
+                          <small>Cache lu · sous-catégorie</small>
+                          <strong>{number(totals.cache)}</strong>
+                        </div>
+                        <div>
+                          <small>Raisonnement · sous-catégorie</small>
+                          <strong>{number(totals.reasoning)}</strong>
+                        </div>
+                        <div>
+                          <small>Décideur · entrée + sortie séparées</small>
+                          <strong>{number(totals.decision)}</strong>
+                        </div>
+                      </div>
+                      <p className="muted">
+                        Référence configurée · écart :{" "}
+                        {money(comparisons.difference)} ·{" "}
+                        {plural(
+                          comparisons.measured,
+                          "reçu comparable",
+                          "reçus comparables",
+                        )}
+                        , hors décideur.
+                      </p>
+                      <p className="muted">
+                        Cache et raisonnement ne sont pas ajoutés aux totaux. Un
+                        écart négatif signifie que le modèle choisi est plus
+                        cher que la référence. Les tarifs cache inconnus ne sont
+                        pas déduits.
+                      </p>
+                    </Card>
+                    <Card>
+                      <h2>Modèles</h2>
+                      {!filtered.length ? (
+                        <div className="empty">
+                          <Gauge size={30} />
+                          <h3>Aucune consommation observée</h3>
+                          <p>
+                            Les appels de vos clients et les tests explicites
+                            apparaîtront ici.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Modèle demandé / confirmé</th>
+                                <th>Mode</th>
+                                <th>Appels / erreurs</th>
+                                <th>Entrée / sortie</th>
+                                <th>Durée moyenne</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {routeStats(
+                                filtered.filter((r) => r.mode !== "native"),
+                              ).map((group) => (
+                                <tr key={group.key}>
+                                  <td>
+                                    <b>{group.model}</b>
+                                    <small>{group.confirmed}</small>
+                                    <small>
+                                      {state.config.connections.find(
+                                        (c) =>
+                                          c.id === group.rows[0].connection,
+                                      )?.name ?? "Connexion inconnue"}
+                                    </small>
+                                  </td>
+                                  <td>
+                                    {profileNames[group.mode] ??
+                                      (group.mode === "Direct"
+                                        ? "Direct"
+                                        : "Automatique")}
+                                  </td>
+                                  <td>
+                                    {group.calls} / {group.failures}
+                                  </td>
+                                  <td>
+                                    {number(usageTotals(group.rows).input)} /{" "}
+                                    {number(usageTotals(group.rows).output)}
+                                  </td>
+                                  <td>
+                                    {formatDuration(
+                                      group.rows.some(
+                                        (r) => r.elapsed_ms != null,
+                                      )
+                                        ? group.rows
+                                            .filter((r) => r.elapsed_ms != null)
+                                            .reduce(
+                                              (sum, r) => sum + r.elapsed_ms!,
+                                              0,
+                                            ) /
+                                            group.rows.filter(
+                                              (r) => r.elapsed_ms != null,
+                                            ).length
+                                        : null,
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </Card>
+                  </details>
+                )}
               </>
             )}
             {page === "Inspecteur" && (
-              <Card data-tour="inspector">
-                <div className="section-heading">
-                  <h2>Reçus de requêtes</h2>
-                  <Badge>{filtered.length} reçu(s)</Badge>
-                </div>
-                <p className="muted">
-                  Identités, décision, usage et erreurs bornées. Aucun prompt ni
-                  réponse enregistré.
-                </p>
-                {!filtered.length ? (
-                  <div className="empty">
-                    <Search size={30} />
-                    <h3>Aucun reçu pour cette période</h3>
-                    <p>
-                      Choisissez une route directe ou un profil dans votre
-                      client API.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="receipt-list">
-                    {filtered
-                      .slice()
-                      .reverse()
-                      .map((row) => (
-                        <button
-                          className="receipt"
-                          key={row.request_id}
-                          onClick={(event) => {
-                            event.currentTarget.focus();
-                            setSelected(row);
-                          }}
-                        >
-                          <span
-                            className={`receipt-dot ${row.status === "completed" ? "ok" : ""}`}
-                          />
-                          <span>
-                            <b>
-                              {row.native ? `${row.native.action} · ` : ""}
-                              {row.model_requested ?? "Route non sélectionnée"}
-                            </b>
-                            <small>
-                              {new Date(row.timestamp * 1000).toLocaleString(
-                                "fr-FR",
-                              )}{" "}
-                              ·{" "}
-                              {row.mode === "direct"
-                                ? "Direct"
-                                : row.mode === "native"
-                                  ? "Session native"
-                                  : (row.profile ?? "Automatique")}
-                            </small>
-                          </span>
-                          <Badge
-                            tone={row.status === "completed" ? "good" : "warn"}
-                          >
-                            {statusNames[row.status] || row.status}
-                          </Badge>
-                          <span>{number(row.elapsed_ms)} ms</span>
-                          <ArrowRight size={16} />
-                        </button>
-                      ))}
-                  </div>
-                )}
-              </Card>
+              <Inspector
+                rows={filtered}
+                total={receipts.length}
+                filterKey={`${period}-${mode}`}
+                filteredOut={period < 30 || mode !== "all"}
+                showAll={() => {
+                  setPeriod(30);
+                  setMode("all");
+                }}
+                openChat={() => setPage("Chat")}
+                onOpen={setSelected}
+              />
             )}
           </>
+        )}
+        {state && draft && (
+          <div hidden={page !== "Fournisseurs"}>
+            {draft.connections.map((c) => (
+              <ConnectionCard
+                key={c.id}
+                connection={c}
+                state={state}
+                busy={busy}
+                change={changeConnection}
+                remove={() => removeConnection(c.id)}
+                act={act}
+              />
+            ))}
+            <div data-tour="providers">
+              <ProviderSetup
+                busy={busy}
+                add={(connection) => {
+                  const current = draftRef.current;
+                  if (!current) return;
+                  edit({
+                    ...current,
+                    connections: [...current.connections, connection],
+                    decider:
+                      !current.decider &&
+                      connection.url === "https://api.typesafe.ai/v1"
+                        ? {
+                            connection: connection.id,
+                            model: "jev-1.13.0",
+                            mode: "byok",
+                            protocol: "jev",
+                            consent: false,
+                          }
+                        : current.decider,
+                  });
+                }}
+              />
+            </div>
+            <ModelRanking
+              config={draft}
+              change={edit}
+              visible={page === "Fournisseurs"}
+              run={act}
+            />
+            <details className="card">
+              <summary>Fichier de configuration</summary>
+              <ConfigFilePanel
+                state={state}
+                busy={busy || !healthy}
+                dirty={dirty}
+                load={() => void loadConfigFile()}
+              />
+            </details>
+          </div>
         )}
         <footer>
           <span>
             <ShieldCheck size={13} />
-            Contrôle local · reçus sans transcript
+            Vos messages ne sont pas conservés
           </span>
           <span>
-            OMR Desktop /{" "}
-            {state ? `configuration r${state.revision}` : "moteur non connecté"}
+            OMR Desktop ·{" "}
+            {state
+              ? `version ${state.revision} des réglages`
+              : "moteur non connecté"}
           </span>
         </footer>
       </main>
@@ -1488,13 +1349,18 @@ export default function App() {
         open={quitting}
         onOpenChange={setQuitOpen}
         title="Quitter OMR Desktop ?"
-        description="Le gateway local sera arrêté. Vos clients devront être reconnectés après un redémarrage."
+        description="Le moteur local sera arrêté. Vos clients devront être reconnectés après un redémarrage."
       >
-        <p>{state?.active ?? "?"} requête(s) en cours.</p>
+        <p>
+          {state
+            ? plural(state.active, "demande en cours", "demandes en cours")
+            : "Nombre de demandes en cours inconnu"}
+          .
+        </p>
         <Switch
           checked={force}
           onCheckedChange={setForce}
-          label="J’accepte d’interrompre les requêtes en cours"
+          label="J’accepte d’interrompre les demandes en cours"
         />
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setQuitOpen(false)}>
@@ -1514,443 +1380,5 @@ export default function App() {
         </div>
       </Modal>
     </div>
-  );
-}
-
-export function ConnectionCard({
-  connection: c,
-  state,
-  busy,
-  change,
-  remove,
-  act,
-}: {
-  connection: Connection;
-  state: Snapshot;
-  busy: boolean;
-  change: (c: Connection) => void;
-  remove: () => void;
-  act: <T>(
-    action: () => Promise<T>,
-    success?: string,
-  ) => Promise<T | undefined>;
-}) {
-  const [secret, setSecret] = useState("");
-  const [testModel, setTestModel] = useState<Model>();
-  const [discovered, setDiscovered] = useState<string[]>();
-  useEffect(() => setDiscovered(undefined), [c.url, c.transport]);
-  const [removeOpen, setRemoveOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const updateModel = (model: Model) =>
-    change({
-      ...c,
-      models: c.models.map((m) => (m.id === model.id ? model : m)),
-    });
-  function addModel(upstream = "") {
-    const model = newModel(upstream, c);
-    setExpanded((value) => ({ ...value, [model.id]: true }));
-    change({
-      ...c,
-      models: [...c.models, model],
-    });
-  }
-  return (
-    <Card className="connection">
-      <div className="section-heading">
-        <h2>{c.name}</h2>
-        <Badge
-          tone={
-            state.connection_states[c.id]?.discovery === "reachable"
-              ? "good"
-              : ""
-          }
-        >
-          {state.connection_states[c.id]?.discovery === "reachable"
-            ? "Catalogue accessible"
-            : state.connection_states[c.id]?.discovery === "failed"
-              ? "Découverte échouée"
-              : "Non testé"}
-        </Badge>
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() => setRemoveOpen(true)}
-        >
-          Retirer
-        </Button>
-      </div>
-      <div className="form-grid">
-        <details>
-          <summary>Détails avancés · nom, URL et transport</summary>
-          <Field label="Nom de la connexion">
-            <Input
-              value={c.name}
-              disabled={busy}
-              onChange={(e) => change({ ...c, name: e.target.value })}
-            />
-          </Field>
-          <Field label="URL API · HTTP ou HTTPS /v1">
-            <Input
-              value={c.url}
-              disabled={busy || !!c.subscription}
-              onChange={(e) => change({ ...c, url: e.target.value })}
-              placeholder="https://api.fournisseur.tld/v1"
-            />
-          </Field>
-          <Field label="Transport fournisseur">
-            <Select
-              value={c.transport ?? "http"}
-              disabled={busy || !!c.subscription}
-              onValueChange={(value) =>
-                change({ ...c, transport: value as "http" | "pi-ai" })
-              }
-              options={[
-                { value: "pi-ai", label: "pi-ai · adaptateurs fournisseurs" },
-                { value: "http", label: "HTTP direct · format inchangé" },
-              ]}
-            />
-          </Field>
-        </details>
-      </div>
-      {c.url.trim().toLowerCase().startsWith("http://") && (
-        <p className="muted">
-          HTTP ne chiffre ni les requêtes ni la clé API. Utilisez HTTPS sur un
-          réseau non fiable.
-        </p>
-      )}
-      {c.transport === "pi-ai" && !c.subscription && (
-        <p className="muted">
-          Clé API ou serveur local sans clé. Les abonnements Codex et Nous
-          Portal utilisent leurs connexions dédiées. Les options non prises en
-          charge sont refusées.
-        </p>
-      )}
-      {c.subscription ? (
-        <SubscriptionAccess
-          connection={c}
-          disabled={
-            busy || !state.config.connections.some((saved) => saved.id === c.id)
-          }
-        />
-      ) : (
-        <div className="secret-row">
-          <Field
-            label={
-              state.secret_states?.includes(c.id)
-                ? "Clé présente dans le coffre OS"
-                : "Clé API · optionnelle pour un serveur local"
-            }
-          >
-            <Input
-              type="password"
-              value={secret}
-              disabled={busy}
-              autoComplete="off"
-              placeholder="Jamais enregistrée dans la configuration"
-              onChange={(e) => setSecret(e.target.value)}
-            />
-          </Field>
-          <Button
-            variant="secondary"
-            disabled={busy || !secret}
-            onClick={() =>
-              void act(async () => {
-                const value = secret;
-                setSecret((current) => (current === value ? "" : current));
-                await saveSecret(c.id, value);
-              }, "Clé enregistrée dans le coffre OS.")
-            }
-          >
-            Enregistrer dans le coffre OS
-          </Button>
-          {state.secret_states?.includes(c.id) && (
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void act(
-                  () => saveSecret(c.id, ""),
-                  "Clé retirée du coffre OS.",
-                )
-              }
-            >
-              Retirer la clé
-            </Button>
-          )}
-        </div>
-      )}
-      <div className="section-heading">
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() =>
-            void act(async () =>
-              setDiscovered(
-                await command<string[]>({
-                  command: "discover",
-                  connection: c.id,
-                }),
-              ),
-            )
-          }
-        >
-          Découvrir les modèles
-        </Button>
-        <Button variant="ghost" onClick={() => addModel()}>
-          <Plus size={16} />
-          Déclarer un modèle
-        </Button>
-      </div>
-      {discovered && (
-        <ModelCatalogue connection={c} catalogue={discovered} change={change} />
-      )}
-      {!!c.models.length && (
-        <div
-          className="configured-models"
-          role="region"
-          aria-label="Modèles configurés"
-          tabIndex={0}
-        >
-          {c.models.map((m) => (
-            <details
-              className="model"
-              key={m.id}
-              open={!!expanded[m.id]}
-              onToggle={(event) => {
-                const open = event.currentTarget.open;
-                setExpanded((value) =>
-                  value[m.id] === open ? value : { ...value, [m.id]: open },
-                );
-              }}
-            >
-              <summary>
-                {m.upstream || "Nouveau modèle · identifiant requis"}{" "}
-                <span className="muted">
-                  {m.enabled ? "Activé" : "Désactivé"} ·{" "}
-                  {state.model_states[m.id]?.generation === "verified"
-                    ? "Génération vérifiée"
-                    : state.model_states[m.id]?.generation === "failed"
-                      ? "Génération échouée"
-                      : "Non testé"}{" "}
-                  · Réglages
-                </span>
-              </summary>
-              {state.model_states[m.id]?.generation === "failed" &&
-                state.model_states[m.id]?.generation_diagnostic && (
-                  <p className="muted">
-                    {errorMessage(
-                      state.model_states[m.id].generation_diagnostic!.code,
-                    )}
-                  </p>
-                )}
-              {expanded[m.id] && (
-                <>
-                  <div className="section-heading">
-                    <Field label="Identifiant exact du modèle amont">
-                      <Input
-                        value={m.upstream}
-                        onChange={(e) =>
-                          updateModel({
-                            ...m,
-                            upstream: e.target.value,
-                            benchmark_model: "",
-                            quality:
-                              m.quality_mode === "benchmark" ? 0 : m.quality,
-                          })
-                        }
-                        placeholder="vendor/model"
-                      />
-                    </Field>
-                    <Badge>
-                      {state.model_states[m.id]?.generation === "verified"
-                        ? "Génération vérifiée"
-                        : state.model_states[m.id]?.generation === "failed"
-                          ? "Génération échouée"
-                          : state.model_states[m.id]?.discovered
-                            ? "Découvert · non testé"
-                            : "Déclaré · non testé"}
-                    </Badge>
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        change({
-                          ...c,
-                          models: c.models.filter((value) => value.id !== m.id),
-                        })
-                      }
-                      aria-label={`Retirer le modèle ${m.upstream}`}
-                    >
-                      <X size={16} />
-                    </Button>
-                  </div>
-                  <div className="model-switches">
-                    <Switch
-                      label="Autoriser cette route"
-                      checked={m.enabled}
-                      onCheckedChange={(enabled) =>
-                        updateModel({ ...m, enabled })
-                      }
-                    />
-                    <Switch
-                      label="Outils compatibles (déclaré)"
-                      checked={m.tools}
-                      onCheckedChange={(tools) => updateModel({ ...m, tools })}
-                    />
-                  </div>
-                  <div className="form-grid model-grid">
-                    <Field label="Qualité déclarée">
-                      <Select
-                        value={
-                          m.quality_mode === "benchmark"
-                            ? "benchmark"
-                            : String(m.quality)
-                        }
-                        onValueChange={(value) =>
-                          updateModel(chooseQuality(m, value))
-                        }
-                        options={[
-                          { value: "benchmark", label: "Benchmark externe" },
-                          { value: "1", label: "1 · simple" },
-                          { value: "2", label: "2 · intermédiaire" },
-                          { value: "3", label: "3 · complexe" },
-                        ]}
-                      />
-                    </Field>
-                    <Field label="Effort en accès direct">
-                      <Select
-                        value={m.effort ?? ""}
-                        onValueChange={(value) =>
-                          updateModel({ ...m, effort: value || null })
-                        }
-                        options={[
-                          { value: "", label: "Celui de l’agent" },
-                          ...[
-                            "none",
-                            "minimal",
-                            "low",
-                            "medium",
-                            "high",
-                            "xhigh",
-                            "max",
-                          ].map((value) => ({ value, label: value })),
-                        ]}
-                      />
-                    </Field>
-                    {(["input_price", "output_price"] as const).map(
-                      (key, i) => (
-                        <Field
-                          key={key}
-                          label={`${i === 0 ? "Entrée" : "Sortie"} · USD / M tokens`}
-                        >
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={m[key] ?? ""}
-                            placeholder="Inconnu"
-                            onChange={(e) =>
-                              updateModel({
-                                ...m,
-                                [key]:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                              })
-                            }
-                          />
-                        </Field>
-                      ),
-                    )}
-                  </div>
-                  <div className="protocols">
-                    <span>Protocoles déclarés :</span>
-                    {[
-                      ["chat", "Chat Completions"],
-                      ["responses", "Responses"],
-                      ["anthropic", "Messages"],
-                    ].map(([id, name]) => (
-                      <label key={id}>
-                        <input
-                          type="checkbox"
-                          checked={m.protocols.includes(id)}
-                          onChange={(e) =>
-                            updateModel({
-                              ...m,
-                              protocols: e.target.checked
-                                ? [...m.protocols, id]
-                                : m.protocols.filter((value) => value !== id),
-                            })
-                          }
-                        />
-                        {name}
-                      </label>
-                    ))}
-                  </div>
-                  <div className="model-footer">
-                    <code>{directId(c, m)}</code>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={
-                        busy || !m.enabled || !m.protocols.includes("chat")
-                      }
-                      onClick={() => setTestModel(m)}
-                    >
-                      Tester
-                    </Button>
-                  </div>
-                </>
-              )}
-            </details>
-          ))}
-        </div>
-      )}
-      <Modal
-        open={!!testModel}
-        onOpenChange={(open) => !open && setTestModel(undefined)}
-        title="Tester ce modèle ?"
-        description="Une génération courte sera envoyée à votre API. Elle peut consommer votre quota ou être facturée. Aucun autre modèle ne sera essayé."
-      >
-        <p>{testModel?.upstream}</p>
-        <div className="dialog-actions">
-          <Button variant="secondary" onClick={() => setTestModel(undefined)}>
-            Annuler
-          </Button>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              const model = testModel!;
-              setTestModel(undefined);
-              void act(
-                () =>
-                  command({
-                    command: "test_generation",
-                    model: directId(c, model),
-                    consent: true,
-                  }),
-                "Génération vérifiée. Reçu disponible dans l’inspecteur.",
-              );
-            }}
-          >
-            Lancer le test autorisé
-          </Button>
-        </div>
-      </Modal>
-      <Modal
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        title="Retirer cette connexion ?"
-        description="Ses modèles ne seront plus proposés après enregistrement. Sa clé reste dans le coffre OS : retirez-la séparément avant la connexion si nécessaire."
-      >
-        <div className="dialog-actions">
-          <Button variant="secondary" onClick={() => setRemoveOpen(false)}>
-            Annuler
-          </Button>
-          <Button variant="destructive" onClick={remove}>
-            Retirer des réglages
-          </Button>
-        </div>
-      </Modal>
-    </Card>
   );
 }

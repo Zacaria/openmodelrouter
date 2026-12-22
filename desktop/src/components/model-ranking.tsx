@@ -126,9 +126,8 @@ export function ModelRanking({
           </Button>
         </div>
         <p className="muted">
-          Les niveaux automatiques correspondent aux trois tranches du
-          benchmark, pas à une garantie sur vos tâches. Vos réglages manuels
-          restent prioritaires.
+          Le niveau aide OMR à choisir un modèle selon la difficulté de la
+          demande ; votre choix manuel reste prioritaire.
         </p>
         <p role="status">
           {data?.fetched_at
@@ -187,78 +186,80 @@ export function ModelRanking({
             </option>
           ))}
         </datalist>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Modèle</th>
-                <th>Score externe</th>
-                <th>Niveau de routage</th>
-                <th>Référence du benchmark</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ connection, model, record }) => {
-                return (
-                  <tr key={`${connection.id}/${model.id}`}>
-                    <td>
-                      <strong>{model.upstream}</strong>
-                      <small>
-                        {connection.name}
-                        {!model.enabled ? " · désactivé" : ""}
-                      </small>
-                    </td>
-                    <td>
-                      {record?.score == null
-                        ? "Non classé par le benchmark"
-                        : record.score.toLocaleString("fr-FR")}
-                      {record && <small>{record.name}</small>}
-                    </td>
-                    <td>
-                      <Select
-                        aria-label={`Niveau de ${model.upstream}`}
-                        value={
-                          model.quality_mode === "benchmark"
-                            ? "benchmark"
-                            : String(model.quality)
-                        }
-                        onValueChange={(value) =>
-                          update(
-                            connection.id,
-                            chooseQuality(model, value, record),
-                          )
-                        }
-                        options={[
-                          {
-                            value: "benchmark",
-                            label: `Automatique · ${record?.quality || "non classé"}`,
-                          },
-                          { value: "1", label: "1 · manuel" },
-                          { value: "2", label: "2 · manuel" },
-                          { value: "3", label: "3 · manuel" },
-                        ]}
-                      />
-                    </td>
-                    <td>
-                      <Input
-                        aria-label={`Référence benchmark de ${model.upstream}`}
-                        list={optionsId}
-                        value={model.benchmark_model ?? ""}
-                        placeholder={model.upstream}
-                        onChange={(e) =>
-                          update(connection.id, {
-                            ...model,
-                            benchmark_model: e.target.value,
-                          })
-                        }
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        {rows.length > 0 && (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Modèle</th>
+                  <th>Score externe</th>
+                  <th>Niveau de routage</th>
+                  <th>Référence du benchmark</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ connection, model, record }) => {
+                  return (
+                    <tr key={`${connection.id}/${model.id}`}>
+                      <td>
+                        <strong>{model.upstream}</strong>
+                        <small>
+                          {connection.name}
+                          {!model.enabled ? " · désactivé" : ""}
+                        </small>
+                      </td>
+                      <td>
+                        {record?.score == null
+                          ? "Pas de score"
+                          : record.score.toLocaleString("fr-FR")}
+                        {record && <small>{record.name}</small>}
+                      </td>
+                      <td>
+                        <Select
+                          aria-label={`Niveau de ${model.upstream}`}
+                          value={
+                            model.quality_mode === "benchmark"
+                              ? "benchmark"
+                              : String(model.quality)
+                          }
+                          onValueChange={(value) =>
+                            update(
+                              connection.id,
+                              chooseQuality(model, value, record),
+                            )
+                          }
+                          options={[
+                            {
+                              value: "benchmark",
+                              label: `Automatique · ${record?.quality || "non classé"}`,
+                            },
+                            { value: "1", label: "1 · manuel" },
+                            { value: "2", label: "2 · manuel" },
+                            { value: "3", label: "3 · manuel" },
+                          ]}
+                        />
+                      </td>
+                      <td>
+                        <Input
+                          aria-label={`Référence benchmark de ${model.upstream}`}
+                          list={optionsId}
+                          value={model.benchmark_model ?? ""}
+                          placeholder={model.upstream}
+                          onChange={(e) =>
+                            update(connection.id, {
+                              ...model,
+                              benchmark_model: e.target.value,
+                            })
+                          }
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         {!rows.length && (
           <p>Ajoutez des modèles depuis vos fournisseurs pour les classer.</p>
         )}

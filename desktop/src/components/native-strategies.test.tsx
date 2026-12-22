@@ -24,10 +24,10 @@ describe("native strategy controls", () => {
     const html = renderToStaticMarkup(
       <NativeStrategies state={state} run={async () => {}} />,
     );
-    expect(html).toContain("Non disponible");
-    expect(html).toContain("Codex 0.159.0");
-    expect(html).toContain("aucune session existante");
-    expect(html).not.toContain("Compacter le contexte");
+    expect(html).toContain("Linux");
+    expect(html).not.toContain("<textarea");
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("Disponibilités des clients");
   });
   it("retains cancellation while a native turn is active", () => {
     const html = renderToStaticMarkup(

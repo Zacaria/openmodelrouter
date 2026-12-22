@@ -127,7 +127,7 @@ describe("resumable onboarding", () => {
         ],
       }),
     ).toBe(false);
-    expect(renderToStaticMarkup(<App />)).toContain(
+    expect(renderToStaticMarkup(<App />)).not.toContain(
       "Reprendre la configuration",
     );
   });
@@ -211,5 +211,21 @@ describe("resumable onboarding", () => {
       "Aucun démarrage automatique",
     ])
       expect(html).toContain(text);
+  });
+  it("keeps managed technical facts in closed details without hiding consent", () => {
+    const html = renderToStaticMarkup(
+      <DeciderPanel
+        {...props}
+        config={{
+          ...config,
+          decider: { mode: "managed", model: "s1d1-dac13b5", consent: false },
+        }}
+      />,
+    );
+    expect(html).toMatch(
+      /<details><summary>Détails techniques<\/summary>.*SHA-256.*1024 tokens.*<\/details>/,
+    );
+    expect(html).toContain("J’autorise le téléchargement");
+    expect(html).toContain("J’autorise la classification locale");
   });
 });
