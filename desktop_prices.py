@@ -176,23 +176,13 @@ def local(connection):
     if connection.get("subscription"):
         return False
     host = (urlsplit(connection["url"]).hostname or "").lower().rstrip(".")
-    if host == "localhost" or host.endswith((".localhost", ".local")):
-        return True
     try:
-        address = ipaddress.ip_address(host)
+        return not ipaddress.ip_address(host).is_global
     except ValueError:
-        return False
-    return any(
-        address in ipaddress.ip_network(net)
-        for net in (
-            "127.0.0.0/8",
-            "0.0.0.0/32",
-            "10.0.0.0/8",
-            "172.16.0.0/12",
-            "192.168.0.0/16",
-            "::1/128",
+        # Names that only resolve on a private network, single labels included.
+        return "." not in host or host.endswith(
+            (".localhost", ".local", ".lan", ".home.arpa", ".internal", ".ts.net")
         )
-    )
 
 
 class PriceCache:
@@ -206,10 +196,14 @@ class PriceCache:
         day=86400,
         monotonic=time.monotonic,
         tick=1,
+        pause=5,
     ):
         self.runtime = runtime
         self.clock, self.debounce, self.day = clock, debounce, day
         self.monotonic, self.tick = monotonic, tick
+        # Token Ledger shares 16 price reads a minute between all its users.
+        self.pause = pause
+        self.halt = threading.Event()
         self.path = Path(runtime.directory) / "token-ledger-prices.json"
         self.entries = {}
         self.refreshed_at = None
@@ -328,6 +322,7 @@ class PriceCache:
 
     def stop(self):
         self.stopped = True
+        self.halt.set()
         self.event.set()
 
     def notify(self):
@@ -389,7 +384,9 @@ class PriceCache:
 
     def round(self, wanted):
         error = None
-        for upstream in wanted:
+        for index, upstream in enumerate(wanted):
+            if index and self.halt.wait(self.pause):
+                break
             if self.stopped:
                 break
             with self.runtime.lock:

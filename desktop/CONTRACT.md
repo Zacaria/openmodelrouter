@@ -16,7 +16,7 @@ Configuration versionnée par révision, remplacement compare-and-swap et histor
 
 Les états annoncé, configuré, découvert et génération vérifiée sont distincts. La découverte explicite effectue seulement GET /v1/models. Les modèles sont déclarables manuellement. Une génération de vérification exige un clic portant son coût possible ; aucun test payant automatique. Une souscription native n'est pas un accès API portable : seuls les endpoints API compatibles et sans authentification locale sont pris en charge ici.
 
-La consultation des prix passe par Token Ledger en HTTPS au lancement si le dernier relevé a plus de 24 h, chaque jour, à l’ajout d’un modèle et avec « Actualiser les prix ». Seul l’identifiant du modèle quitte la machine, sans clé ni configuration. Les connexions locales hors abonnement ne sont jamais consultées. Deux prix `null` activent le prix automatique pour un modèle distant ; un prix manuel gagne toujours et peut être réinitialisé à `null`. Hors ligne, le dernier prix reste disponible.
+La consultation des prix passe par Token Ledger en HTTPS au lancement si le dernier relevé a plus de 24 h, chaque jour, à l’ajout d’un modèle et avec « Actualiser les prix ». Seul l’identifiant du modèle quitte la machine, sans clé ni configuration. Les connexions locales ou du réseau privé (adresse non publique, nom sans point, `.local`, `.lan`, `.home.arpa`, `.internal`, `.ts.net`) hors abonnement ne sont jamais consultées. Les demandes sont espacées de 5 s. Deux prix `null` activent le prix automatique pour un modèle distant ; un prix manuel gagne toujours et peut être réinitialisé à `null`. Hors ligne, le dernier prix reste disponible.
 
 ## Décision
 

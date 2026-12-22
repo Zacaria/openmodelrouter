@@ -18,6 +18,7 @@ class PriceCacheTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.runtime = Runtime(self.tmp.name, "x" * 64)
+        self.runtime.prices.pause = 0
         self.config = default_config()
         self.remote = connection("example", price=None)
         self.remote["url"] = "https://example.test/v1"
@@ -232,6 +233,14 @@ class PriceCacheTests(unittest.TestCase):
             "172.31.255.255",
             "192.168.3.4",
             "[::1]",
+            "169.254.1.2",
+            "100.64.0.1",
+            "[fd00::1]",
+            "[fe80::1]",
+            "nas",
+            "ollama.lan",
+            "box.home.arpa",
+            "gpu.internal",
         ):
             self.assertTrue(prices.local({"url": "http://" + host}))
             self.assertFalse(
@@ -277,3 +286,25 @@ class PriceCacheTests(unittest.TestCase):
             now[0] += 60
             self.wait(lambda: cache.error is None and not cache.refreshing)
             self.assertEqual(calls, ["example", "manual", "manual"])
+
+    def test_round_spaces_models_and_stop_interrupts_the_wait(self):
+        cache = self.runtime.prices
+        waits = []
+
+        class Halt:
+            def wait(self, seconds):
+                waits.append(seconds)
+                return len(waits) > 1
+
+        cache.pause, cache.halt = 5, Halt()
+        with (
+            patch.object(prices, "search", side_effect=self.lookup),
+            patch.object(prices, "offers", return_value={"offers": [self.offer]}),
+        ):
+            cache.round(["example", "manual"])
+            self.assertEqual(waits, [5])
+            self.assertEqual(set(cache.entries), {"example", "manual"})
+            cache.entries.clear()
+            cache.round(["example", "manual"])
+            self.assertEqual(waits, [5, 5])
+            self.assertEqual(set(cache.entries), {"example"})
