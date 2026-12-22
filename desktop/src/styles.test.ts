@@ -33,6 +33,10 @@ describe("consumption range controls", () => {
     const input = rule('.consumption-slider input[type="range"]');
     expect(input).toContain("appearance: none");
     expect(input).not.toContain("outline: none");
+    // A later generic rule must not reintroduce native range painting.
+    expect(css).not.toMatch(
+      /\.consumption-slider\s+input\s*\{[^}]*appearance:\s*auto/s,
+    );
     const track = rule(
       '.consumption-slider input[type="range"]::-webkit-slider-runnable-track',
     );

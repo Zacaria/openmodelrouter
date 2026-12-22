@@ -48,6 +48,7 @@ it("preserves score precision and the name of a removed model", () => {
   expect(html).toContain("ancien modèle");
   expect(html).toContain("simple");
   expect(html).toContain("complexe");
+  expect(html.match(/type="range"/g)).toHaveLength(2);
 });
 it("shows one legend entry per model when its route was recreated", () => {
   const answered = { ...row, status: "completed", model_requested: "modèle x" };
