@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from pathlib import Path
 import desktop_managed
 import desktop_benchmarks
+import desktop_prices
 import omr
 from desktop_deciders import systemone_payload, decode_imajev, decode_ollama_systemone
 import desktop_fusion
@@ -691,6 +692,7 @@ class Runtime:
         )
         self.tls_context = ssl.create_default_context(cafile=str(ca) if ca else None)
         self.lock = threading.RLock()
+        self.prices = desktop_prices.PriceCache(self)
         from desktop_subscriptions import NativeRefresh
 
         self.subscription_refresh = NativeRefresh(self.lock)
@@ -992,6 +994,7 @@ class Runtime:
                     self.subscription_refresh.invalidate(connection["id"])
             self.config, self.history = updated, history
             self.revision += 1
+            self.prices.notify()
             return self.snapshot()
 
     def snapshot(self):
@@ -1013,6 +1016,7 @@ class Runtime:
                     "qualities": {m["id"]: m["quality"] for _, _, m in self.routes()},
                     "levels": levels,
                 },
+                "prices": self.prices.snapshot(),
                 "config": copy.deepcopy(self.config),
                 "config_file": self.config_file_state(),
                 "revision": self.revision,
@@ -1036,7 +1040,7 @@ class Runtime:
             (
                 f"direct/{c['id']}/{m['id']}",
                 c,
-                {**m, "quality": desktop_benchmarks.effective_quality(m, benchmarks)},
+                {**self.prices.overlay(c, m), "quality": desktop_benchmarks.effective_quality(m, benchmarks)},
             )
             for c in config["connections"]
             for m in c["models"]
@@ -1306,7 +1310,7 @@ class Runtime:
             )
             baseline = next(
                 (
-                    bm
+                    self.prices.overlay(bc, bm)
                     for bc in config["connections"]
                     for bm in bc["models"]
                     if bm["id"] == config["baseline"]
@@ -1370,10 +1374,6 @@ class Runtime:
             "portal_unavailable",
             "portal_port_in_use",
             "catalogue_too_large",
-            "price_unavailable",
-            "price_rate_limited",
-            "price_not_found",
-            "price_pending",
             "invalid_config",
             "model_unavailable",
             "continuity_route_unavailable",

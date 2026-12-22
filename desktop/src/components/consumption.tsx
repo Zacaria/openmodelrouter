@@ -1,3 +1,4 @@
+import { pricedModels } from "../prices";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { Model, Receipt, Snapshot } from "../types";
@@ -43,7 +44,7 @@ const dateLabel = (t: number, hourly: boolean) =>
 
 export function Consumption({ state, rows: source, period, onOpen }: Props) {
   const rows = source.filter((r) => r.mode !== "native");
-  const models = state.config.connections.flatMap((c) => c.models);
+  const models = pricedModels(state);
   const qualities = {
     ...Object.fromEntries(models.map((m) => [m.id, m.quality])),
     ...(state.routing?.qualities ?? {}),

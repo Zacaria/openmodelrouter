@@ -10,6 +10,8 @@ const connection: Connection = {
   models: [],
 };
 const state = {
+  config: { connections: [] },
+  prices: { models: {}, refreshing: false, refreshed_at: null, error: null },
   connection_states: {},
   model_states: {},
   secret_states: [],
@@ -18,6 +20,7 @@ function render(transport?: "http" | "pi-ai", url = connection.url) {
   return renderToStaticMarkup(
     <ConnectionCard
       connection={{ ...connection, transport, url }}
+      refresh={async () => {}}
       state={state}
       busy={false}
       change={() => {}}
@@ -54,6 +57,7 @@ describe("provider transport", () => {
     const html = renderToStaticMarkup(
       <ConnectionCard
         connection={connection}
+        refresh={async () => {}}
         state={state}
         busy={false}
         change={() => {}}
@@ -85,6 +89,7 @@ describe("provider transport", () => {
             },
           ],
         }}
+        refresh={async () => {}}
         state={{ ...state, model_states: { model: { generation: "failed" } } }}
         busy={false}
         change={() => {}}

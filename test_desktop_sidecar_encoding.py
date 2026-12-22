@@ -13,6 +13,7 @@ class SidecarEncodingTests(unittest.TestCase):
         """The shell writes UTF-8; Windows would otherwise decode it as cp1252."""
         env = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
         env["PYTHONIOENCODING"] = "cp1252"
+        env["OMR_PRICE_REFRESH"] = "off"
         name = "Codex · abonnement ChatGPT"
         with tempfile.TemporaryDirectory() as directory:
             process = subprocess.Popen(

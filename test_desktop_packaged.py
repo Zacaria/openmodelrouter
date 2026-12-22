@@ -132,7 +132,7 @@ class PackagedContinuityTest(unittest.TestCase):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                env=dict(os.environ, PATH="/nonexistent"),
+                env=dict(os.environ, PATH="/nonexistent", OMR_PRICE_REFRESH="off"),
             ) as process:
                 self.addCleanup(lambda: process.poll() is None and process.kill())
 

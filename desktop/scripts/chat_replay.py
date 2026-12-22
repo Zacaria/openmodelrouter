@@ -45,6 +45,7 @@ async def main(evidence):
                 stderr=subprocess.PIPE,
                 text=True,
                 cwd=ROOT,
+                env={**os.environ, "OMR_PRICE_REFRESH": "off"},
             )
             lock = threading.Lock()
             stdin, stdout, stderr_stream = process.stdin, process.stdout, process.stderr

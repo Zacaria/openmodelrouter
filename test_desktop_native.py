@@ -297,6 +297,7 @@ class NativeTests(unittest.TestCase):
         runtime = SimpleNamespace(
             native=native,
             managed=native,
+            prices=SimpleNamespace(stop=lambda: None),
             lock=threading.RLock(),
             active=0,
             stopping=False,
@@ -313,6 +314,7 @@ class NativeTests(unittest.TestCase):
             )
         )
         with (
+            patch.dict("os.environ", {"OMR_PRICE_REFRESH": "off"}),
             patch.object(desktop_sidecar, "Runtime", return_value=runtime),
             patch("sys.argv", ["sidecar", self.tmp.name]),
             patch("sys.stdin", requests),

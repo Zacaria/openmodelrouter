@@ -5,12 +5,6 @@ export async function command<T>(request: Record<string, unknown>): Promise<T> {
 export const saveSecret = (connection: string, secret: string) =>
   invoke("save_secret", { connection, secret });
 const messages: Record<string, string> = {
-  price_unavailable:
-    "Token Ledger ne répond pas. Vérifiez la connexion ; vous pouvez saisir le prix à la main.",
-  price_pending:
-    "Prix pas encore disponible pour ce modèle, saisissez-le à la main.",
-  price_rate_limited: "Trop de recherches de prix. Réessayez dans une minute.",
-  price_not_found: "Ce modèle n’est plus dans le catalogue de Token Ledger.",
   subscription_busy:
     "Une connexion Codex est déjà en cours. Terminez-la ou annulez-la.",
   subscription_expired: "La connexion Codex a expiré. Reconnectez le compte.",

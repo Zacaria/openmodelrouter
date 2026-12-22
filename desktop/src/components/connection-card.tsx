@@ -6,7 +6,7 @@ import { chooseQuality } from "../benchmark-ranking";
 import { SubscriptionAccess } from "../subscription-access";
 import type { Connection, Model, Snapshot } from "../types";
 import { ModelCatalogue, newModel } from "./model-catalogue";
-import { isLocalConnection, PriceLookup } from "./price-lookup";
+import { ModelPrice } from "./model-price";
 
 const directId = (c: Connection, m: Model) => `direct/${c.id}/${m.id}`;
 
@@ -17,9 +17,11 @@ export function ConnectionCard({
   change,
   remove,
   act,
+  refresh,
 }: {
   connection: Connection;
   state: Snapshot;
+  refresh: () => Promise<unknown>;
   busy: boolean;
   change: (c: Connection) => void;
   remove: () => void;
@@ -325,39 +327,14 @@ export function ConnectionCard({
                         ]}
                       />
                     </Field>
-                    {(["input_price", "output_price"] as const).map(
-                      (key, i) => (
-                        <Field
-                          key={key}
-                          label={`${i === 0 ? "Entrée" : "Sortie"} · USD / M tokens`}
-                        >
-                          <Input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={m[key] ?? ""}
-                            placeholder="Inconnu"
-                            onChange={(e) =>
-                              updateModel({
-                                ...m,
-                                [key]:
-                                  e.target.value === ""
-                                    ? null
-                                    : Number(e.target.value),
-                              })
-                            }
-                          />
-                        </Field>
-                      ),
-                    )}
-                  </div>
-                  {!isLocalConnection(c) && (
-                    <PriceLookup
-                      key={m.upstream}
+                    <ModelPrice
                       model={m}
+                      connectionId={c.id}
+                      state={state}
                       updateModel={updateModel}
+                      refresh={refresh}
                     />
-                  )}
+                  </div>
                   <div className="protocols">
                     <span>Protocoles déclarés :</span>
                     {[

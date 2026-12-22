@@ -16,6 +16,12 @@ const render = (rows: Receipt[], cuts: [number, number] | null) =>
       state={
         {
           config,
+          prices: {
+            models: {},
+            refreshing: false,
+            refreshed_at: null,
+            error: null,
+          },
           routing: { score_cuts: cuts, qualities: {} },
         } as unknown as Snapshot
       }
