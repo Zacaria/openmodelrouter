@@ -19,7 +19,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 MAX_REQUEST_BYTES = 32 * 1024 * 1024
 PATHS = {'/v1/chat/completions': 'chat', '/v1/responses': 'responses', '/v1/messages': 'anthropic'}
@@ -843,6 +843,7 @@ def handler(config, desktop=None):
                     elif not is_stream: self.send_header('Content-Type', 'application/json')
                     self.send_header('Connection', 'close')
                     self.send_header('X-OMR-Route', row['route'])
+                    self.send_header('X-OMR-Model', quote(row['model_requested'], safe=''))
                     self.send_header('X-OMR-Effort', row['effort_transmitted'] or 'unverified')
                     self.send_header('X-OMR-Decision-Ms', str(row['decision_ms']))
                     self.send_header('X-OMR-Request', row['request_id'])

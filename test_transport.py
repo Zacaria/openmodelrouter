@@ -26,6 +26,78 @@ def serve(handler):
 
 
 class TransportTests(unittest.TestCase):
+    def test_two_routed_turns_expose_selection_and_private_receipts(self):
+        release = threading.Event()
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream')
+                self.end_headers()
+                if not release.wait(3): return
+                event = json.dumps({'model': body['model'], 'choices': [{'delta': {'content': 'PRIVATE-ANSWER'}}]})
+                self.wfile.write(('data: ' + event + '\n\ndata: [DONE]\n\n').encode()); self.wfile.flush()
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            command = [sys.executable, '-c', "import json,sys; p=json.load(sys.stdin)['prompt']; print(json.dumps({'route': 'a' if p.endswith('ONE') else 'b'}))"]
+            routes = {name: {'url': f'http://127.0.0.1:{upstream}/v1', 'model': model, 'protocol': 'chat', 'effort': effort} for name, model, effort in [('a', 'model/one', 'low'), ('b', 'model-two', 'high')]}
+            config = {'routes': routes, 'default_route': 'a', 'decision': {'type': 'command', 'command': command, 'public_prompts': True}, 'receipts': str(receipt)}
+            request_ids = []
+            with serve(omr.handler(config)) as gateway:
+                for name, model_header, effort, prompt in [('a', 'model%2Fone', 'low', 'PRIVATE-ONE'), ('b', 'model-two', 'high', 'PRIVATE-TWO')]:
+                    release.clear()
+                    client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                    try:
+                        client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'stream': True, 'messages': [{'role': 'user', 'content': prompt}]}), {'Content-Type': 'application/json'})
+                        response = client.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.getheader('X-OMR-Route'), name)
+                        self.assertEqual(response.getheader('X-OMR-Model'), model_header)
+                        self.assertEqual(response.getheader('X-OMR-Effort'), effort)
+                        request_id = response.getheader('X-OMR-Request')
+                        self.assertIsNotNone(request_id)
+                        request_ids.append(request_id)
+                        self.assertIsNotNone(response.getheader('X-OMR-Decision-Ms'))
+                        release.set()
+                        self.assertIn(b'PRIVATE-ANSWER', response.read())
+                    finally:
+                        release.set(); client.close()
+                    for _ in range(150):
+                        if receipt.exists() and len(receipt.read_text().splitlines()) >= len(request_ids): break
+                        time.sleep(.02)
+                    else:
+                        self.fail('receipt was not written')
+            rows = [json.loads(line) for line in receipt.read_text().splitlines()]
+            self.assertEqual([r['request_id'] for r in rows], request_ids)
+            self.assertEqual([(r['route'], r['model_requested'], r['model_observed'], r['effort_transmitted'], r['status']) for r in rows], [('a', 'model/one', 'model/one', 'low', 'completed'), ('b', 'model-two', 'model-two', 'high', 'completed')])
+            self.assertNotIn('PRIVATE-', receipt.read_text())
+
+    def test_selected_model_header_does_not_claim_unrecognized_observation(self):
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                body = json.dumps({'model': 'unrecognized', 'choices': []}).encode()
+                self.send_response(200); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            config = {'routes': {'a': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'model/é\r\nX-Forged: yes', 'protocol': 'chat'}}, 'default_route': 'a', 'decision': {'type': 'fixed'}, 'receipts': str(receipt)}
+            with serve(omr.handler(config)) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': [{'role': 'user', 'content': 'private'}]}), {'Content-Type': 'application/json'})
+                response = client.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('X-OMR-Model'), 'model%2F%C3%A9%0D%0AX-Forged%3A%20yes')
+                self.assertIsNone(response.getheader('X-Forged'))
+                self.assertEqual(response.getheader('X-OMR-Effort'), 'unverified')
+                response.read(); client.close()
+            row = json.loads(receipt.read_text())
+            self.assertEqual(row['model_requested'], 'model/é\r\nX-Forged: yes')
+            self.assertIsNone(row['model_observed'])
+            self.assertTrue(row['model_identity_unrecognized'])
+            self.assertIsNone(row['effort_transmitted'])
+
     def test_configuration_rejects_unverified_weights_and_unsafe_auth(self):
         base = {'routes': {'local': {'url': 'http://192.0.2.1/v1', 'model':'actual', 'protocol':'chat', 'forward_auth':True}}, 'default_route':'local', 'decision':{'type':'fixed'}}
         with self.assertRaises(ValueError): omr.handler(base)
