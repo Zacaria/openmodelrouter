@@ -164,16 +164,25 @@ LAST_MODEL = (
 )
 
 
-def save(view, revision, accepted):
+def save(view, step, revision, accepted):
     # Edits are saved automatically; prove both the new revision and its values.
-    wait_for(
-        lambda: (
-            (snapshot := view.read("snapshot"))["revision"] > revision
-            and accepted(snapshot["config"])
-            and "Réglages enregistrés" in view.text()
-        ),
-        "config_not_applied",
-    )
+    seen = {}
+
+    def applied():
+        snapshot = view.read("snapshot")
+        seen.update(
+            step=step,
+            new_revision=snapshot["revision"] > revision,
+            values=bool(accepted(snapshot["config"])),
+            saved_label="Réglages enregistrés" in view.text(),
+        )
+        return seen["new_revision"] and seen["values"] and seen["saved_label"]
+
+    try:
+        wait_for(applied, "config_not_applied")
+    except RuntimeError:
+        view.last_action = {"kind": "save", **seen}
+        raise
 
 
 def configure(view, backend):
@@ -200,7 +209,7 @@ def configure(view, backend):
     view.switch("Outils compatibles", LAST_MODEL)
     view.fill("Entrée · USD / M tokens", "1", LAST_MODEL)
     view.fill("Sortie · USD / M tokens", "2", LAST_MODEL)
-    save(view, revision, lambda c: c["connections"][0]["models"][0]["output_price"] == 2
+    save(view, "respondent-model", revision, lambda c: c["connections"][0]["models"][0]["output_price"] == 2
          and c["connections"][0]["models"][0]["input_price"] == 1
          and c["connections"][0]["models"][0]["tools"]
          and "chat" in c["connections"][0]["models"][0]["protocols"])
@@ -214,7 +223,7 @@ def configure(view, backend):
     view.select("Qualité déclarée", "3", LAST_MODEL, option="3 · complexe")
     view.fill("Entrée · USD / M tokens", "10", LAST_MODEL)
     view.fill("Sortie · USD / M tokens", "20", LAST_MODEL)
-    save(view, revision, lambda c: len(c["connections"][0]["models"]) == 2
+    save(view, "catalogue-model", revision, lambda c: len(c["connections"][0]["models"]) == 2
          and c["connections"][0]["models"][1]["enabled"]
          and c["connections"][0]["models"][1]["quality"] == 3
          and c["connections"][0]["models"][1]["input_price"] == 10
@@ -234,7 +243,7 @@ def configure(view, backend):
     view.fill("Identifiant exact du modèle de décision", "synthetic-decider")
     view.switch("J’autorise l’envoi")
     view.select("Modèle de référence", connection["models"][1]["id"], option=f"{connection['name']} / synthetic-large")
-    save(view, revision, lambda c: c["decider"] is not None
+    save(view, "decider", revision, lambda c: c["decider"] is not None
          and c["decider"]["model"] == "synthetic-decider"
          and c["decider"]["connection"] == connection["id"]
          and c["decider"]["consent"]
@@ -274,7 +283,7 @@ def managed_inference(view, backend):
     revision = view.read("snapshot")["revision"]
     view.select("Mode du décideur", "managed", option="Modèle ouvert géré par OMR")
     view.switch("J’autorise la classification locale")
-    save(view, revision, lambda c: c["decider"] is not None
+    save(view, "managed-decider", revision, lambda c: c["decider"] is not None
          and c["decider"].get("mode") == "managed" and c["decider"]["consent"])
     view.switch("J’autorise le téléchargement")
     view.button("Télécharger et vérifier s1d1")
@@ -902,6 +911,16 @@ def perform(args, report):
         report["state_files"] = inspect_state(folders, forbidden=(ephemeral_key,))
         report["passes"].append("targeted-state-files")
         require(not report.get("scope_errors"), "one_or_more_scopes_failed")
+    except Exception:
+        # Synthetic data only: the provider key is never displayed at this point.
+        if view is not None and report["phase"] == "configure-dom":
+            action = view.last_action
+            try:
+                screenshot("configure-failed")
+            except (RuntimeError, OSError, ValueError):
+                pass
+            view.last_action = action
+        raise
     finally:
         if view is not None:
             report["last_action"] = view.last_action

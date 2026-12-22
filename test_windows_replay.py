@@ -322,7 +322,7 @@ class DomJourneyTest(unittest.TestCase):
         view.text.side_effect = ["Enregistrement…", "Réglages enregistrés"]
         from ci import windows_webdriver
         with patch.object(windows_webdriver.time, "sleep"):
-            replay.save(view, 4, lambda config: config["enabled"])
+            replay.save(view, "decider", 4, lambda config: config["enabled"])
         self.assertEqual(view.read.call_count, 4)
         view.button.assert_not_called()
 
