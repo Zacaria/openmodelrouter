@@ -40,6 +40,7 @@ import { version } from "../package.json";
 import { command, errorMessage, saveSecret } from "./api";
 import { useErrorToast, useNotify } from "./notifications";
 import { NativeStrategies } from "./components/native-strategies";
+import { Consumption } from "./components/consumption";
 import { ContextMode } from "./components/context-mode";
 import { ChatPlayground } from "./chat-playground";
 import { SetupTour, readTour, saveTour } from "./setup-tour";
@@ -405,7 +406,9 @@ export default function App() {
           : r.profile === mode)),
   );
   const totals = usageTotals(filtered.filter((r) => r.mode !== "native"));
-  const comparisons = comparisonTotals(filtered);
+  const comparisons = comparisonTotals(
+    filtered.filter((r) => r.mode !== "native"),
+  );
   function navigationItem(name: Page) {
     const Icon = pageIcons[pages.indexOf(name)];
     return (
@@ -1299,52 +1302,19 @@ export default function App() {
             )}
             {page === "Consommation" && (
               <>
-                <div className="stats">
-                  <Stat
-                    label="TOKENS ENTRÉE OBSERVÉS"
-                    value={number(totals.input)}
-                    detail={`${totals.unknown} requête(s) partiellement non mesurée(s)`}
+                {filtered.some((r) => r.mode !== "native") && (
+                  <Consumption
+                    state={state}
+                    rows={filtered}
+                    period={period}
+                    onOpen={(row) => {
+                      setPage("Inspecteur");
+                      setSelected(row);
+                    }}
                   />
-                  <Stat
-                    label="TOKENS SORTIE OBSERVÉS"
-                    value={number(totals.output)}
-                    detail="Raisonnement inclus, si fourni"
-                  />
-                  <Stat
-                    label="ÉCART DE REPRICING · AUTO"
-                    value={money(comparisons.difference)}
-                    detail={`${comparisons.measured} reçu(s) comparable(s) · hors décideur`}
-                  />
-                </div>
-                <Card>
-                  <div className="section-heading">
-                    <h2>Détail des catégories</h2>
-                    <Badge>Pas une facture</Badge>
-                  </div>
-                  <div className="category-row">
-                    <div>
-                      <small>Cache lu · sous-catégorie</small>
-                      <strong>{number(totals.cache)}</strong>
-                    </div>
-                    <div>
-                      <small>Raisonnement · sous-catégorie</small>
-                      <strong>{number(totals.reasoning)}</strong>
-                    </div>
-                    <div>
-                      <small>Décideur · entrée + sortie séparées</small>
-                      <strong>{number(totals.decision)}</strong>
-                    </div>
-                  </div>
-                  <p className="muted">
-                    Cache et raisonnement ne sont pas ajoutés aux totaux. Un
-                    écart négatif signifie que le modèle choisi est plus cher
-                    que la référence. Les tarifs cache inconnus ne sont pas
-                    déduits.
-                  </p>
-                </Card>
-                <Card>
-                  <h2>Modèles & routes</h2>
-                  {!filtered.length ? (
+                )}
+                {!filtered.some((r) => r.mode !== "native") && (
+                  <Card>
                     <div className="empty">
                       <Gauge size={30} />
                       <h3>Aucune consommation observée</h3>
@@ -1353,48 +1323,100 @@ export default function App() {
                         apparaîtront ici.
                       </p>
                     </div>
-                  ) : (
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Modèle demandé / confirmé</th>
-                            <th>Mode</th>
-                            <th>Appels / erreurs</th>
-                            <th>Entrée / sortie</th>
-                            <th>Durée moyenne</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {routeStats(
-                            filtered.filter((r) => r.mode !== "native"),
-                          ).map((group) => (
-                            <tr key={group.key}>
-                              <td>
-                                <b>{group.model}</b>
-                                <small>{group.confirmed}</small>
-                                <small>
-                                  {state.config.connections.find(
-                                    (c) => c.id === group.rows[0].connection,
-                                  )?.name ?? "Connexion inconnue"}
-                                </small>
-                              </td>
-                              <td>{group.mode}</td>
-                              <td>
-                                {group.calls} / {group.failures}
-                              </td>
-                              <td>
-                                {number(usageTotals(group.rows).input)} /{" "}
-                                {number(usageTotals(group.rows).output)}
-                              </td>
-                              <td>{number(group.duration / group.calls)} ms</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </Card>
+                  </Card>
+                )}
+                {filtered.some((r) => r.mode !== "native") && (
+                  <details className="consumption-detail">
+                    <summary>Détail des tokens et des routes</summary>
+                    <Card>
+                      <div className="section-heading">
+                        <h2>Détail des catégories</h2>
+                        <Badge>Pas une facture</Badge>
+                      </div>
+                      <div className="category-row">
+                        <div>
+                          <small>Cache lu · sous-catégorie</small>
+                          <strong>{number(totals.cache)}</strong>
+                        </div>
+                        <div>
+                          <small>Raisonnement · sous-catégorie</small>
+                          <strong>{number(totals.reasoning)}</strong>
+                        </div>
+                        <div>
+                          <small>Décideur · entrée + sortie séparées</small>
+                          <strong>{number(totals.decision)}</strong>
+                        </div>
+                      </div>
+                      <p className="muted">
+                        Référence configurée · écart :{" "}
+                        {money(comparisons.difference)} · {comparisons.measured}{" "}
+                        reçu(s) comparables, hors décideur.
+                      </p>
+                      <p className="muted">
+                        Cache et raisonnement ne sont pas ajoutés aux totaux. Un
+                        écart négatif signifie que le modèle choisi est plus
+                        cher que la référence. Les tarifs cache inconnus ne sont
+                        pas déduits.
+                      </p>
+                    </Card>
+                    <Card>
+                      <h2>Modèles & routes</h2>
+                      {!filtered.length ? (
+                        <div className="empty">
+                          <Gauge size={30} />
+                          <h3>Aucune consommation observée</h3>
+                          <p>
+                            Les appels de vos clients et les tests explicites
+                            apparaîtront ici.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Modèle demandé / confirmé</th>
+                                <th>Mode</th>
+                                <th>Appels / erreurs</th>
+                                <th>Entrée / sortie</th>
+                                <th>Durée moyenne</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {routeStats(
+                                filtered.filter((r) => r.mode !== "native"),
+                              ).map((group) => (
+                                <tr key={group.key}>
+                                  <td>
+                                    <b>{group.model}</b>
+                                    <small>{group.confirmed}</small>
+                                    <small>
+                                      {state.config.connections.find(
+                                        (c) =>
+                                          c.id === group.rows[0].connection,
+                                      )?.name ?? "Connexion inconnue"}
+                                    </small>
+                                  </td>
+                                  <td>{group.mode}</td>
+                                  <td>
+                                    {group.calls} / {group.failures}
+                                  </td>
+                                  <td>
+                                    {number(usageTotals(group.rows).input)} /{" "}
+                                    {number(usageTotals(group.rows).output)}
+                                  </td>
+                                  <td>
+                                    {number(group.duration / group.calls)} ms
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </Card>
+                  </details>
+                )}
               </>
             )}
             {page === "Inspecteur" && (

@@ -28,6 +28,12 @@
   --warn-bg: #f7ead1;
   --error: #98392f;
   --error-bg: #f9e7df;
+  --m1: #8fb39a;
+  --m2: #3f7d5f;
+  --m3: #c0704a;
+  --m4: #7562a4;
+  --m5: #3b8191;
+  --m6: #a78332;
 
   color: var(--text);
   background: var(--bg);
@@ -52,6 +58,12 @@
     --warn-bg: #352c1d;
     --error: #ffb3a2;
     --error-bg: #38241f;
+    --m1: #cfe3c4;
+    --m2: #6fa883;
+    --m3: #e39b74;
+    --m4: #c2aceb;
+    --m5: #8bc7d5;
+    --m6: #e7cc7e;
   }
 }
 :root[data-theme="dark"] {
@@ -73,6 +85,12 @@
   --warn-bg: #352c1d;
   --error: #ffb3a2;
   --error-bg: #38241f;
+  --m1: #cfe3c4;
+  --m2: #6fa883;
+  --m3: #e39b74;
+  --m4: #c2aceb;
+  --m5: #8bc7d5;
+  --m6: #e7cc7e;
 }
 * {
   box-sizing: border-box;
@@ -1563,6 +1581,130 @@ summary {
   .overview-panels {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+}
+.consumption {
+  min-width: 0;
+}
+.consumption .card,
+.consumption-detail {
+  margin-top: 14px;
+}
+.consumption h2 {
+  font-family: var(--font-editorial);
+  font-size: 19px;
+  font-weight: 500;
+}
+.consumption-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.consumption-stats .stat {
+  min-width: 0;
+}
+.consumption-stats .stat strong {
+  font-size: clamp(17px, 2vw, 24px);
+  overflow-wrap: anywhere;
+}
+.consumption svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.consumption svg text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.chart-hit:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 3;
+  outline: none;
+}
+.cut-line {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-dasharray: 5 5;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.consumption-legend,
+.consumption-toggle {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.consumption-legend {
+  color: var(--muted);
+  margin: 8px 0;
+}
+.consumption-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+.consumption button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 7px 10px;
+}
+.consumption button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cut-grab {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.consumption button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.consumption-slider {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.consumption-slider input {
+  min-width: 0;
+  appearance: auto;
+  accent-color: var(--accent);
+}
+.consumption-selection .receipt {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .consumption-selection .receipt {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.consumption-selection .receipt small {
+  display: block;
+}
+.consumption-detail > summary {
+  cursor: pointer;
+  padding: 14px 0;
+}
+@media (max-width: 900px) {
+  .consumption-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {

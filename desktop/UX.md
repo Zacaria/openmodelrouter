@@ -14,6 +14,8 @@ Carry the same tokens through Fournisseurs, Chat, advanced screens, dialogs and 
 
 Keep the everyday path visible: État → Fournisseurs → Chat. Réglages stays directly accessible. Group Profils & règles, Stratégies natives, Consommation and Inspecteur under the native **Avancé** disclosure instead of presenting eight equal starting points.
 
+Consommation uses local receipts only: it shows list-price estimates, missing measurements, daily or hourly model use, a same-request strongest-model comparison, and session catch-ups. Score thresholds are an isolated simulation and never change configuration; older receipts fall back to configured quality when historical `route_quality` is absent. Selections open the existing Inspector. Native-session receipts are excluded.
+
 The disclosure starts closed on everyday pages and opens when an advanced page is selected, including native navigation events and existing shortcuts. Keep every destination, its selected state and receipt count; do not clear the chat or alter permissions when navigating. Native disclosure behavior must remain keyboard-accessible. Polling the engine must not close a disclosure the user opened.
 
 The Chat description must name both automatic profiles and direct models. Model ranking remains visible in Fournisseurs; provider onboarding and consent remain unchanged.
