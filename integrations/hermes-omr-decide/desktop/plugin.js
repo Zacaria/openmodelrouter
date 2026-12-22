@@ -1,4 +1,4 @@
-// The gateway event carries OMR's selection, not a provider-observed model.
+// The gateway event carries OMR's selection or receipt model.
 import { CHAT_OVERLAY_AREA, useChatOverlay } from '@hermes/plugin-sdk'
 import { useSyncExternalStore } from 'react'
 import { jsx } from 'react/jsx-runtime'
@@ -16,7 +16,7 @@ export default {
       if (model === null) selections.delete(sid)
       else {
         selections.delete(sid)
-        selections.set(sid, `OMR selected: ${model} · effort: ${effort || 'unspecified'}`)
+        selections.set(sid, effort == null ? model : `${model} · ${effort}`)
         if (selections.size > 256) selections.delete(selections.keys().next().value)
       }
       for (const listener of listeners) listener()

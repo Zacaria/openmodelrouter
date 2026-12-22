@@ -1,4 +1,7 @@
+import copy
+import hashlib
 import importlib.util
+import tempfile
 import json
 import logging
 import os
@@ -16,7 +19,10 @@ class Context:
     def get_config(self, key, default): return self.url if key == 'url' else self.settings.get(key, default)
     def emit_to_session(self, session, event, payload): self.events.append((session, event, payload)); return True
     def register_middleware(self, name, fn): self.fn = fn
-    def register_hook(self, name, fn): self.hook = fn
+    def register_hook(self, name, fn):
+        if not hasattr(self, 'hooks'): self.hooks = {}
+        self.hooks[name] = fn
+        if name == 'pre_llm_call': self.hook = fn
     def turn_origin(self): return self.origin
     def session_source(self): return self.source
     def fork_origin(self): return self.fork
@@ -74,10 +80,10 @@ class PluginTests(unittest.TestCase):
         self.turn('a longer question that stands on its own, with details')
         self.turn(HARD, session='other')
         self.assertEqual(self.ctx.events, [
-            ('session', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
-            ('session', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
-            ('session', 'selection', {'model': 'claude-haiku[1m]', 'effort': 'low'}),
-            ('other', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
+            ('session', 'selection', {'model': 'claude-opus', 'effort': 'low'}),
+            ('session', 'selection', {'model': 'claude-opus', 'effort': 'low'}),
+            ('session', 'selection', {'model': 'claude-haiku', 'effort': 'low'}),
+            ('other', 'selection', {'model': 'claude-opus', 'effort': 'low'}),
         ])
         self.turn(HARD, model='claude-sonnet-5-6')
         self.assertEqual(self.ctx.events[-1], ('session', 'selection', {'model': None, 'effort': None}))
@@ -108,6 +114,83 @@ class PluginTests(unittest.TestCase):
         self.ctx.hook(session_id='s', turn_id='t', user_message=HARD, platform='cli', model='claude-opus-5-6', is_first_turn=True)
         result = self.ctx.fn({'messages':[]}, session_id='s', turn_id='t', provider='claude-subscription-directsdk-experimental')
         self.assertEqual(result['request']['extra_body']['reasoning']['effort'], 'low')
+
+    def test_decision_effort_falls_back_to_request(self):
+        for reasoning, expected in (({'effort':'high'}, 'high'), ({'enabled':False, 'effort':'high'}, None), ('bad', None)):
+            with self.subTest(reasoning=reasoning):
+                self.plugin.register(self.ctx)
+                self.ctx.hook(session_id='s', turn_id='t', user_message=HARD, platform='cli', model='opus')
+                request = {'model':'opus[1m]', 'extra_body':{'reasoning':reasoning}}
+                with mock.patch.object(self.plugin.json, 'load', return_value={'model':'claude-opus', 'effort':None}):
+                    result = self.ctx.fn(request, session_id='s', turn_id='t', provider='claude-subscription-directsdk-experimental')
+                self.assertEqual(result['request']['model'], 'claude-opus[1m]')
+                self.assertEqual(self.ctx.events[-1][2], {'model':'claude-opus', 'effort':expected})
+
+    def test_proxy_receipts_and_identical_turn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'receipts.jsonl'
+            self.ctx.settings['proxy_receipts'] = str(path); self.plugin.register(self.ctx)
+            header = 'gwk_example'
+            session = hashlib.sha256(str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + header)).encode()).hexdigest()[:16]
+            rows = [{'session':session, 'timestamp':9, 'model_observed':'old'},
+                    {'session':'other', 'timestamp':11, 'model_observed':'wrong'},
+                    {'session':session, 'timestamp':11, 'model_observed':'first', 'effort_transmitted':'low'},
+                    {'session':session, 'timestamp':12, 'model_observed':'actual', 'effort_transmitted':'high'}]
+            path.write_text('broken\n' + ''.join(json.dumps(row) + '\n' for row in rows))
+            request = {'model':'omr/economy', 'extra_headers':{'SESSION_ID':header}}
+            original = copy.deepcopy(request)
+            for turn_id in ('1', '2'):
+                before = list(self.ctx.events)
+                self.ctx.hook(session_id='s', turn_id=turn_id, user_message=HARD, platform='desktop', model='omr/economy')
+                self.assertEqual(self.ctx.events, before)
+                self.assertIsNone(self.ctx.fn(request, session_id='s', turn_id=turn_id, provider='custom', base_url='http://127.0.0.1:8766/v1/'))
+                self.assertEqual(request, original)
+                self.ctx.hooks['post_api_request'](session_id='s', turn_id=turn_id, started_at=10)
+                self.assertEqual(self.ctx.events[-1][2], {'model':'actual', 'effort':'high'})
+            self.assertTrue(all(event[2]['model'] == 'actual' for event in self.ctx.events))
+            self.assertEqual(self.seen, [])
+
+    def test_proxy_receipt_retry_uuid_and_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'receipts.jsonl'
+            header = '{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}'
+            session = hashlib.sha256(str(uuid.UUID(header)).encode()).hexdigest()[:16]
+            older = {'session':session, 'timestamp':9, 'model_observed':'old'}
+            path.write_bytes(b'x' * (256 * 1024) + b'\n' + json.dumps(older).encode() + b'\n')
+            self.ctx.settings['proxy_receipts'] = str(path); self.plugin.register(self.ctx)
+            self.ctx.hook(session_id='s', turn_id='t', user_message=HARD, platform='desktop', model='omr/economy')
+            self.ctx.fn({'extra_headers':{'session_id':header}}, session_id='s', turn_id='t', provider='custom', base_url='http://127.0.0.1:8766/v1')
+            def append(_):
+                self.assertEqual(self.ctx.events, [])
+                with path.open('a') as f:
+                    f.write(json.dumps({'session':session, 'timestamp':10, 'model_requested':'fallback', 'effort_transmitted':'invalid'}) + '\n')
+            with mock.patch.object(self.plugin.time, 'sleep', side_effect=append) as sleep:
+                self.ctx.hooks['post_api_request'](session_id='s', turn_id='t', started_at=10)
+            self.assertEqual(sleep.call_count, 1)
+            self.assertEqual(self.ctx.events[-1][2], {'model':'fallback', 'effort':None})
+
+    def test_proxy_scope_and_missing_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'receipts.jsonl'
+            header = 'gwk_example'
+            session = hashlib.sha256(str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + header)).encode()).hexdigest()[:16]
+            path.write_text(json.dumps({'session':session, 'timestamp':11, 'model_observed':'wrong'}) + '\n')
+            self.ctx.settings['proxy_receipts'] = str(path); self.plugin.register(self.ctx)
+            request = {'extra_headers':{'session_id':header}}
+            for turn_id, source, child in (('1', 'kanban', False), ('2', 'gui', True)):
+                self.ctx.source, self.ctx.child = source, child
+                self.ctx.hook(session_id='s', turn_id=turn_id, user_message=HARD, platform='desktop', model='omr/economy')
+                self.assertIsNone(self.ctx.fn(request, session_id='s', turn_id=turn_id, provider='custom', base_url='http://127.0.0.1:8766/v1'))
+                self.ctx.hooks['post_api_request'](session_id='s', turn_id=turn_id, started_at=10)
+            self.ctx.source, self.ctx.child = 'gui', False
+            self.ctx.hook(session_id='s', turn_id='3', user_message=HARD, platform='desktop', model='omr/economy')
+            self.ctx.fn(request, session_id='s', turn_id='3', provider='custom', base_url='http://127.0.0.1:9999/v1')
+            self.ctx.hooks['post_api_request'](session_id='s', turn_id='3', started_at=10)
+            path.unlink()
+            self.ctx.fn(request, session_id='s', turn_id='3', provider='custom', base_url='http://127.0.0.1:8766/v1')
+            self.ctx.hooks['post_api_request'](session_id='s', turn_id='3', started_at=10)
+            self.assertEqual(self.ctx.events, [])
+            self.assertEqual(self.seen, [])
 
     def test_only_chats_are_routed(self):
         for platform in ('kanban', 'cron', 'subagent', ''):

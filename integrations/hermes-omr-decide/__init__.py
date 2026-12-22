@@ -1,8 +1,10 @@
 """Select a model locally; Hermes still calls the subscription provider directly."""
+import hashlib
 import json
 import logging
 import os
 import threading
+import time
 import urllib.request
 import uuid
 from collections import OrderedDict
@@ -29,6 +31,8 @@ def register(ctx):
     if parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', '::1', 'localhost') or parsed.username or parsed.password:
         raise ValueError('OMR decide URL must be loopback HTTP')
     providers = {p.strip() for p in ctx.get_config('providers', DEFAULT_PROVIDERS).split(',') if p.strip()}
+    proxy_url = ctx.get_config('proxy_url', 'http://127.0.0.1:8766/v1').rstrip('/')
+    proxy_receipts = os.path.expanduser(ctx.get_config('proxy_receipts', '~/.local/share/omr/hermes-engine/receipts.jsonl'))
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     turns, previous, displayed = OrderedDict(), OrderedDict(), OrderedDict()
     log_selection = ctx.get_config('log_selection', True) is not False
@@ -55,12 +59,17 @@ def register(ctx):
         except Exception:
             pass  # A display failure must never affect routing.
         if log_selection and changed:
-            logging.getLogger(__name__).info('OMR selected %s; effort %s', model or 'unavailable', effort or 'unspecified')
+            message = 'OMR selected %s' + ('; effort %s' if effort is not None else '')
+            args = (model or 'unavailable', effort) if effort is not None else (model or 'unavailable',)
+            logging.getLogger(__name__).info(message, *args)
 
     def on_turn(session_id='', turn_id='', user_message=None, platform='', model='', is_first_turn=False, **_):
         """Runs once per turn with the text as typed, before memory and plugin context are added."""
         if platform in NOT_CHAT_PLATFORMS or ctx.session_source() not in CHAT_SOURCES or os.environ.get('HERMES_KANBAN_TASK'): return
         if ctx.fork_origin() or ctx.in_delegated_child(): return  # background review, side question, delegated agent
+        if isinstance(model, str) and model.startswith('omr/'):
+            with lock: remember(turns, (session_id, turn_id), {'proxy': True})
+            return
         if 'opus' not in (model or ''):  # another model was picked by hand for this chat
             with lock: publish(session_id, None, None)
             return
@@ -86,33 +95,84 @@ def register(ctx):
         remember(previous, session_id, result)
         return result
 
-    def middleware(request, provider=None, session_id='', turn_id='', **_):
-        if provider not in providers or not isinstance(request, dict): return None
+    def middleware(request, provider=None, session_id='', turn_id='', base_url='', **_):
+        if not isinstance(request, dict): return None
         with lock:
             turn = turns.get((session_id, turn_id))
             if turn is None: return None
+            if turn.get('proxy'):
+                try:
+                    headers = request.get('extra_headers')
+                    if isinstance(base_url, str) and base_url.rstrip('/') == proxy_url and isinstance(headers, dict):
+                        header = next((v for k, v in headers.items() if isinstance(k, str) and k.lower() == 'session_id'), None)
+                        if isinstance(header, str) and header:
+                            try: session = str(uuid.UUID(header))
+                            except ValueError: session = str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + header))
+                            turn['receipt_session'] = hashlib.sha256(session.encode()).hexdigest()[:16]
+                except Exception: pass
+                return None
+            if provider not in providers: return None
             if 'result' not in turn:
                 turn['result'] = None  # a failure also holds for the whole turn: no model change halfway
                 try: turn['result'] = decide(session_id, turn)
                 except Exception: logging.getLogger(__name__).warning('OMR decision unavailable; using session model')
                 result = turn['result']
-                selected = result['model'] if result else None
-                if selected and str(request.get('model', '')).endswith('[1m]') and not selected.endswith('[1m]'):
-                    selected += '[1m]'
-                publish(session_id, selected, result.get('effort') if result else None)
+                selected = result['model'].removesuffix('[1m]') if result else None
+                effort = result.get('effort') if result else None
+                if result and effort is None:
+                    extra = request.get('extra_body')
+                    reasoning = extra.get('reasoning') if isinstance(extra, dict) else None
+                    if isinstance(reasoning, dict) and reasoning.get('enabled') is not False:
+                        effort = reasoning.get('effort')
+                        if effort not in EFFORTS: effort = None
+                publish(session_id, selected, effort)
             result = turn['result']
         if result is None: return None
         new = dict(request)
         new['model'] = result['model']
         if str(request.get('model', '')).endswith('[1m]') and not new['model'].endswith('[1m]'): new['model'] += '[1m]'
         if result.get('effort') is not None:
-            extra = dict(new.get('extra_body') or {})
-            reasoning = dict(extra.get('reasoning') or {})
+            extra = dict(new['extra_body']) if isinstance(new.get('extra_body'), dict) else {}
+            reasoning = dict(extra['reasoning']) if isinstance(extra.get('reasoning'), dict) else {}
             reasoning['effort'] = result['effort']
             if result['effort'] == 'none': reasoning['enabled'] = False
             extra['reasoning'] = reasoning
             new['extra_body'] = extra
         return {'request': new, 'source': 'omr-decide', 'reason': f"{result.get('route', '')} {result.get('rule', '')}"}
 
+    def post_request(session_id='', turn_id='', started_at=None, **_):
+        try:
+            with lock:
+                turn = turns.get((session_id, turn_id))
+                receipt_session = turn.get('receipt_session') if turn else None
+            if not receipt_session or not isinstance(started_at, (int, float)): return
+            deadline = time.monotonic() + 0.5
+            while True:
+                with open(proxy_receipts, 'rb') as f:
+                    f.seek(0, os.SEEK_END)
+                    offset = max(0, f.tell() - 256 * 1024)
+                    f.seek(offset)
+                    data = f.read(256 * 1024)
+                if offset: data = data.partition(b'\n')[2]
+                for line in reversed(data.splitlines()):
+                    try: receipt = json.loads(line)
+                    except (ValueError, UnicodeError): continue
+                    if not isinstance(receipt, dict) or receipt.get('session') != receipt_session: continue
+                    timestamp = receipt.get('timestamp')
+                    if not isinstance(timestamp, (int, float)) or not timestamp >= started_at: continue
+                    model = receipt.get('model_observed') or receipt.get('model_requested')
+                    if not isinstance(model, str) or not model: return
+                    effort = receipt.get('effort_transmitted')
+                    if effort not in EFFORTS: effort = None
+                    with lock:
+                        if turns.get((session_id, turn_id)) is turn: publish(session_id, model, effort)
+                    return
+                remaining = deadline - time.monotonic()
+                if remaining <= 0: return
+                time.sleep(min(0.1, remaining))
+        except Exception:
+            pass
+
     ctx.register_hook('pre_llm_call', on_turn)
+    ctx.register_hook('post_api_request', post_request)
     ctx.register_middleware('llm_request', middleware)
