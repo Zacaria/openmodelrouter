@@ -26,7 +26,7 @@ Les paquets embarquent les autorités publiques certifi 2026.10.23 pour vérifie
 
 Brancher Codex CLI sur Desktop et l'abonnement ChatGPT : [docs/codex-desktop.md](../docs/codex-desktop.md).
 
-1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration » le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
+1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration », dans Réglages, le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
 Le choix du type de fournisseur propose les valeurs usuelles Ollama, LiteLLM et OpenRouter ; Codex conserve son parcours natif sans import de token. Le chemin du fichier éditable et « Charger le fichier » sont dans Fournisseurs : voir [PROVIDERS-FILE.md](PROVIDERS-FILE.md) pour modifier les réglages hors UI, les refus et les consentements.
 
 2. Ajouter la clé via « Enregistrer dans le coffre OS » si l'API l'exige. Sur Linux, un service Secret Service déverrouillé est nécessaire. En cas d'erreur, aucun repli non chiffré n'est utilisé.
@@ -64,6 +64,8 @@ Vérifications visuelles hors runtime : `uv run --python 3.13.5 --with pillow==1
 Le replay utilise uniquement une clé factice dans un coffre jetable, des serveurs API synthétiques et le vrai téléchargement public s1d1 explicitement déclenché. Il vérifie reprise après interruption, trois modes, refus/reprise API, vrais protocoles SystemOne, annulation atomique, décision ONNX non constante, arrêt du groupe gelé et relance sans auto-démarrage. Aucun fournisseur payant ni checkpoint Imajev n’est qualifié par ces fixtures.
 
 ## Mesures
+
+Pour une connexion distante, « Chercher le prix » consulte Token Ledger après votre clic ; choisissez le modèle pour remplir ses deux prix, qui restent modifiables.
 
 Niveaux qualité, prix par million de tokens en USD et sortie attendue sont déclarés par l'utilisateur. Aucun gain de qualité ou d'économie n'est garanti. Le repricing d'une référence utilise le même volume observé, sans facture de souscription, réduction cache ou économie de tokens inventée. Le surcoût du décideur est séparé. Sans référence ni prix, la comparaison est non mesurée. Sans historique direct local, le classement personnel est vide.
 

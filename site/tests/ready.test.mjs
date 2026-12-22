@@ -17,5 +17,15 @@ test("built landing contains the real desktop screenshots in both languages", ()
     for (const name of ["status", "inspector", "effort", "receipt"])
       assert.match(html, new RegExp(`/assets/app/${name}\\.webp`));
     assert.doesNotMatch(html, /scenario-explorer|data-scenario=/);
+    assert.match(html, /ANTHROPIC_AUTH_TOKEN/);
+    assert.match(html, /Anthropic\s+Messages/);
+    assert.match(
+      html,
+      lang === "fr" ? /données synthétiques/ : /synthetic example data/,
+    );
+    assert.doesNotMatch(
+      html,
+      /Requests from a Terminal-Bench run|Requêtes d&#x27;un run Terminal-Bench/,
+    );
   }
 });

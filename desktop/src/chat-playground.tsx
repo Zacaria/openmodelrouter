@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { useChat } from "@ai-sdk/react";
 import { errorMessage } from "./api";
-import { useErrorToast } from "./notifications";
+import { formatDuration } from "./metrics";
 import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDown, MessageSquare, Send, Square } from "lucide-react";
 import { Button, Field } from "./components/ui";
@@ -68,11 +74,13 @@ export function ChatPlayground({
   } | null>(null);
   const [generation, setGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [hasMessages, setHasMessages] = useState(false);
   const choose = (route: string) => {
     for (const group of groups) {
       const model = group.models.find((m) => m.route === route);
       if (model) {
         setSelection({ model, provider: group.name });
+        setHasMessages(false);
         setGeneration((n) => n + 1);
         return;
       }
@@ -81,12 +89,19 @@ export function ChatPlayground({
   return (
     <section className="panel chat-panel" aria-label="Playground Chat">
       <h2>Conversation</h2>
-      <p className="warning">
-        Chaque envoi transmet la conversation au modèle sélectionné et, en
-        routage automatique, au décideur configuré. Votre accès peut être
-        facturé. Aucun historique n’est enregistré. Changer de modèle ou de
-        profil efface la conversation.
+      <p className="chat-intro">
+        Votre conversation est envoyée au modèle choisi et peut être facturée.
       </p>
+      <details className="chat-privacy">
+        <summary>Ce qui est envoyé et gardé</summary>
+        <p>
+          Chaque envoi transmet la conversation au modèle sélectionné et, en
+          mode automatique, au décideur configuré. Votre accès peut être
+          facturé. Aucun historique n’est enregistré. Le texte reste en mémoire
+          jusqu’à la fermeture du Chat ou une nouvelle conversation. Changer de
+          modèle ou de profil efface la conversation.
+        </p>
+      </details>
       {!groups.length ? (
         <div className="empty">
           <MessageSquare size={32} />
@@ -142,12 +157,21 @@ export function ChatPlayground({
               </SelectPrimitive.Root>
             </Field>
             <Button
-              disabled={busy || !selection}
-              onClick={() => setGeneration((n) => n + 1)}
+              variant="secondary"
+              disabled={busy || !selection || !hasMessages}
+              onClick={() => {
+                setHasMessages(false);
+                setGeneration((n) => n + 1);
+              }}
             >
               Nouvelle conversation
             </Button>
           </div>
+          {hasMessages && (
+            <p className="chat-reset-hint">
+              Changer de modèle ou de profil efface la conversation.
+            </p>
+          )}
           {selection ? (
             <ChatConversation
               key={`${selection.model.route}/${generation}`}
@@ -158,6 +182,7 @@ export function ChatPlayground({
                 g.models.some((m) => m.route === selection.model.route),
               )}
               onBusy={setBusy}
+              onHasMessages={setHasMessages}
             />
           ) : (
             <div className="empty">
@@ -175,18 +200,36 @@ export function ChatPlayground({
   );
 }
 
-function ChatConversation({
+export function handleComposerKey(
+  event: KeyboardEvent<HTMLTextAreaElement>,
+  canSend: boolean,
+  send: () => void,
+) {
+  if (
+    event.key === "Enter" &&
+    !event.shiftKey &&
+    !event.nativeEvent.isComposing &&
+    canSend
+  ) {
+    event.preventDefault();
+    send();
+  }
+}
+
+export function ChatConversation({
   model,
   provider,
   revision,
   available,
   onBusy,
+  onHasMessages,
 }: {
   model: ChatModel;
   provider: string;
   revision: number;
   available: boolean;
   onBusy: (busy: boolean) => void;
+  onHasMessages: (hasMessages: boolean) => void;
 }) {
   const [session] = useState(() => crypto.randomUUID());
   const [pinnedRevision] = useState(revision);
@@ -215,17 +258,14 @@ function ChatConversation({
   const active = status === "submitted" || status === "streaming";
   const busy = active || stopping;
   const changed = revision !== pinnedRevision || !available;
-  useErrorToast(
+  const errorText =
     result?.type === "error"
       ? result.receipt?.error
         ? errorMessage(result.receipt.error)
         : chatError(result.code)
       : error
         ? chatError(error)
-        : changed
-          ? "La configuration a changé. Démarrez une nouvelle conversation pour utiliser les réglages actuels."
-          : "",
-  );
+        : "";
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     onBusy(busy);
@@ -237,10 +277,14 @@ function ChatConversation({
     [transport],
   );
   useEffect(() => {
+    onHasMessages(messages.length > 0);
+  }, [messages.length, onHasMessages]);
+  useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
   const send = () => {
-    if (!input.trim() || busy || sealed || changed) return;
+    if (!input.trim() || busy || sealed || changed || status === "error")
+      return;
     const text = input;
     setInput("");
     setResult(null);
@@ -260,7 +304,8 @@ function ChatConversation({
         </strong>
         <code>{model.route}</code>
         <small>
-          {model.protocol} · 4 096 tokens de sortie maximum · 120 s maximum
+          {model.protocol} · 4 096 tokens de sortie maximum ·{" "}
+          {formatDuration(120000)} maximum
         </small>
         {model.route.startsWith("omr/") && (
           <small>
@@ -302,15 +347,10 @@ function ChatConversation({
               : "Connexion au modèle…"
             : result?.type === "finish"
               ? "Réponse terminée · identité confirmée"
-              : result?.type === "error"
-                ? result.receipt?.error
-                  ? errorMessage(result.receipt.error)
-                  : chatError(result.code)
-                : error
-                  ? chatError(error)
-                  : sealed
-                    ? "Conversation arrêtée. Démarrez une nouvelle conversation."
-                    : ""}
+              : errorText ||
+                (sealed
+                  ? "Conversation arrêtée. Démarrez une nouvelle conversation."
+                  : "")}
       </div>
       {result?.receipt && (
         <div className="chat-receipt">
@@ -322,15 +362,7 @@ function ChatConversation({
               Modèle confirmé : <code>{result.receipt.model_observed}</code>
             </span>
           )}
-          <span>
-            Transport : {result.receipt.status}
-            {result.http_status ? ` · HTTP ${result.http_status}` : ""}
-          </span>
-          {result.receipt.error && (
-            <span>
-              Motif : <code>{result.receipt.error}</code>
-            </span>
-          )}
+          {result.http_status ? <span>HTTP {result.http_status}</span> : null}
         </div>
       )}
       {result?.type === "error" && result.http_status && !result.receipt && (
@@ -356,6 +388,17 @@ function ChatConversation({
           id={`chat-input-${session}`}
           value={input}
           onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) =>
+            handleComposerKey(
+              event,
+              !!input.trim() &&
+                !busy &&
+                !sealed &&
+                !changed &&
+                status !== "error",
+              send,
+            )
+          }
           maxLength={128 * 1024}
           rows={3}
           disabled={busy || sealed || changed || status === "error"}
@@ -384,7 +427,11 @@ function ChatConversation({
               Envoyer
             </Button>
           )}
-          <small>Texte uniquement · aucun repli ni relance automatique</small>
+          <small>
+            Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne
+            <br />
+            Texte uniquement · aucun repli ni relance automatique
+          </small>
         </div>
       </form>
     </div>

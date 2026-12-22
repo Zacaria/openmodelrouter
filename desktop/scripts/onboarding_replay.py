@@ -284,6 +284,7 @@ try:
         "onboarding can be skipped without a decider",
         "Brancher OMR, à votre rythme" not in text(),
     )
+    button("Réglages")
     button("Reprendre la configuration")
     fill("Nom de la connexion guidée", "Fixture locale")
     fill("URL API du parcours guidé", f"http://127.0.0.1:{server.server_port}/v1")
@@ -511,6 +512,7 @@ try:
     check(
         "restart reloads synthetic key from OS vault", state["secret_states"] == [conn]
     )
+    button("Réglages")
     button("Reprendre la configuration")
     check("assistant can resume persisted choices", "3. Routage" in text())
     screen("03-resumed")

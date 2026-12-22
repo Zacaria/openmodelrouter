@@ -58,6 +58,10 @@ export type Receipt = {
   effort_transmitted?: string | null;
   effort_source?: "harness" | "decider" | "model" | null;
   decision_score?: number | null;
+  route_quality?: number | null;
+  session?: string | null;
+  reason?: string | null;
+  prices?: { input_price: number | null; output_price: number | null } | null;
   model_observed?: string | null;
   elapsed_ms?: number;
   usage: Usage;
@@ -97,6 +101,11 @@ export type NativeReceipt = {
   permission_denials: number;
 };
 export type Snapshot = {
+  routing?: {
+    score_cuts: [number, number] | null;
+    qualities: Record<string, number>;
+    levels?: [number, number, number];
+  };
   managed?: {
     supported?: boolean;
     checkpoint: string;

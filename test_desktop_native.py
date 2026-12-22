@@ -302,11 +302,15 @@ class NativeTests(unittest.TestCase):
             stopping=False,
             snapshot=lambda: {"native": {"active": False}},
         )
-        requests = io.StringIO(
-            json.dumps({"command": "init", "key": "s" * 64})
-            + "\n"
-            + json.dumps({"command": "shutdown", "force": False})
-            + "\n"
+        requests = io.TextIOWrapper(
+            io.BytesIO(
+                (
+                    json.dumps({"command": "init", "key": "s" * 64})
+                    + "\n"
+                    + json.dumps({"command": "shutdown", "force": False})
+                    + "\n"
+                ).encode()
+            )
         )
         with (
             patch.object(desktop_sidecar, "Runtime", return_value=runtime),

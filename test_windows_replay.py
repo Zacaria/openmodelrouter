@@ -204,7 +204,7 @@ class WebDriverProtocolTest(unittest.TestCase):
             self.assertEqual(
                 caps["ms:edgeOptions"]["debuggerAddress"], "127.0.0.1:9222"
             )
-            self.assertTrue(any(path.endswith("/clear") for path, _ in calls))
+            self.assertTrue(any(path.endswith("/value") and b["text"] == "\ue009a\ue003" for path, b in calls))
             self.assertTrue(
                 any(
                     path.endswith("/value") and b["text"] == "API synthétique locale"
@@ -308,6 +308,29 @@ class RoutingReplayTest(unittest.TestCase):
 
 
 class DomJourneyTest(unittest.TestCase):
+    def test_autosave_requires_new_revision_values_and_saved_indicator(self):
+        from unittest.mock import Mock, patch
+        from ci import windows_replay as replay
+
+        view = Mock()
+        view.read.side_effect = [
+            {"revision": 4, "config": {"enabled": True}},
+            {"revision": 5, "config": {"enabled": False}},
+            {"revision": 5, "config": {"enabled": True}},
+            {"revision": 5, "config": {"enabled": True}},
+        ]
+        view.text.side_effect = [
+            "Réglages enregistrés",
+            "Réglages enregistrés",
+            "Enregistrement…",
+            "Réglages enregistrés",
+        ]
+        from ci import windows_webdriver
+        with patch.object(windows_webdriver.time, "sleep"):
+            replay.save(view, "decider", 4, lambda config: config["enabled"])
+        self.assertEqual(view.read.call_count, 4)
+        view.button.assert_not_called()
+
     def test_configuration_is_only_dom_actions_and_ipc_reads(self):
         from ci import windows_replay as replay
 
@@ -317,6 +340,13 @@ class DomJourneyTest(unittest.TestCase):
             def __init__(self):
                 self.actions = []
                 self.revision = 0
+                self.large_added = False
+
+            def page(self, label):
+                self.actions.append(("page", label))
+
+            def open_details(self, label, scope=""):
+                self.actions.append(("open_details", label))
 
             def button(self, label):
                 self.actions.append(("button", label))
@@ -328,8 +358,10 @@ class DomJourneyTest(unittest.TestCase):
 
             def click(self, selector):
                 self.actions.append(("click", selector))
+                if "catalogue-option" in selector:
+                    self.large_added = True
 
-            def select(self, label, value, scope=""):
+            def select(self, label, value, scope="", option=None):
                 self.actions.append(("select", label, value))
 
             def switch(self, label, scope=""):
@@ -337,26 +369,28 @@ class DomJourneyTest(unittest.TestCase):
 
             def read(self, command):
                 self.actions.append(("read", command))
+                self.revision += 1
                 return {
                     "revision": self.revision,
                     "port": 12345,
                     "config": {
+                        "baseline": "large",
+                        "decider": {"model": "synthetic-decider", "connection": "fixture-connection", "consent": True},
                         "connections": [
                             {
                                 "id": "fixture-connection",
+                                "name": "API synthétique locale",
+                                "url": "http://127.0.0.1:23456/v1",
                                 "transport": "pi-ai",
                                 "models": [
                                     {
-                                        "id": "small",
-                                        "upstream": "synthetic-small",
-                                        "quality": 1,
+                                        "id": "small", "upstream": "synthetic-small", "quality": 1,
+                                        "tools": True, "protocols": ["chat"], "input_price": 1, "output_price": 2,
                                     },
-                                    {
-                                        "id": "large",
-                                        "upstream": "synthetic-large",
-                                        "quality": 3,
-                                    },
-                                ],
+                                ] + ([{
+                                    "id": "large", "upstream": "synthetic-large", "quality": 3,
+                                    "enabled": True, "input_price": 10, "output_price": 20,
+                                }] if self.large_added else []),
                             }
                         ]
                     },
@@ -366,7 +400,7 @@ class DomJourneyTest(unittest.TestCase):
                 pass
 
             def text(self):
-                return "Réglages appliqués"
+                return "Réglages enregistrés"
 
         class Backend:
             url = "http://127.0.0.1:23456"
@@ -374,6 +408,10 @@ class DomJourneyTest(unittest.TestCase):
 
         view = TraceView()
         replay.configure(view, Backend())
+        self.assertLess(view.actions.index(("button", "Passer la visite")), view.actions.index(("page", "État")))
+        self.assertLess(view.actions.index(("page", "État")), view.actions.index(("button", "Configurer OMR")))
+        self.assertIn(("open_details", "synthetic-small"), view.actions)
+        self.assertIn(("open_details", "synthetic-large"), view.actions)
         self.assertIn(("select", "Qualité déclarée du répondant", "1"), view.actions)
         self.assertTrue(
             all(a == ("read", "snapshot") for a in view.actions if a[0] == "read")

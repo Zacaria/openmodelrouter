@@ -367,6 +367,8 @@ fn allowed(command: &str) -> bool {
             | "managed"
             | "test_decision"
             | "benchmark_refresh"
+            | "price_search"
+            | "price_offers"
             | "subscription"
             | "portal"
     )
@@ -1030,6 +1032,8 @@ for line in sys.stdin:
         }
         assert!(allowed("save_config"));
         assert!(allowed("test_generation"));
+        assert!(allowed("price_search"));
+        assert!(allowed("price_offers"));
         for command in ["chat_start", "chat_poll", "chat_cancel"] {
             assert!(allowed(command));
         }

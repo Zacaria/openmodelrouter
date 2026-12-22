@@ -59,6 +59,17 @@ export class ConfigAutosave {
       this.schedule();
     }
   }
+  // Quitting must stay possible when the engine refuses the draft.
+  async leave<T>(action: () => Promise<T>): Promise<T> {
+    this.paused++;
+    try {
+      await this.flush().catch(() => {});
+      return await action();
+    } finally {
+      this.paused--;
+      this.schedule();
+    }
+  }
   async discard() {
     this.dispose();
     this.pending = null;

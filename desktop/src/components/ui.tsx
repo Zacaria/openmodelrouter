@@ -226,11 +226,31 @@ export function Field({
   children: React.ReactNode;
   hint?: string;
 }) {
+  const hintId = React.useId();
+  if (!hint) {
+    return (
+      <label className="field">
+        <span>{label}</span>
+        {children}
+      </label>
+    );
+  }
+  const control = React.isValidElement<{ "aria-describedby"?: string }>(
+    children,
+  )
+    ? React.cloneElement(children, {
+        "aria-describedby": [children.props["aria-describedby"], hintId]
+          .filter(Boolean)
+          .join(" "),
+      })
+    : children;
   return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
-    </label>
+    <div className="field">
+      <label style={{ display: "contents" }}>
+        <span>{label}</span>
+        {control}
+      </label>
+      <small id={hintId}>{hint}</small>
+    </div>
   );
 }

@@ -4,6 +4,8 @@ import { Button } from "./components/ui";
 import { useErrorToast } from "./notifications";
 
 const KEY = "omr:setup-tour:v1";
+export const tourUnavailable =
+  "Cette étape n’est pas accessible. Vos réglages sont conservés. Retrouvez « Visite guidée » dans Réglages › Aide et version.";
 type Progress = { open: boolean; step: number };
 export type TourPage =
   "Fournisseurs" | "Profils & règles" | "État" | "Inspecteur";
@@ -111,18 +113,12 @@ export function SetupTour({
   const [run, setRun] = useState(true);
   const [failed, setFailed] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
-  useErrorToast(
-    failed !== null
-      ? "Cette étape n’est pas accessible. Vos réglages sont conservés."
-      : "",
-  );
+  useErrorToast(failed !== null ? tourUnavailable : "");
   return (
     <>
       {failed !== null && (
         <div className="alert error" role="alert">
-          <span>
-            Cette étape n’est pas accessible. Vos réglages sont conservés.
-          </span>
+          <span>{tourUnavailable}</span>
           <Button
             onClick={() => {
               setAttempt(attempt + 1);

@@ -30,10 +30,10 @@
           ></a
         >
         <nav aria-label="Main navigation" class="desktop-nav">
-          <a href="#route">How it works</a><a href="#effort">Effort</a
-          ><a href="#recu">Receipts</a><a href="#savings">Terminal-Bench</a
-          ><a href="#fonctionnement">Get started</a><a href="#faq">FAQ</a
-          ><a href="#disponibilite">Download</a>
+          <a href="#route">How it works</a><a href="#claude">Claude Code</a
+          ><a href="#effort">Effort</a><a href="#recu">Receipts</a
+          ><a href="#savings">Terminal-Bench</a
+          ><a href="#fonctionnement">Get started</a><a href="#faq">FAQ</a>
         </nav>
         <div class="header-right">
           <nav aria-label="Language" class="language-switch">
@@ -91,8 +91,9 @@
         hidden=""
         id="mobile-nav"
       >
-        <a href="#route">How it works</a><a href="#effort">Effort</a
-        ><a href="#recu">Receipts</a><a href="#savings">Terminal-Bench</a
+        <a href="#route">How it works</a><a href="#claude">Claude Code</a
+        ><a href="#effort">Effort</a><a href="#recu">Receipts</a
+        ><a href="#savings">Terminal-Bench</a
         ><a href="#fonctionnement">Get started</a><a href="#faq">FAQ</a
         ><a href="#disponibilite">Download</a>
       </nav>
@@ -254,9 +255,9 @@
             <figure class="product-figure hero-product">
               <img
                 src="/assets/app/status.webp"
-                width="2400"
-                height="1043"
-                alt="OMR Desktop status screen with the Economy, Balanced, Quality and Direct routes"
+                width="1280"
+                height="900"
+                alt="OMR Desktop status screen showing routing profiles and example connections"
                 loading="eager"
                 fetchpriority="high"
               />
@@ -277,34 +278,75 @@
           <figure class="product-figure">
             <img
               src="/assets/app/inspector.webp"
-              width="2280"
-              height="1252"
-              alt="OMR Desktop activity: one Codex session in Economy mode moving from gpt-6.1-sol to gpt-6.1-terra"
+              width="1280"
+              height="900"
+              alt="OMR Desktop inspector showing example requests"
               loading="lazy"
             />
             <figcaption>
-              Requests from a Terminal-Bench run, 18 November 2026.
+              Screenshots show the French app with synthetic example data.
             </figcaption>
           </figure>
+        </div>
+      </section>
+      <section class="section benefit" id="claude">
+        <div class="wrap">
+          <div class="benefit-head">
+            <p class="eyebrow">Claude Code</p>
+            <h2>
+              Claude Code works too.<br /><em>Same name, same routing.</em>
+            </h2>
+            <p>
+              Give Claude Code your local OMR address and key. OMR picks a model
+              for each message, and for its sub-agents.
+            </p>
+          </div>
+          <div class="command-card">
+            <div class="command-head">
+              <span>macOS or Linux terminal</span
+              ><button type="button" data-copy-command>Copy</button>
+            </div>
+            <pre
+              tabindex="0"
+              aria-label="macOS or Linux terminal"
+            ><code id="claude-command">export ANTHROPIC_BASE_URL="http://127.0.0.1:PORT"
+export ANTHROPIC_AUTH_TOKEN="LOCAL_KEY"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="omr/economy"
+claude --model omr/economy</code></pre>
+          </div>
+          <p class="command-note">
+            The Status screen shows the address and the key. Leave out the final
+            <code>/v1</code>. The port and the key change when OMR restarts.
+          </p>
+          <p class="command-note">
+            In the app, the models you connected do the answering. To have
+            Claude models answer, use the command-line gateway.
+            <a
+              href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md"
+              >Read the guide</a
+            >
+          </p>
         </div>
       </section>
       <section class="section benefit" id="effort">
         <div class="wrap">
           <div class="benefit-head">
-            <p class="eyebrow">Effort</p>
-            <h2>Set the effort once.<br /><em>OMR sends it every time.</em></h2>
+            <p class="eyebrow">Routing profiles</p>
+            <h2>
+              Choose your profile.<br /><em>Set how effort is chosen.</em>
+            </h2>
             <p>
-              Give each model a level, a price and a reasoning effort. Terra
-              runs at medium and Luna at low, without touching your Codex
-              settings.
+              Select Economy, Balanced or Quality. OMR can forward the
+              client&#x27;s reasoning effort or let the managed decider choose
+              it.
             </p>
           </div>
           <figure class="product-figure">
             <img
               src="/assets/app/effort.webp"
-              width="2230"
-              height="590"
-              alt="gpt-6.1-terra settings in OMR Desktop: level 2, effort medium, price per million tokens"
+              width="1280"
+              height="900"
+              alt="OMR Desktop routing profiles and managed decider settings"
               loading="lazy"
             />
           </figure>
@@ -328,9 +370,9 @@
           <figure class="product-figure receipt-figure">
             <img
               src="/assets/app/receipt.webp"
-              width="1444"
-              height="1360"
-              alt="OMR Desktop receipt: gpt-6.1-terra in Economy mode, 7,177 input and 99 output tokens, chosen for the task&#x27;s requirement"
+              width="1440"
+              height="908"
+              alt="OMR Desktop receipt: model asked for, model that answered, reason, duration, tokens and estimated cost"
               loading="lazy"
             />
           </figure>
@@ -374,7 +416,7 @@
         <div class="wrap workflow-layout">
           <div>
             <p class="eyebrow">Get started</p>
-            <h2>Three steps.<br /><em>Then just use Codex.</em></h2>
+            <h2>Three steps.<br /><em>Then code as usual.</em></h2>
           </div>
           <ol class="start-steps">
             <li>
@@ -389,10 +431,11 @@
               </p>
             </li>
             <li>
-              <h3>Point Codex at OMR</h3>
+              <h3>Point Codex or Claude Code at OMR</h3>
               <p>
                 Copy the local URL and key from the Status screen into a Codex
-                profile with the model <code>omr/economy</code>.
+                profile with the model <code>omr/economy</code>, or into
+                <a href="#claude">the Claude Code command</a>.
               </p>
             </li>
           </ol>
@@ -415,6 +458,19 @@
                 Codex only needs OMR’s local key. Other subscriptions do not
                 automatically give OMR API access; it depends on what each
                 provider supports.
+              </p>
+            </details>
+            <details>
+              <summary>Does OMR work with Claude Code?</summary>
+              <p>
+                Yes, through the Anthropic Messages API. In OMR Desktop, the
+                models you connected answer, for example those of your ChatGPT
+                subscription. Claude models answer through the command-line
+                gateway:
+                <a
+                  href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md"
+                  >read the guide</a
+                >.
               </p>
             </details>
             <details>
@@ -712,6 +768,9 @@
         "sha": "SHA-256",
         "copy": "Copy checksum",
         "copied": "Checksum copied.",
+        "command": "Copy",
+        "commandCopied": "Copied",
+        "commandFailed": "Copy unavailable. The command is selected.",
         "copyFailed": "Copy unavailable. Select the checksum below.",
         "details": "Package details",
         "checksums": "Checksum & source",

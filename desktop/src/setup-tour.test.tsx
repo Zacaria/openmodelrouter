@@ -6,6 +6,7 @@ import {
   saveTour,
   tourEvent,
   SetupTour,
+  tourUnavailable,
 } from "./setup-tour";
 import App from "./App";
 
@@ -82,12 +83,18 @@ describe("self-contained setup tour", () => {
       { open: true, step: 1, failed: false },
     );
   });
-  it("renders a replay action before any engine connection and does not perform native effects", () => {
-    expect(renderToStaticMarkup(<App />)).toContain("Visite guidée");
+  it("keeps replay in settings and does not perform native effects on initial render", () => {
+    const html = renderToStaticMarkup(<App />);
+    expect(html).toContain("Réglages");
+    expect(html).not.toContain("Visite guidée");
     expect(
       renderToStaticMarkup(
         <SetupTour navigate={() => {}} close={() => {}} initialStep={0} />,
       ),
     ).not.toContain("configuration vérifiée");
+  });
+  it("points recovery to the current guided-tour button in settings", () => {
+    expect(tourUnavailable).toContain("Visite guidée");
+    expect(tourUnavailable).toContain("Réglages › Aide et version");
   });
 });

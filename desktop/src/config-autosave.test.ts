@@ -118,4 +118,19 @@ describe("automatic config persistence", () => {
     });
     queue.dispose();
   });
+  it("lets the user leave when the engine refuses the draft, after trying to save it", async () => {
+    const write = vi.fn().mockRejectedValue("invalid_config");
+    const queue = new ConfigAutosave(
+      write,
+      () => {},
+      () => {},
+    );
+    queue.reset(snapshot(config, 2));
+    queue.edit({ ...config, expected_output: 2 }, null);
+    const quit = vi.fn(async () => "left");
+    await expect(queue.leave(quit)).resolves.toBe("left");
+    expect(write).toHaveBeenCalledTimes(1);
+    await expect(queue.leave(quit)).resolves.toBe("left");
+    queue.dispose();
+  });
 });

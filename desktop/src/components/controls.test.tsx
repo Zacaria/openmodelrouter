@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ControlsFixture } from "./controls.fixture";
-import { Select } from "./ui";
+import { Field, Input, Select } from "./ui";
 
 describe("shared form rendering", () => {
   it("retains labels, restrictions and shared button variants", () => {
@@ -31,5 +31,27 @@ describe("shared form rendering", () => {
     expect(markup).toContain('type="hidden" name="baseline" value=""');
     expect(markup).toContain("Aucune référence");
     expect(markup).toContain('type="button"');
+  });
+  it("associates hints as descriptions without including them in labels", () => {
+    for (const control of [
+      <Input aria-describedby="existing" />,
+      <textarea aria-describedby="existing" />,
+      <Select
+        aria-describedby="existing"
+        value="a"
+        onValueChange={() => {}}
+        options={[{ value: "a", label: "A" }]}
+      />,
+    ]) {
+      const html = renderToStaticMarkup(
+        <Field label="Champ" hint="Une précision">
+          {control}
+        </Field>,
+      );
+      const id = html.match(/<small id="([^"]+)">Une précision<\/small>/)?.[1];
+      expect(id).toBeTruthy();
+      expect(html).toContain(`aria-describedby="existing ${id}"`);
+      expect(html).toMatch(/<label[^>]*><span>Champ<\/span>.*<\/label><small/);
+    }
   });
 });

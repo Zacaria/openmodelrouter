@@ -149,7 +149,9 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
 
 def run_task(task, port, key, model, scratch, codex_timeout):
     work = scratch / "work" / task.name
-    shutil.copytree(task / "src" if (task / "src").is_dir() else task, work, symlinks=True)
+    # Only tasks kept outside the repository nest their tree in src/; 38-rust-dedup is a crate whose own src/ is part of it.
+    nested = TASKS not in task.parents and (task / "src").is_dir()
+    shutil.copytree(task / "src" if nested else task, work, symlinks=True)
     home = scratch / "codex-home"
     home.mkdir(exist_ok=True)
     (home / "config.toml").write_text(

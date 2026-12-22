@@ -50,11 +50,12 @@ class Page(HTMLParser):
 
 
 class LandingContract(unittest.TestCase):
-    def assert_no_remote_loads(self, page):
+    def assert_no_remote_loads(self, page, guides=0):
         for asset in page.assets:
             self.assertTrue(not asset or (asset.startswith("/") and not asset.startswith("//")), asset)
         self.assertEqual(page.remote, [
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "header-github", False, True),
+            *[("a", "href", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "", False, False)] * guides,
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "source-materials github-unavailable", True, False),
         ])
 
@@ -89,7 +90,7 @@ class LandingContract(unittest.TestCase):
             page = Page(html)
             self.assertEqual(page.lang, lang)
             self.assertEqual(len(page.ids), len(set(page.ids)))
-            self.assertEqual({"main", "route", "effort", "recu", "savings", "fonctionnement", "faq", "disponibilite"}, {attrs["id"] for tag, attrs in page.tags if tag in ("main", "section") and "id" in attrs})
+            self.assertEqual({"main", "route", "claude", "effort", "recu", "savings", "fonctionnement", "faq", "disponibilite"}, {attrs["id"] for tag, attrs in page.tags if tag in ("main", "section") and "id" in attrs})
             self.assertEqual(sum(tag == "h1" for tag, attrs in page.tags), 1)
             self.assertEqual(sum("data-download" in attrs for tag, attrs in page.tags), 2)
             images = {attrs.get("src"): attrs for tag, attrs in page.tags if tag == "img" and attrs.get("src", "").startswith("/assets/app/")}
@@ -102,7 +103,7 @@ class LandingContract(unittest.TestCase):
                 self.assertEqual(images[f"/assets/app/{name}.webp"].get("loading"), "lazy")
             self.assertIn('id="release-data"', html)
             self.assertIn('id="ui-copy"', html)
-            self.assert_no_remote_loads(page)
+            self.assert_no_remote_loads(page, guides=2)
             expected = "Arrêtez de choisir un modèle. OMR choisit à chaque requête." if lang == "fr" else "Stop picking models. OMR picks per request."
             self.assertIn(expected, " ".join(" ".join(page.text).split()))
 
@@ -153,7 +154,7 @@ class LandingContract(unittest.TestCase):
             self.assertEqual(page.lang, lang)
             self.assertEqual(len(page.ids), len(set(page.ids)))
             self.assertIn('tabindex="-1"', html)
-            self.assert_no_remote_loads(page)
+            self.assert_no_remote_loads(page, guides=2)
             self.assertNotIn("<!--release-data-->", html)
             self.assertNotIn("<!--packages-->", html)
             self.assertNotIn("<!--tbench", html)
@@ -176,7 +177,7 @@ class LandingContract(unittest.TestCase):
                 elif link == "/assets/savings/terminal-bench-2.0-2026-11-18.json":
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
                 else:
-                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter") or (link.startswith("#") and link[1:] in page.ids), link)
+                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md") or (link.startswith("#") and link[1:] in page.ids), link)
             release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.S)
             if release_match is None: self.fail("Missing built release data")
             release = json.loads(release_match[1])

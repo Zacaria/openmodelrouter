@@ -2,6 +2,7 @@ import { ArrowRight, GitBranch, ShieldCheck } from "lucide-react";
 import { Badge, Card } from "./ui";
 import type { Config, Receipt } from "../types";
 import { errorMessage } from "../api";
+import { formatDuration, money } from "../metrics";
 
 export const profileNames: Record<string, string> = {
   economy: "Économie",
@@ -30,8 +31,8 @@ export function Topology({
   return (
     <Card className="topology">
       <div className="section-heading">
-        <h2>Topologie locale</h2>
-        <Badge>CONFIGURATION r{revision}</Badge>
+        <h2>Le chemin d’une demande</h2>
+        <Badge>Version {revision}</Badge>
       </div>
       <div className="topology-canvas">
         <div className="topology-entry">
@@ -74,14 +75,14 @@ export function Topology({
       <div className="topology-caption">
         <span>
           {latest
-            ? "Dernière requête observée · " +
+            ? "Dernière demande · " +
               new Date(latest.timestamp * 1000).toLocaleString("fr-FR")
-            : "Aucune route observée"}
+            : "Aucune demande pour l’instant"}
         </span>
         <span>
           <ShieldCheck size={13} />
           {config.decider?.consent
-            ? "Décideur consenti"
+            ? "Décideur autorisé"
             : "Décideur non configuré"}
         </span>
       </div>
@@ -94,7 +95,19 @@ export const statusNames: Record<string, string> = {
   error: "Erreur",
   cancelled: "Annulée",
   blocked: "Bloquée",
+  failed: "En échec",
+  decision_failed: "Échec de la décision",
+  upstream_error: "Échec du fournisseur",
+  invalid_request: "Demande invalide",
+  timeout: "Délai dépassé",
+  decided: "Décision prise",
 };
+export const statusLabel = (status: string) =>
+  Object.hasOwn(statusNames, status) ? statusNames[status] : "État inconnu";
+export const profileLabel = (profile: string | null | undefined) =>
+  profile && Object.hasOwn(profileNames, profile)
+    ? profileNames[profile]
+    : "Profil inconnu";
 const reasons: Record<string, string> = {
   continuity_cost: "Coût de continuité",
   task_requirement: "Exigence de la tâche",
@@ -125,146 +138,181 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
   return (
     <div className="receipt-detail">
       <div className="section-heading">
-        <Badge tone={r.status === "completed" ? "good" : ""}>
-          {statusNames[r.status] || r.status}
+        <Badge tone={r.status === "completed" ? "good" : "warn"}>
+          {statusLabel(r.status)}
         </Badge>
-        <code>{r.request_id}</code>
       </div>
       <dl className="detail-grid">
         <div>
-          <dt>Route</dt>
-          <dd>{r.route || "Non sélectionnée"}</dd>
-        </div>
-        <div>
           <dt>Modèle demandé</dt>
-          <dd>{r.model_requested || "Non sélectionné"}</dd>
+          <dd>{r.model_requested || "Non mesuré"}</dd>
         </div>
         <div>
-          <dt>Modèle confirmé</dt>
-          <dd>{r.model_observed || "Non confirmé"}</dd>
+          <dt>Modèle qui a répondu</dt>
+          <dd>{r.model_observed || "Non mesuré"}</dd>
         </div>
         <div>
-          <dt>Effort demandé</dt>
-          <dd>{r.effort_requested ?? "Aucun"}</dd>
-        </div>
-        <div>
-          <dt>Effort transmis</dt>
+          <dt>Pourquoi ce modèle</dt>
           <dd>
-            {r.effort_transmitted ?? "Aucun"}
-            {r.effort_source &&
-              ` · ${r.effort_source === "decider" ? "décideur" : r.effort_source === "model" ? "modèle" : "agent"}`}
-          </dd>
-        </div>
-        {r.decision_score != null && (
-          <div>
-            <dt>Score du décideur</dt>
-            <dd>{r.decision_score}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Mode</dt>
-          <dd>
-            {r.mode === "direct"
-              ? "Direct · sans décideur"
-              : r.mode === "native"
-                ? "Session native isolée"
-                : profileNames[r.profile || ""] || r.mode || "Inconnu"}
+            {typeof r.reason === "string" && Object.hasOwn(reasons, r.reason)
+              ? reasons[r.reason]
+              : r.mode === "direct"
+                ? "Choisi directement"
+                : "Non mesuré"}
           </dd>
         </div>
         <div>
-          <dt>Tokens entrée / sortie</dt>
+          <dt>Durée</dt>
+          <dd>{formatDuration(r.elapsed_ms)}</dd>
+        </div>
+        <div>
+          <dt>Tokens · entrée / sortie</dt>
           <dd>
             {measured(r.observed_input_tokens)} /{" "}
             {measured(r.observed_output_tokens)}
           </dd>
         </div>
         <div>
-          <dt>Durée</dt>
-          <dd>{measured(r.elapsed_ms, " ms")}</dd>
+          <dt>Coût estimé</dt>
+          <dd>{money(r.comparison?.actual_repriced ?? null)}</dd>
         </div>
       </dl>
-      {r.native && (
-        <div className="decision-trace">
-          <h3>Opération native · {r.native.action}</h3>
-          {unreconciledNative && (
-            <p className="inline-error" role="note">
-              Le total natif ne correspond pas aux sous-compteurs. Ces valeurs
-              brutes ne prouvent pas une consommation nulle ; le coût de
-              l’opération reste non mesuré.
-            </p>
-          )}
-          <dl>
-            <dt>Événements natifs</dt>
-            <dd>
-              {r.native.event_types.join(" · ") || "Aucun événement de tour"}
-            </dd>
-            <dt>Enfants terminés</dt>
-            <dd>{r.native.completed_children}</dd>
-            <dt>Permissions refusées · session</dt>
-            <dd>{r.native.permission_denials}</dd>
-            <dt>Snapshot du contexte natif</dt>
-            <dd>
-              <pre>{JSON.stringify(r.native.thread_usage, null, 2)}</pre>
-            </dd>
-            <dt>Dernier appel natif · pas le total du tour</dt>
-            <dd>
-              <pre>{JSON.stringify(r.native.last_call_usage, null, 2)}</pre>
-            </dd>
-            <dt>Coût auxiliaire / total / facture</dt>
-            <dd>Non mesurés · aucun gain présumé</dd>
-          </dl>
-          <p className="muted">
-            Snapshots non additionnables entre tours, exclus des totaux API.
-            Modèle enfant non garanti ; aucun transcript conservé dans le reçu.
-          </p>
-        </div>
-      )}
-      {r.mode !== "native" && (
-        <div className="decision-trace">
-          <h3>Trace de décision</h3>
-          <dl>
-            <dt>Motif</dt>
-            <dd>
-              {typeof r.reason === "string"
-                ? reasons[r.reason] || r.reason
-                : r.mode === "direct"
-                  ? "Accès direct · décideur contourné"
-                  : "Non renseigné"}
-            </dd>
-            <dt>Niveau requis</dt>
-            <dd>
-              {typeof r.required_quality === "number"
-                ? levels[r.required_quality] || r.required_quality
-                : "Non évalué"}
-            </dd>
-            <dt>Modèles candidats</dt>
-            <dd>
-              {Array.isArray(r.candidates)
-                ? r.candidates.join(" · ") || "Aucun"
-                : "Non renseignés"}
-            </dd>
-            <dt>Décideur · durée / tokens</dt>
-            <dd>
-              {measured(r.decision_ms, " ms")} /{" "}
-              {typeof r.decision_usage?.input_tokens === "number" &&
-              typeof r.decision_usage?.output_tokens === "number"
-                ? measured(
-                    r.decision_usage.input_tokens +
-                      r.decision_usage.output_tokens,
-                  )
-                : "Non mesuré"}
-            </dd>
-          </dl>
-        </div>
-      )}
       {r.error && (
         <div className="inline-error" role="alert">
           <p>{errorMessage(r.error)}</p>
-          <code>{r.error}</code>
         </div>
       )}
       <details>
-        <summary>Métadonnées complètes</summary>
+        <summary>Détails techniques</summary>
+        <code>{r.request_id}</code>
+        <dl className="detail-grid">
+          <div>
+            <dt>Route</dt>
+            <dd>{r.route || "Non sélectionnée"}</dd>
+          </div>
+          <div>
+            <dt>Modèle demandé</dt>
+            <dd>{r.model_requested || "Non sélectionné"}</dd>
+          </div>
+          <div>
+            <dt>Modèle confirmé</dt>
+            <dd>{r.model_observed || "Non confirmé"}</dd>
+          </div>
+          <div>
+            <dt>Effort demandé</dt>
+            <dd>{r.effort_requested ?? "Aucun"}</dd>
+          </div>
+          <div>
+            <dt>Effort transmis</dt>
+            <dd>
+              {r.effort_transmitted ?? "Aucun"}
+              {r.effort_source &&
+                ` · ${r.effort_source === "decider" ? "décideur" : r.effort_source === "model" ? "modèle" : "agent"}`}
+            </dd>
+          </div>
+          {r.decision_score != null && (
+            <div>
+              <dt>Score du décideur</dt>
+              <dd>{r.decision_score}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Mode</dt>
+            <dd>
+              {r.mode === "direct"
+                ? "Direct · sans décideur"
+                : r.mode === "native"
+                  ? "Session native isolée"
+                  : profileNames[r.profile || ""] || r.mode || "Inconnu"}
+            </dd>
+          </div>
+          <div>
+            <dt>Tokens entrée / sortie</dt>
+            <dd>
+              {measured(r.observed_input_tokens)} /{" "}
+              {measured(r.observed_output_tokens)}
+            </dd>
+          </div>
+          <div>
+            <dt>Durée</dt>
+            <dd>{formatDuration(r.elapsed_ms)}</dd>
+          </div>
+        </dl>
+        {r.native && (
+          <div className="decision-trace">
+            <h3>Opération native · {r.native.action}</h3>
+            {unreconciledNative && (
+              <p className="inline-error" role="note">
+                Le total natif ne correspond pas aux sous-compteurs. Ces valeurs
+                brutes ne prouvent pas une consommation nulle ; le coût de
+                l’opération reste non mesuré.
+              </p>
+            )}
+            <dl>
+              <dt>Événements natifs</dt>
+              <dd>
+                {r.native.event_types.join(" · ") || "Aucun événement de tour"}
+              </dd>
+              <dt>Enfants terminés</dt>
+              <dd>{r.native.completed_children}</dd>
+              <dt>Permissions refusées · session</dt>
+              <dd>{r.native.permission_denials}</dd>
+              <dt>Snapshot du contexte natif</dt>
+              <dd>
+                <pre>{JSON.stringify(r.native.thread_usage, null, 2)}</pre>
+              </dd>
+              <dt>Dernier appel natif · pas le total du tour</dt>
+              <dd>
+                <pre>{JSON.stringify(r.native.last_call_usage, null, 2)}</pre>
+              </dd>
+              <dt>Coût auxiliaire / total / facture</dt>
+              <dd>Non mesurés · aucun gain présumé</dd>
+            </dl>
+            <p className="muted">
+              Snapshots non additionnables entre tours, exclus des totaux API.
+              Modèle enfant non garanti ; aucun transcript conservé dans le
+              reçu.
+            </p>
+          </div>
+        )}
+        {r.mode !== "native" && (
+          <div className="decision-trace">
+            <h3>Trace de décision</h3>
+            <dl>
+              <dt>Motif</dt>
+              <dd>
+                {typeof r.reason === "string"
+                  ? reasons[r.reason] || r.reason
+                  : r.mode === "direct"
+                    ? "Accès direct · décideur contourné"
+                    : "Non renseigné"}
+              </dd>
+              <dt>Niveau requis</dt>
+              <dd>
+                {typeof r.required_quality === "number"
+                  ? levels[r.required_quality] || r.required_quality
+                  : "Non évalué"}
+              </dd>
+              <dt>Modèles candidats</dt>
+              <dd>
+                {Array.isArray(r.candidates)
+                  ? r.candidates.join(" · ") || "Aucun"
+                  : "Non renseignés"}
+              </dd>
+              <dt>Décideur · durée / tokens</dt>
+              <dd>
+                {formatDuration(r.decision_ms)} /{" "}
+                {typeof r.decision_usage?.input_tokens === "number" &&
+                typeof r.decision_usage?.output_tokens === "number"
+                  ? measured(
+                      r.decision_usage.input_tokens +
+                        r.decision_usage.output_tokens,
+                    )
+                  : "Non mesuré"}
+              </dd>
+            </dl>
+          </div>
+        )}
         <pre>{JSON.stringify(r, null, 2)}</pre>
       </details>
     </div>

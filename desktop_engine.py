@@ -996,7 +996,23 @@ class Runtime:
 
     def snapshot(self):
         with self.lock:
+            cuts = None
+            if (self.config.get("decider") or {}).get("mode") == "managed":
+                tier = self.config.get("effort_tier")
+                if tier is None:
+                    cuts = list(desktop_managed.SCORE_CUTS)
+                else:
+                    weight = self.fusion_policy["tiers"][tier]["cost_weight"]
+                    cuts = [cut * weight for cut in self.fusion_policy["decider_cut"]]
+            tier = self.config.get("effort_tier")
+            levels = ([desktop_fusion.quality_for(self.fusion_policy, tier, None, level)[0]
+                       for level in (1, 2, 3)] if tier else [1, 2, 3])
             return {
+                "routing": {
+                    "score_cuts": cuts,
+                    "qualities": {m["id"]: m["quality"] for _, _, m in self.routes()},
+                    "levels": levels,
+                },
                 "config": copy.deepcopy(self.config),
                 "config_file": self.config_file_state(),
                 "revision": self.revision,
@@ -1285,6 +1301,7 @@ class Runtime:
                 row["effort_transmitted"] = requested
             row.update(
                 connection=c["id"],
+                route_quality=m["quality"],
                 prices={k: m[k] for k in ("input_price", "output_price")},
             )
             baseline = next(
@@ -1353,6 +1370,10 @@ class Runtime:
             "portal_unavailable",
             "portal_port_in_use",
             "catalogue_too_large",
+            "price_unavailable",
+            "price_rate_limited",
+            "price_not_found",
+            "price_pending",
             "invalid_config",
             "model_unavailable",
             "continuity_route_unavailable",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConnectionCard } from "./App";
+import { ConnectionCard } from "./components/connection-card";
 import type { Connection, Snapshot } from "./types";
 
 const connection: Connection = {
@@ -47,10 +47,8 @@ describe("provider transport", () => {
       ),
     ).toBe(true);
     expect(html).toContain("pi-ai · adaptateurs fournisseurs");
-    expect(html).toContain("Clé API ou serveur local sans clé");
-    expect(html).toContain(
-      "Les abonnements Codex et Nous Portal utilisent leurs connexions dédiées",
-    );
+    expect(html).toContain("clé API ou un serveur local sans clé");
+    expect(html).toContain("les options incompatibles sont refusées");
   });
   it("allows provider actions while autosave is pending instead of requiring Apply", () => {
     const html = renderToStaticMarkup(

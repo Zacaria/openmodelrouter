@@ -112,14 +112,24 @@ class WebView:
         element = self.find(
             scope + f"//label[span[normalize-space(.)={literal(label)}]]//input"
         )
-        self.command("/element/" + element + "/clear", {})
+        self.command("/element/" + element + "/click", {})
+        self.command("/element/" + element + "/value", {"text": "\ue009a\ue003"})
         self.command("/element/" + element + "/value", {"text": value})
 
-    def select(self, label, value, scope=""):
-        self.click(
-            scope
-            + f"//label[span[normalize-space(.)={literal(label)}]]//select/option[@value={literal(value)}]"
-        )
+    def select(self, label, value, scope="", option=None):
+        # Radix renders a trigger and a portalled listbox, not a native select.
+        self.click(scope + f"//label[span[normalize-space(.)={literal(label)}]]//button[@role='combobox']")
+        self.click(f"//*[@role='option' and .//*[normalize-space(.)={literal(option or value)}]]")
+
+    def open_details(self, summary, scope=""):
+        selector = scope + f"//details[not(@open)]/summary[starts-with(normalize-space(.),{literal(summary)})]"
+        if self.has(selector):
+            self.click(selector)
+
+    def page(self, label):
+        if label in ("Profils & règles", "Inspecteur"):
+            self.open_details("Avancé", "//nav[@aria-label='Navigation principale']")
+        self.button(label)
 
     def switch(self, label, scope=""):
         self.click(scope + f"//label[contains(.,{literal(label)})]//button")

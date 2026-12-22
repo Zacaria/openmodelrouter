@@ -23,6 +23,44 @@ function contrast(a: string, b: string) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+describe("sidebar navigation", () => {
+  it("gives every navigation row the full available width, including Advanced rows", () => {
+    const rule = css.split(".nav {")[1]?.split("}")[0];
+    expect(rule).toMatch(/\bwidth:\s*100%;/);
+  });
+});
+
+describe("consumption range controls", () => {
+  it("uses a flat themed WebKit track and thumb without removing focus", () => {
+    const rule = (selector: string) => {
+      const start = css.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      return css.slice(start).split("}")[0];
+    };
+    const input = rule('.consumption-slider input[type="range"]');
+    expect(input).toContain("appearance: none");
+    expect(input).not.toContain("outline: none");
+    // A later generic rule must not reintroduce native range painting.
+    expect(css).not.toMatch(
+      /\.consumption-slider\s+input\s*\{[^}]*appearance:\s*auto/s,
+    );
+    const track = rule(
+      '.consumption-slider input[type="range"]::-webkit-slider-runnable-track',
+    );
+    expect(track).toContain("background: var(--control-line)");
+    expect(track).toContain("box-shadow: none");
+    expect(track).not.toContain("gradient");
+    const thumb = rule(
+      '.consumption-slider input[type="range"]::-webkit-slider-thumb',
+    );
+    expect(thumb).toContain("background: var(--panel)");
+    expect(thumb).toContain("border: 1px solid var(--control-line)");
+    expect(rule(":focus-visible")).toContain(
+      "outline: 2px solid var(--selected)",
+    );
+  });
+});
+
 describe("desktop art direction", () => {
   it("uses the generated paper and forest direction without decorative topology grids", () => {
     const light = tokens(":root {");

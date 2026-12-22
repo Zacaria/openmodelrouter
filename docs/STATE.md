@@ -1,4 +1,4 @@
-# OMR — état au 21/12/2026
+# OMR — état au 22/12/2026
 
 ## 1. Objectif
 Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi ceux de l'utilisateur (abonnements, API, modèles locaux) et montre ce qui a été exécuté et ce que ça a coûté en $. Livré en application Desktop (Mac, Windows, Linux) avec la passerelle `omr.py` embarquée.
@@ -17,6 +17,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 ## 3. Ce que disent les mesures (`docs/savings.md`)
 - 11 vraies demandes de développement, 2 séries : `gpt-6.1-sol` seul 2,57 $ par série, OMR 0,54 $, même qualité mesurée.
 - Conversations de 7 messages sur SWE-bench (16 tâches × 2) : Sol partout 31/32 pour 8,78 $, OMR 27/32 pour 1,79 $, Terra partout 26/32 pour 2,90 $.
+- Modèles Claude (20 tâches courtes × 2, Claude Code) : Opus partout 2,42 $ par série, OMR 1,19 $, tout résolu. OMR a toujours pris Sonnet ; Haiku partout résout aussi tout, pour 0,08 $.
 - Terminal-Bench 2.0 (30 tâches) : OMR ne fait pas mieux que Terra fixe.
 - Mesurés puis laissés désactivés, parce qu'aucun ne bat le défaut : délégation des tours d'outil (`tool_delegation`), routage sur la conversation (`conversation_messages`), niveaux Fusion (`effort_tier`), coupe des anciens résultats d'outils (`OMR_TRIM_TOOL_OUTPUTS`), cascade avec juge (banc seulement).
 
@@ -24,6 +25,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 1. Relecture GUI Windows (`ci/windows_replay.py`, `configure()`) : elle attend encore l'ancien onboarding ; la porter vers la visite guidée et l'écran Fournisseurs actuels. Jusque-là le job Windows échoue à cette étape, après avoir construit et téléversé l'installateur.
 2. Rejouer le routage mixte abonnement + local dans l'app Mac (vérifié sur Linux).
 3. Rendre OMR meilleur qu'un modèle intermédiaire fixe sur les tâches difficiles.
+4. Avec Claude Code, noter la demande sans les `<system-reminder>` que le client ajoute au premier message : ils poussent les tâches faciles de Haiku vers Sonnet.
 
 ## 5. Règles gardées
 Boucle locale uniquement, aucun prompt ni identifiant dans les reçus, identifiants non relayés par défaut, refus explicite plutôt que bascule silencieuse.

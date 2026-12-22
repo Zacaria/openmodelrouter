@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConnectionCard } from "./App";
+import { ConnectionCard } from "./components/connection-card";
 import type { Snapshot, Connection } from "./types";
 
 const connection: Connection = {

@@ -236,6 +236,7 @@ h3 {
   margin-left: auto;
 }
 .desktop-nav a {
+  white-space: nowrap;
   font-size: 12px;
   color: #bbc6bf;
 }
@@ -1666,6 +1667,59 @@ html:not(.enhanced) .menu-toggle {
 .receipt-figure {
   max-width: 620px;
   margin: auto;
+}
+.command-card {
+  max-width: 760px;
+  margin: 0 auto 24px;
+  border: 1px solid #465c3d;
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.command-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--line);
+  color: #b8c8ad;
+  font-size: 13px;
+}
+.command-head button {
+  min-width: 88px;
+  min-height: 44px;
+  border: 1px solid #4c653a;
+  border-radius: 8px;
+  background: #26381d;
+  color: #e3eddf;
+  font: 600 14px var(--sans);
+  cursor: pointer;
+}
+.command-card pre {
+  margin: 0;
+  padding: 20px;
+  overflow-x: auto;
+  font: 14px/1.8 var(--mono);
+}
+.command-note {
+  max-width: 760px;
+  margin: 0 auto 10px;
+  color: #b8c8ad;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.command-note a,
+.start-steps a,
+.faq-list p a {
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .command-card pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+  }
 }
 .start-steps {
   padding-left: 25px;
