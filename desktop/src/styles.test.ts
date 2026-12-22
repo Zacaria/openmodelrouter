@@ -23,6 +23,13 @@ function contrast(a: string, b: string) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+describe("sidebar navigation", () => {
+  it("gives every navigation row the full available width, including Advanced rows", () => {
+    const rule = css.split(".nav {")[1]?.split("}")[0];
+    expect(rule).toMatch(/\bwidth:\s*100%;/);
+  });
+});
+
 describe("consumption range controls", () => {
   it("uses a flat themed WebKit track and thumb without removing focus", () => {
     const rule = (selector: string) => {
