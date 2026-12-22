@@ -89,6 +89,49 @@ textarea {
   font: inherit;
   box-shadow: none;
 }
+/* Keep consumption ranges native for keyboard interaction, but not native paint. */
+.consumption-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.consumption-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--control-line);
+  box-shadow: none;
+}
+.consumption-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: none;
+}
+.consumption-slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--control-line);
+  box-shadow: none;
+}
+.consumption-slider input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: none;
+}
 button {
   cursor: pointer;
 }
