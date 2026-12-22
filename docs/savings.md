@@ -1,4 +1,62 @@
-# Combien le routage économise — mesures du 18/11 au 21/12/2026
+# Combien le routage économise — mesures du 18/11 au 22/12/2026
+
+## Modèles Claude : Opus partout, ou OMR (22/12)
+
+**OMR coûte 50,9 % de moins qu'Opus partout, sans tâche ratée. Mais il a choisi Sonnet pour les 20 tâches, et Haiku seul les résout toutes aussi, pour 14 fois moins cher qu'OMR.** Sur ces tâches courtes, OMR ne bat donc pas un petit modèle fixe.
+
+Mêmes 20 tâches de validation (21–40) et mêmes `check.sh` que la mesure GPT du 18/11 (« `gpt-6.1-sol` partout, ou OMR » plus bas), 2 séries par bras, avec Claude Code au lieu de Codex.
+
+| Bras | Résolues (série 1, 2) | Requêtes | Entrée écrite en cache | Cache lu | Sortie | Coût série 1, 2 | **Coût moyen** | Durée moyenne d'une série |
+|---|---|---|---|---|---|---|---|---|
+| `claude-opus-5-6` partout (`medium`) | 20, 20 | 81, 85 | 0,21 M, 0,21 M | 1,63 M, 1,73 M | 18 568, 19 618 | 2,3861 $, 2,4448 $ | **2,4154 $** | 257 s |
+| OMR (Haiku / Sonnet / Opus) | 20, 20 | 89, 95 | 0,21 M, 0,21 M | 1,82 M, 1,96 M | 14 278, 16 625 | 1,1593 $, 1,2111 $ | **1,1852 $** | 233 s |
+| Contrôle : `claude-haiku-5-5` partout (`low`) | 20, 20 | 107, 116 | 0,22 M, 0,22 M | 2,25 M, 2,51 M | 33 064, 36 212 | 0,0833 $, 0,0865 $ | **0,0849 $** | 307 s |
+
+Le coût est une estimation au prix public de l'API. Les essais ont tourné sur un abonnement Claude, sans clé API.
+
+Ce qu'on a observé :
+
+- **L'économie vient du prix de Sonnet.** Ses tarifs valent la moitié de ceux d'Opus. Au prix d'Opus, les tokens d'OMR auraient coûté 2,3704 $, presque autant que le bras Opus. « Sonnet partout » aurait donné le même choix de modèle : OMR n'apporte rien de plus ici.
+- **Haiku n'a jamais été choisi, à cause de Claude Code.** Il ajoute ses propres rappels (`<system-reminder>`) au premier message, et la passerelle fait noter le tout par s1d1. Les scores vont de 0,352 à 0,486, tous dans la bande de Sonnet (0,2 à 0,625). Avec l'énoncé seul, `24-reverse-flag` (0,182) et `25-empty-title` (0,164) iraient à Haiku, comme elles allaient à Luna avec Codex. Les 18 autres resteraient chez Sonnet.
+- **Opus n'a jamais été choisi par OMR** : ces tâches sont trop faciles pour dire si OMR sait garder Opus quand il le faut.
+- **OMR coûte moins qu'Opus sur chacune des 20 tâches, mais il est plus lent sur 7** : `23`, `24`, `26`, `27`, `28`, `36` et `38`. Haiku est plus lent qu'Opus sur 16 tâches.
+- Avec les modèles GPT, l'écart était de 80 % (0,2819 $ contre 1,4084 $). Les deux chiffres ne mesurent pas la même chose : client, rapports de prix et taux de cache diffèrent.
+
+Moyenne des deux séries par tâche :
+
+| Tâche | Opus $ | OMR $ | Haiku $ | Opus s | OMR s | Haiku s |
+|---|---|---|---|---|---|---|
+| `21-release-value` | 0,0864 | 0,0447 | 0,0024 | 6,6 | 5,8 | 5,8 |
+| `22-batch-default` | 0,1262 | 0,0559 | 0,0041 | 11,8 | 8,5 | 12,7 |
+| `23-clamp-value` | 0,1066 | 0,0562 | 0,0037 | 9,2 | 9,5 | 12,8 |
+| `24-reverse-flag` | 0,1066 | 0,0577 | 0,0051 | 9,9 | 11,4 | 19,7 |
+| `25-empty-title` | 0,1074 | 0,0526 | 0,0037 | 8,6 | 8,2 | 10,6 |
+| `26-safe-extension` | 0,1169 | 0,0666 | 0,0039 | 11,1 | 14,9 | 12,8 |
+| `27-header-default` | 0,1152 | 0,0566 | 0,0041 | 10,1 | 10,4 | 12,9 |
+| `28-group-events` | 0,1149 | 0,0647 | 0,0037 | 9,4 | 13,7 | 11,2 |
+| `29-duration-format` | 0,1143 | 0,0540 | 0,0039 | 9,7 | 8,7 | 12,8 |
+| `30-weighted-average` | 0,1139 | 0,0591 | 0,0037 | 9,6 | 9,4 | 13,9 |
+| `31-env-settings` | 0,1433 | 0,0668 | 0,0045 | 17,7 | 15,0 | 14,8 |
+| `32-js-unique` | 0,1157 | 0,0559 | 0,0037 | 9,9 | 9,6 | 11,3 |
+| `33-shell-backup` | 0,1616 | 0,0618 | 0,0050 | 24,6 | 12,4 | 18,6 |
+| `34-js-query` | 0,1210 | 0,0585 | 0,0040 | 11,9 | 10,8 | 14,6 |
+| `35-csv-records` | 0,1155 | 0,0569 | 0,0040 | 10,9 | 9,9 | 14,4 |
+| `36-sqlite-balances` | 0,1023 | 0,0582 | 0,0037 | 8,7 | 10,2 | 12,3 |
+| `37-single-flight` | 0,1366 | 0,0622 | 0,0061 | 19,9 | 11,6 | 27,8 |
+| `38-rust-dedup` | 0,1198 | 0,0717 | 0,0045 | 12,8 | 21,1 | 24,4 |
+| `39-cpp-blocking-queue` | 0,1677 | 0,0620 | 0,0071 | 29,6 | 17,0 | 30,8 |
+| `40-http-health` | 0,1237 | 0,0632 | 0,0039 | 15,2 | 14,7 | 12,8 |
+
+### Méthode
+
+- Claude Code 2.1.354 → `omr.py serve` → `api.anthropic.com`, sur la VM Linux. La connexion claude.ai est relayée par `forward_auth` ; le runner retire toute variable `ANTHROPIC_*` avant de lancer Claude Code. Chaque essai a ses reçus OMR, qui portent le modèle observé ; un essai sans reçu fait échouer le rapport.
+- Routes OMR : Haiku `low` sous 0,2, Sonnet `medium` sous 0,625, Opus `medium` au-delà. Opus est en `medium` dans les deux bras : c'est ce que Claude Code envoie de lui-même pour ce modèle.
+- Les bras Opus et OMR s'enchaînent tâche par tâche, en alternant l'ordre. **Le contrôle Haiku a été ajouté après avoir vu les résultats et a tourné à la suite** : son coût est comparable, sa durée l'est moins. La VM était chargée (charge de 20 à 33) ; les durées sont indicatives.
+- Prix par million de tokens (entrée, écriture en cache 1 h, cache lu, sortie), relevés le 22/12 : Opus 4 / 8 / 0,20 / 20 $ ; Sonnet 2 / 4 / 0,10 / 10 $ ; Haiku 0,10 / 0,20 / 0,01 / 0,50 $ jusqu'à 100 000 tokens par requête.
+- Essais écartés : la première paire de `38-rust-dedup`, ratée dans les deux bras parce que le runner ne copiait que le dossier `src/` du projet Rust. Le runner est corrigé (`run.py` aussi) et la paire rejouée. Deux essais coupés par une limite de temps de l'outil de lancement ont été repris de zéro ; leurs tokens ne sont pas comptés.
+- Non mesuré : le quota d'abonnement consommé, et des tâches assez dures pour départager Haiku, Sonnet et Opus.
+
+Rejouer : `python3 -B tools/savings/claude_run.py run DOSSIER --weights POIDS_S1D1 --arms opus,omr` (puis `--arms haiku`), et `claude_run.py report DOSSIER SORTIE.json [--compared haiku]`. Résultats bruts : `tools/savings/results-claude-2026-12-22.json` et `results-claude-haiku-2026-12-22.json`.
 
 ## Niveaux d'effort façon Copilot Fusion : Standard, High, Max (20-21/12)
 
