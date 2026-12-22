@@ -7,6 +7,8 @@ export const saveSecret = (connection: string, secret: string) =>
 const messages: Record<string, string> = {
   price_unavailable:
     "Token Ledger ne répond pas. Vérifiez la connexion ; vous pouvez saisir le prix à la main.",
+  price_pending:
+    "Prix pas encore disponible pour ce modèle, saisissez-le à la main.",
   price_rate_limited: "Trop de recherches de prix. Réessayez dans une minute.",
   price_not_found: "Ce modèle n’est plus dans le catalogue de Token Ledger.",
   subscription_busy:

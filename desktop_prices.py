@@ -22,7 +22,7 @@ def _get(endpoint, query, context):
             result.append(_download(endpoint, query, context))
         except ValueError as error:
             code = str(error)
-            known = code in ("price_not_found", "price_rate_limited")
+            known = code in ("price_not_found", "price_rate_limited", "price_pending")
             result.append(ValueError(code if known else "price_unavailable"))
         except (OSError, http.client.HTTPException, RecursionError):
             pass
@@ -52,14 +52,19 @@ def _download(endpoint, query, context):
             raise ValueError("price_not_found")
         if response.status == 429:
             raise ValueError("price_rate_limited")
-        if response.status != 200:
+        if response.status not in (200, 503):
             raise ValueError("price_unavailable")
         body = b""
         while chunk := response.read1(65536):
             body += chunk
             if len(body) > MAX_BYTES or time.monotonic() >= deadline:
                 raise ValueError("price_unavailable")
-        return json.loads(body)
+        data = json.loads(body)
+        if response.status == 503:
+            # Token Ledger also answers 503 for a listed model with no price yet.
+            pending = isinstance(data, dict) and data.get("offers") == []
+            raise ValueError("price_pending" if pending else "price_unavailable")
+        return data
     finally:
         connection.close()
 
@@ -137,4 +142,6 @@ def offers(model, context=None):
                 for k in ("provider", "name", "input", "output", "stale", "checked_at")
             }
         )
+    if not result:
+        raise ValueError("price_pending")
     return {"offers": result}

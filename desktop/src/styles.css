@@ -1860,8 +1860,7 @@ summary {
   margin: 6px 0;
   font-size: 13px;
 }
-.price-lookup form,
-.price-choice {
+.price-lookup form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -1881,8 +1880,4 @@ summary {
   justify-content: flex-start;
   text-align: left;
   margin: 6px 0;
-}
-.price-choice {
-  align-items: center;
-  overflow-wrap: anywhere;
 }

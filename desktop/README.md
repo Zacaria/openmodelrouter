@@ -65,7 +65,7 @@ Le replay utilise uniquement une clé factice dans un coffre jetable, des serveu
 
 ## Mesures
 
-Pour une connexion distante, « Chercher le prix » consulte Token Ledger après votre clic ; choisissez le modèle puis le tarif, qui reste modifiable.
+Pour une connexion distante, « Chercher le prix » consulte Token Ledger après votre clic ; choisissez le modèle pour remplir ses deux prix, qui restent modifiables.
 
 Niveaux qualité, prix par million de tokens en USD et sortie attendue sont déclarés par l'utilisateur. Aucun gain de qualité ou d'économie n'est garanti. Le repricing d'une référence utilise le même volume observé, sans facture de souscription, réduction cache ou économie de tokens inventée. Le surcoût du décideur est séparé. Sans référence ni prix, la comparaison est non mesurée. Sans historique direct local, le classement personnel est vide.
 

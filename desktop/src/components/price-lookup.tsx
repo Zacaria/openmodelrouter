@@ -58,9 +58,6 @@ const date = (value: string) => {
     : parsed.toLocaleDateString("fr-FR");
 };
 
-const usd = (value: number) =>
-  value.toLocaleString("fr-FR", { maximumFractionDigits: 6 });
-
 // Mounted with key={model.upstream}: renaming the model discards the lookup.
 export function PriceLookup({
   model,
@@ -72,12 +69,16 @@ export function PriceLookup({
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState(() => priceTerm(model.upstream));
   const [results, setResults] = useState<Search>();
-  const [offers, setOffers] = useState<Offer[]>();
   const [loading, setLoading] = useState<"search" | "offers">();
   const [error, setError] = useState<unknown>();
   const [selected, setSelected] = useState("");
-  const [notice, setNotice] = useState("");
+  const [applied, setApplied] = useState<Offer>();
   const serial = useRef(0);
+  // The reply must patch the model as it is then, not as it was on click.
+  const latest = useRef({ model, updateModel });
+  useEffect(() => {
+    latest.current = { model, updateModel };
+  });
   useEffect(
     () => () => {
       serial.current++;
@@ -90,43 +91,49 @@ export function PriceLookup({
     setLoading(undefined);
     setError(undefined);
   }
-  async function search(value: string) {
-    const request = ++serial.current;
-    setLoading("search");
+  async function run<T>(
+    kind: "search" | "offers",
+    request: Record<string, unknown>,
+    done: (result: T) => void,
+  ) {
+    const current = ++serial.current;
+    setLoading(kind);
     setError(undefined);
+    try {
+      const result = await command<T>(request);
+      if (current === serial.current) done(result);
+    } catch (e) {
+      if (current === serial.current) setError(e);
+    } finally {
+      if (current === serial.current) setLoading(undefined);
+    }
+  }
+  function search(value: string) {
     setResults(undefined);
-    setOffers(undefined);
     setSelected("");
-    try {
-      const result = await command<Search>({
-        command: "price_search",
-        term: value,
-      });
-      if (request === serial.current) setResults(result);
-    } catch (e) {
-      if (request === serial.current) setError(e);
-    } finally {
-      if (request === serial.current) setLoading(undefined);
-    }
+    void run<Search>(
+      "search",
+      { command: "price_search", term: value },
+      setResults,
+    );
   }
-  async function loadOffers(id: string) {
-    const request = ++serial.current;
+  function fill(id: string) {
     setSelected(id);
-    setLoading("offers");
-    setError(undefined);
-    setOffers(undefined);
-    try {
-      const result = await command<{ offers: Offer[] }>({
-        command: "price_offers",
-        model: id,
-      });
-      if (request === serial.current) setOffers(result.offers);
-    } catch (e) {
-      if (request === serial.current) setError(e);
-    } finally {
-      if (request === serial.current) setLoading(undefined);
-    }
+    void run<{ offers: Offer[] }>(
+      "offers",
+      { command: "price_offers", model: id },
+      ({ offers: [offer] }) => {
+        latest.current.updateModel({
+          ...latest.current.model,
+          input_price: offer.input,
+          output_price: offer.output,
+        });
+        setApplied(offer);
+        setOpen(false);
+      },
+    );
   }
+  const pending = String(error) === "price_pending";
   return (
     <div className="price-lookup">
       {!open ? (
@@ -138,24 +145,36 @@ export function PriceLookup({
             onClick={() => {
               const value = priceTerm(model.upstream);
               setTerm(value);
-              setNotice("");
+              setApplied(undefined);
               setOpen(true);
-              void search(value);
+              search(value);
             }}
           >
             Chercher le prix
           </Button>
-          <p className="muted">
-            Seul le nom du modèle est envoyé à Token Ledger.
-          </p>
-          {notice && <p role="status">{notice}</p>}
+          {applied ? (
+            <p role="status">
+              Prix repris de Token Ledger : {applied.provider}, relevé le{" "}
+              {date(applied.checked_at)}. Vous pouvez les modifier.{" "}
+              {applied.stale && (
+                <>
+                  <Badge tone="warn">Prix ancien</Badge> Dernier prix connu, la
+                  source ne répond pas.
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="muted">
+              Seul le nom du modèle est envoyé à Token Ledger.
+            </p>
+          )}
         </>
       ) : (
         <>
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void search(term);
+              search(term);
             }}
           >
             <Field label="Modèle à chercher dans Token Ledger">
@@ -180,77 +199,28 @@ export function PriceLookup({
           </form>
           {loading && (
             <p role="status">
-              {loading === "search" ? "Recherche…" : "Lecture des prix…"}
+              {loading === "search" ? "Recherche…" : "Lecture du prix…"}
             </p>
           )}
-          {error !== undefined && (
+          {pending && <p role="status">{errorMessage(error)}</p>}
+          {error !== undefined && !pending && (
             <p role="alert">
               {errorMessage(error)}{" "}
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() =>
-                  void (selected && results
-                    ? loadOffers(selected)
-                    : search(term))
-                }
+                onClick={() => (selected ? fill(selected) : search(term))}
               >
                 Réessayer
               </Button>
             </p>
           )}
-          {!loading && !error && offers !== undefined && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setOffers(undefined);
-                  setSelected("");
-                }}
-              >
-                Autre modèle
-              </Button>
-              {!offers.length && <p>Aucun prix disponible pour ce modèle.</p>}
-              {offers.map((offer, i) => (
-                <div className="price-choice" key={`${offer.provider}-${i}`}>
-                  <div>
-                    <strong>{offer.provider}</strong> · Entrée{" "}
-                    {usd(offer.input)} $ · Sortie {usd(offer.output)} $ / M
-                    tokens · relevé le {date(offer.checked_at)}{" "}
-                    {offer.stale && (
-                      <>
-                        <Badge tone="warn">Prix ancien</Badge>
-                        <p>Dernier prix connu, la source ne répond pas.</p>
-                      </>
-                    )}
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      updateModel({
-                        ...model,
-                        input_price: offer.input,
-                        output_price: offer.output,
-                      });
-                      close();
-                      setNotice(
-                        `Prix repris de Token Ledger : ${offer.provider}, relevé le ${date(offer.checked_at)}. Vous pouvez les modifier.`,
-                      );
-                    }}
-                  >
-                    Utiliser ce prix
-                  </Button>
-                </div>
-              ))}
-            </>
-          )}
-          {!loading && !error && offers === undefined && results && (
+          {results && (
             <>
               {results.count > results.models.length && (
                 <p>
-                  50 premiers résultats sur {results.count}. Précisez le nom.
+                  {results.models.length} premiers résultats sur {results.count}
+                  . Précisez le nom.
                 </p>
               )}
               {!results.models.length && (
@@ -262,7 +232,8 @@ export function PriceLookup({
                   variant="secondary"
                   size="sm"
                   key={item.id}
-                  onClick={() => void loadOffers(item.id)}
+                  disabled={!!loading}
+                  onClick={() => fill(item.id)}
                 >
                   {item.name} · {item.id}
                 </Button>

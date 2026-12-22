@@ -16,7 +16,7 @@ Configuration versionnée par révision, remplacement compare-and-swap et histor
 
 Les états annoncé, configuré, découvert et génération vérifiée sont distincts. La découverte explicite effectue seulement GET /v1/models. Les modèles sont déclarables manuellement. Une génération de vérification exige un clic portant son coût possible ; aucun test payant automatique. Une souscription native n'est pas un accès API portable : seuls les endpoints API compatibles et sans authentification locale sont pris en charge ici.
 
-La recherche de prix utilise les commandes `price_search` et `price_offers` du sidecar vers Token Ledger en HTTPS, uniquement après un clic : seul le terme recherché ou l’identifiant du modèle choisi quitte la machine, sans clé ni configuration. Elle n’est pas proposée pour les connexions locales hors abonnement. Les tarifs restent modifiables avant enregistrement.
+La recherche de prix utilise les commandes `price_search` et `price_offers` du sidecar vers Token Ledger en HTTPS, uniquement après un clic : seul le terme recherché ou l’identifiant du modèle choisi quitte la machine, sans clé ni configuration. Elle n’est pas proposée pour les connexions locales hors abonnement. Un modèle au catalogue sans tarif publié renvoie `price_pending` et laisse les champs inchangés. Les prix restent modifiables.
 
 ## Décision
 

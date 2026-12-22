@@ -1373,6 +1373,7 @@ class Runtime:
             "price_unavailable",
             "price_rate_limited",
             "price_not_found",
+            "price_pending",
             "invalid_config",
             "model_unavailable",
             "continuity_route_unavailable",

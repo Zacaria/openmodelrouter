@@ -159,7 +159,22 @@ class Prices(unittest.TestCase):
                         self.assertRaisesRegex(ValueError, code),
                     ):
                         prices.search("test")
+                # A catalogued model without a published price is not an outage.
+                Handler.status = 503
+                Handler.body = b'{"offers": [], "unavailable": 1, "source": "live"}'
+                with self.assertRaisesRegex(ValueError, "price_pending"):
+                    prices.offers("vendor/new")
+                for body in (b"<html>", b"[]", b'{"error": "down"}'):
+                    Handler.body = body
+                    with (
+                        self.subTest(body=body),
+                        self.assertRaisesRegex(ValueError, "price_unavailable"),
+                    ):
+                        prices.offers("vendor/new")
                 Handler.status = 200
+                Handler.body = b'{"offers": []}'
+                with self.assertRaisesRegex(ValueError, "price_pending"):
+                    prices.offers("vendor/new")
                 Handler.body = b"x" * (prices.MAX_BYTES + 1)
                 with self.assertRaisesRegex(ValueError, "price_unavailable"):
                     prices.search("test")
