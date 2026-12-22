@@ -78,6 +78,9 @@ describe("local routing presentation", () => {
     expect(html).toContain("Votre routage, en un regard.");
     expect(html).toContain('class="page-intro"');
     expect(header).not.toContain("<h1>");
+    expect(header).not.toContain("Reprendre la configuration");
+    expect(header).not.toContain("Visite guidée");
+    expect(header).not.toContain(`v${version}`);
   });
   it("keeps everyday destinations visible and advanced pages behind a closed disclosure", () => {
     const html = renderToStaticMarkup(<App />);
@@ -86,30 +89,29 @@ describe("local routing presentation", () => {
     expect(advanced).toContain("Avancé</summary>");
     expect(advanced).not.toMatch(/<details[^>]*\bopen=/);
     const everyday = nav.replace(advanced, "");
-    for (const name of ["État", "Fournisseurs", "Chat", "Réglages"])
+    for (const name of [
+      "État",
+      "Fournisseurs",
+      "Chat",
+      "Consommation",
+      "Réglages",
+    ])
       expect(everyday).toContain(`>${name}</button>`);
     for (const name of [
       "Profils &amp; règles",
       "Stratégies natives",
-      "Consommation",
       "Inspecteur",
     ]) {
       expect(advanced).toContain(`>${name}</button>`);
       expect(everyday).not.toContain(`>${name}</button>`);
     }
   });
-  it("renders the product version from the desktop package in the header badge", () => {
-    const html = renderToStaticMarkup(<App />);
-    const header = html.match(/<header>[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(header).toContain(`<span class="badge">v${version}</span>`);
-    expect(header).toContain("Reprendre la configuration");
-  });
   it("loads the actual IPC shell with a busy state, not demo data", () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain('aria-busy="true"');
-    expect(html).toContain("Connexion au moteur…");
+    expect(html).toContain("Démarrage du moteur…");
+    expect(html).not.toContain("Réessayer");
     expect(html).toContain("/brand/app-128.png");
-    expect(html).toContain(`v${version}`);
     expect(html).not.toContain("12 840");
   });
   it("shows empty topology without fabricating a route or available decider", () => {

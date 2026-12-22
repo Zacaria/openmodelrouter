@@ -127,7 +127,7 @@ describe("resumable onboarding", () => {
         ],
       }),
     ).toBe(false);
-    expect(renderToStaticMarkup(<App />)).toContain(
+    expect(renderToStaticMarkup(<App />)).not.toContain(
       "Reprendre la configuration",
     );
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConnectionCard } from "./App";
+import { ConnectionCard } from "./components/connection-card";
 import type { Connection, Snapshot } from "./types";
 
 const connection: Connection = {

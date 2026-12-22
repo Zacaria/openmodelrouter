@@ -245,7 +245,7 @@ def main():
                 page.goto(f"http://127.0.0.1:{server.server_port}")
                 expect(
                     page.get_by_role("button", name="Visite guidée", exact=True)
-                ).to_be_visible()
+                ).to_have_count(0)
                 tour_titles = [
                     "Vos modèles, au même endroit",
                     "Jev choisit, vos modèles répondent",
@@ -288,6 +288,7 @@ def main():
                     )
                     for call in calls
                 )
+                page.get_by_role("button", name="Réglages", exact=True).click()
                 page.get_by_role("button", name="Visite guidée", exact=True).click()
                 expect(page.get_by_text(tour_titles[0], exact=True)).to_be_visible()
                 page.get_by_role("button", name="Passer la visite", exact=True).click()

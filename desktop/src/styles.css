@@ -190,6 +190,9 @@ hr {
   flex-direction: column;
   overflow-y: auto;
 }
+.sidebar > * {
+  flex-shrink: 0;
+}
 .nav-advanced {
   margin-top: 12px;
   padding-top: 12px;
@@ -1715,4 +1718,19 @@ summary {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+.toast-action {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

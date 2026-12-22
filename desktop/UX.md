@@ -12,7 +12,7 @@ Adopt warm paper, ink and forest green, with a restrained serif page title, a co
 
 Carry the same tokens through Fournisseurs, Chat, advanced screens, dialogs and dark mode. Preserve the 800 × 640 minimum, keyboard focus, contrast and wrapping; use existing system fonts and components, with no new dependencies or external font requests. Verify the frontend with synthetic IPC fixtures separately from native package qualification.
 
-Keep the everyday path visible: État → Fournisseurs → Chat. Réglages stays directly accessible. Group Profils & règles, Stratégies natives, Consommation and Inspecteur under the native **Avancé** disclosure instead of presenting eight equal starting points.
+Keep the everyday path visible: État → Fournisseurs → Chat → Consommation → Réglages. Group Profils & règles, Stratégies natives and Inspecteur under the native **Avancé** disclosure. Native menu navigation continues to target Fournisseurs and Consommation by name; keyboard shortcuts retain their existing page mapping.
 
 Consommation uses local receipts only: it shows list-price estimates, missing measurements, daily or hourly model use, a same-request strongest-model comparison, and session catch-ups. Score thresholds are an isolated simulation and never change configuration; older receipts fall back to configured quality when historical `route_quality` is absent. Selections open the existing Inspector. Native-session receipts are excluded.
 

@@ -10,10 +10,21 @@ import {
 import { createPortal } from "react-dom";
 import { Toast } from "radix-ui";
 import { CheckCircle2, CircleAlert, X } from "lucide-react";
+import { plural } from "./metrics";
 
 type Tone = "success" | "error";
-type Notice = { id: number; message: string; tone: Tone };
-type Notify = (message: string, tone?: Tone) => () => void;
+type NoticeAction = { label: string; run: () => void };
+type Notice = {
+  id: number;
+  message: string;
+  tone: Tone;
+  action?: NoticeAction;
+};
+type Notify = (
+  message: string,
+  tone?: Tone,
+  action?: NoticeAction,
+) => () => void;
 const Notifications = createContext<Notify>(() => {
   throw new Error("NotificationsProvider is required");
 });
@@ -41,9 +52,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
   const visibleCount = compact ? 1 : 3;
   const nextId = useRef(0);
-  const notify = useCallback<Notify>((message, tone = "success") => {
+  const notify = useCallback<Notify>((message, tone = "success", action) => {
     if (!message) return () => {};
-    const notice = { id: ++nextId.current, message, tone };
+    const notice = { id: ++nextId.current, message, tone, action };
     setQueue((current) => [...current, notice]);
     return () =>
       setQueue((items) => items.filter((item) => item.id !== notice.id));
@@ -65,7 +76,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
               className={`alert toast ${current.tone}`}
               style={{ pointerEvents: "auto" }}
               type={current.tone === "error" ? "foreground" : "background"}
-              duration={current.tone === "error" ? 10000 : 6000}
+              duration={
+                current.action ? 8000 : current.tone === "error" ? 10000 : 6000
+              }
               open
               onOpenChange={(open) => {
                 if (!open)
@@ -85,10 +98,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
                 </Toast.Description>
                 {index === visibleCount - 1 && queue.length > visibleCount && (
                   <small>
-                    {queue.length - visibleCount} notification(s) en attente
+                    {plural(
+                      queue.length - visibleCount,
+                      "autre notification",
+                      "autres notifications",
+                    )}
                   </small>
                 )}
               </div>
+              {current.action && (
+                <Toast.Action
+                  className="toast-action"
+                  altText={current.action.label}
+                  onClick={current.action.run}
+                >
+                  {current.action.label}
+                </Toast.Action>
+              )}
               <Toast.Close
                 className="toast-close"
                 aria-label={

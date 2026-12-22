@@ -124,3 +124,16 @@ export const money = (value: number | null) =>
         minimumFractionDigits: 4,
         maximumFractionDigits: 6,
       }).format(value);
+
+export const formatDuration = (ms: number | null | undefined) => {
+  if (ms == null) return "Non mesuré";
+  if (ms < 999.5) return `${Math.round(ms)} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 59.95)
+    return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(seconds)} s`;
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`;
+};
+// French: 0 and 1 are singular. Pass the plural when it is not "+s" everywhere.
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${number(count)} ${count < 2 ? one : many}`;
