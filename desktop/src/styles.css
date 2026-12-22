@@ -237,6 +237,7 @@ hr {
   flex-shrink: 0;
 }
 .nav-advanced {
+  min-width: 0;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
@@ -276,10 +277,12 @@ nav {
 }
 .nav {
   display: flex;
+  width: 100%;
   align-items: center;
-  gap: 11px;
-  padding: 11px 12px;
+  gap: 6px;
+  padding: 11px 9px;
   text-align: left;
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
