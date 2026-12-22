@@ -40,6 +40,18 @@ Les appels d'outil restent sur le modèle qui les a lancés (sauf délégation, 
 
 Sans modèle local, la même méthode descend dans l'abonnement : déclarer plusieurs modèles de la connexion Codex avec leur qualité, leur prix et un effort, par exemple `gpt-6-luna` (`1 · simple`, effort `low`), `gpt-6.1-terra` (`2`, `medium`), `gpt-6.1-sol` (`3 · complexe`, effort par défaut). Mesure : `docs/savings.md`.
 
+### Voir dans Codex le modèle choisi
+
+Le hook `integrations/codex-model-label` affiche sous la réponse le modèle et l'effort retenus par OMR, par exemple `Hook · gpt-6.1-terra · high`. Il parle au premier tour d'une session, puis seulement quand le modèle ou l'effort change.
+
+1. Copier `omr_model_label.py` dans `~/.codex/`.
+2. Copier `hooks.json` dans `~/.codex/`. S'il en existe déjà un, ajouter l'entrée `Stop` à celui-ci.
+3. Relancer Codex et accepter le hook sur l'écran « Hooks need review ».
+
+Le hook lit les reçus de Desktop sur le disque, sans réseau. Si OMR est éteint ou si le reçu manque, il n'affiche rien et Codex continue ; il attend au plus une seconde. Quand un tour utilise plusieurs modèles, il montre le dernier. Il ignore les sessions dont le modèle ne commence pas par `omr/`.
+
+Pour un autre dossier de données (profil privé, moteur sans interface), ajouter le chemin entre guillemets à la commande : `python3 ~/.codex/omr_model_label.py "<dossier>/receipts.jsonl"`. Il garde le dernier choix affiché dans `~/.codex/omr-model-label.json`. Pour le désactiver, retirer l'entrée `Stop`. Vérifié avec Codex CLI 0.167.0 sous Linux ; Windows n'est pas pris en charge.
+
 ### Réglages Fusion
 
 `effort_tier` vaut `null` par défaut (désactivé), ou `standard`, `high`, `max` : la table versionnée ajuste le niveau de qualité issu du score. Les reçus des décisions activées ajoutent `effort_tier`, `fusion_policy` et `fusion_rule`, sans prompt. `cascade_accept` est une note entière de 1 à 5 (3 par défaut). Ces valeurs sont des choix de l'agent : la table décrit Standard = Single + Cascade, High/Max ajoutant Critique, mais le moteur n'exécute pas encore Cascade ni Critique ; la note est réservée à une future cascade. Le plancher de conversation et le profil de routage restent applicables.
