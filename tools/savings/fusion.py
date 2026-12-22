@@ -221,6 +221,7 @@ def tool_sse(item):
 
 def claude_reviewer(model, prompt):
     cost = 0
+    prompt = prompt.replace('\0', '\\0')  # argv cannot hold the NUL bytes of binary command output
     try:
         with tempfile.TemporaryDirectory(prefix='omr-fusion-', dir=os.environ.get('TMPDIR')) as directory:
             result = subprocess.run(['claude', '-p', prompt, '--model', model, '--output-format', 'json', '--tools', ''],
