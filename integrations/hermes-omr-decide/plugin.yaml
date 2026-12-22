@@ -2,6 +2,10 @@ name: omr-decide
 version: 0.2.0
 api_version: 1
 description: Let OMR pick the Claude model and effort for each chat turn; Claude is still called directly.
+provides_hooks:
+  - pre_llm_call
+provides_middleware:
+  - llm_request
 config_schema:
   url:
     type: string
@@ -13,3 +17,8 @@ config_schema:
     default: "claude-subscription-directsdk-experimental"
     label: Providers routed by OMR
     description: Comma-separated Hermes provider ids whose requests get the OMR model.
+  log_selection:
+    type: boolean
+    default: true
+    label: Log OMR selection changes
+    description: Write selected model and effort to the agent log when they change; no prompts.

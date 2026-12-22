@@ -2,6 +2,7 @@ import importlib.util
 import json
 import logging
 import os
+import subprocess
 import threading
 import unittest
 from unittest import mock
@@ -11,8 +12,9 @@ from pathlib import Path
 
 
 class Context:
-    def __init__(self, url): self.url = url; self.origin = None; self.source = 'gui'; self.fork = ''; self.child = False
-    def get_config(self, key, default): return self.url if key == 'url' else default
+    def __init__(self, url): self.url = url; self.origin = None; self.source = 'gui'; self.fork = ''; self.child = False; self.events = []; self.settings = {}
+    def get_config(self, key, default): return self.url if key == 'url' else self.settings.get(key, default)
+    def emit_to_session(self, session, event, payload): self.events.append((session, event, payload)); return True
     def register_middleware(self, name, fn): self.fn = fn
     def register_hook(self, name, fn): self.hook = fn
     def turn_origin(self): return self.origin
@@ -23,6 +25,11 @@ class Context:
 
 HARD = 'design a multi-region payment system that never loses a write'
 SCORES = {HARD: ('opus', 0.7), 'refais tout le site': ('sonnet', 0.4)}
+
+
+class DesktopLabelTests(unittest.TestCase):
+    def test_desktop_registration_and_session_display(self):
+        subprocess.run(['node', 'integrations/hermes-omr-decide/test-desktop.cjs'], check=True, timeout=15)
 
 
 class PluginTests(unittest.TestCase):
@@ -60,6 +67,36 @@ class PluginTests(unittest.TestCase):
         if result and model.endswith('[1m]'):
             self.assertTrue(result['request']['model'].endswith('[1m]'))  # long chats keep their context window
         return result and result['request']['model'].removesuffix('[1m]')
+
+    def test_selection_events_per_turn_and_scoped(self):
+        self.turn(HARD, requests=3)
+        self.turn(HARD)
+        self.turn('a longer question that stands on its own, with details')
+        self.turn(HARD, session='other')
+        self.assertEqual(self.ctx.events, [
+            ('session', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
+            ('session', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
+            ('session', 'selection', {'model': 'claude-haiku[1m]', 'effort': 'low'}),
+            ('other', 'selection', {'model': 'claude-opus[1m]', 'effort': 'low'}),
+        ])
+        self.turn(HARD, model='claude-sonnet-5-6')
+        self.assertEqual(self.ctx.events[-1], ('session', 'selection', {'model': None, 'effort': None}))
+
+    def test_selection_logging_optout_and_display_failures_do_not_change_routing(self):
+        self.ctx.settings['log_selection'] = False
+        self.plugin.register(self.ctx)
+        self.ctx.emit_to_session = mock.Mock(side_effect=RuntimeError('display failure'))
+        with mock.patch.object(logging.getLogger(self.plugin.__name__), 'info') as info:
+            self.assertEqual(self.turn(HARD), 'claude-opus')
+            info.assert_not_called()
+        self.assertEqual(self.ctx.emit_to_session.call_count, 1)
+
+    def test_failure_clears_previous_label(self):
+        self.turn(HARD)
+        self.server.shutdown(); self.server.server_close()
+        with self.assertLogs(self.plugin.__name__, level=logging.WARNING):
+            self.assertIsNone(self.turn(HARD))
+        self.assertEqual(self.ctx.events[-1], ('session', 'selection', {'model': None, 'effort': None}))
 
     def test_one_decision_per_turn_on_the_typed_text(self):
         self.assertEqual(self.turn(HARD, requests=3), 'claude-opus')
