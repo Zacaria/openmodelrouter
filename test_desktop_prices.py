@@ -32,7 +32,10 @@ class Prices(unittest.TestCase):
             patch.object(
                 sys,
                 "stdin",
-                io.StringIO("".join(json.dumps(row) + "\n" for row in messages)),
+                io.TextIOWrapper(
+                    io.BytesIO("".join(json.dumps(row) + "\n" for row in messages).encode("utf-8")),
+                    encoding="utf-8",
+                ),
             ),
             patch.object(sys, "stdout", output),
             patch.object(
