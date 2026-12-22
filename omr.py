@@ -751,6 +751,11 @@ def handler(config, desktop=None):
                 row.update(route=selected, model_requested=route['model'])
                 data['model'] = route['model']
                 effort = route.get('effort')
+                if effort is None and not desktop:
+                    block = data.get('reasoning' if protocol == 'responses' else 'output_config')
+                    requested = data.get('reasoning_effort') if protocol == 'chat' else (block.get('effort') if isinstance(block, dict) else None)
+                    if isinstance(requested, str) and requested in ('none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'):
+                        row['effort_transmitted'] = requested
                 if is_native:
                     reasoning = data.get('reasoning', {})
                     if not isinstance(reasoning, dict): raise ValueError('invalid reasoning')

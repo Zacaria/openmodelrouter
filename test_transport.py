@@ -26,6 +26,31 @@ def serve(handler):
 
 
 class TransportTests(unittest.TestCase):
+    def test_passthrough_effort_is_reported_for_each_protocol(self):
+        seen = []
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                seen.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+                body = json.dumps({'model': 'fixture-model'}).encode()
+                self.send_response(200); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts')
+            for protocol, endpoint, field in [('chat', '/v1/chat/completions', {'reasoning_effort': 'high'}), ('responses', '/v1/responses', {'reasoning': {'effort': 'high'}}), ('anthropic', '/v1/messages', {'output_config': {'effort': 'high'}})]:
+                config = {'routes': {'a': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'fixture-model', 'protocol': protocol}}, 'default_route': 'a', 'receipts': str(receipt)}
+                with serve(omr.handler(config)) as gateway:
+                    client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                    client.request('POST', endpoint, json.dumps({'model': 'open-model-router', 'messages': [{'role': 'user', 'content': 'private'}], **field}), {'Content-Type': 'application/json'})
+                    response = client.getresponse()
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.getheader('X-OMR-Model'), 'fixture-model')
+                    self.assertEqual(response.getheader('X-OMR-Effort'), 'high')
+                    response.read(); client.close()
+            rows = [json.loads(line) for line in receipt.read_text().splitlines()]
+            self.assertEqual([row['effort_transmitted'] for row in rows], ['high'] * 3)
+            self.assertEqual([item.get('reasoning_effort', item.get('reasoning', item.get('output_config', {})).get('effort')) for item in seen], ['high'] * 3)
+            self.assertNotIn('private', receipt.read_text())
+
     def test_two_routed_turns_expose_selection_and_private_receipts(self):
         release = threading.Event()
         class Backend(BaseHTTPRequestHandler):

@@ -72,9 +72,16 @@ class OfflineNativeTests(unittest.TestCase):
                 other = {**postheaders,'chatgpt-account-id':'acct-two'}
                 self.assertEqual(request('POST','/backend-api/codex/responses',other,payload)[0],400)
                 config['routes']['a']['effort'] = None
+                c = real('127.0.0.1', gateway, timeout=3)
+                c.request('POST', '/backend-api/codex/responses', payload, postheaders)
+                response = c.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('X-OMR-Model'), 'actual')
+                self.assertEqual(response.getheader('X-OMR-Effort'), 'high')
+                response.read(); c.close()
                 bad = json.dumps({'model':'open-model-router','input':'PRIVATE-PROMPT','reasoning':{'effort':'max'}})
                 self.assertEqual(request('POST','/backend-api/codex/responses',postheaders,bad)[0],400)
-                self.assertEqual(len(seen),3)
+                self.assertEqual(len(seen),4)
                 for _,_,headers,_ in seen:
                     lowered = {k.lower():v for k,v in headers.items()}
                     for name in ('cookie','x-omr-gateway-key','x-blocked'): self.assertNotIn(name,lowered)
