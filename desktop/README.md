@@ -65,6 +65,8 @@ Le replay utilise uniquement une clé factice dans un coffre jetable, des serveu
 
 ## Mesures
 
+Pour une connexion distante, « Chercher le prix » consulte Token Ledger après votre clic ; choisissez le modèle puis le tarif, qui reste modifiable.
+
 Niveaux qualité, prix par million de tokens en USD et sortie attendue sont déclarés par l'utilisateur. Aucun gain de qualité ou d'économie n'est garanti. Le repricing d'une référence utilise le même volume observé, sans facture de souscription, réduction cache ou économie de tokens inventée. Le surcoût du décideur est séparé. Sans référence ni prix, la comparaison est non mesurée. Sans historique direct local, le classement personnel est vide.
 
 Les [stratégies natives](NATIVE-STRATEGIES.md) ajoutent des commandes explicites dans une **nouvelle session Codex isolée**, sur Linux x86_64 avec Codex 0.159.0 et Bubblewrap installés. Aucun import de session ni changement du routage HTTP. Claude, OMP, Hermes et les autres OS restent non disponibles pour ces commandes dans Desktop ; leurs qualifications partielles ne sont pas une activation. Les liens de conversations restent indisponibles. Le gateway conserve les trois contrats clients ; pi-ai adapte les nouvelles connexions fournisseurs. Le test de génération API intégré utilise Responses quand le répondant le déclare, sinon Chat Completions. Pour Messages, exercer le client API correspondant. Le modèle géré nécessite numpy, tokenizers et onnxruntime dans le sidecar : les versions de référence figurent dans `../requirements-s1d1.txt`. L’ajout de ces dépendances au lock et aux notices de distribution est suivi séparément ; ne pas qualifier un paquet qui les omet.

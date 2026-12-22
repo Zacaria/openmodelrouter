@@ -6,6 +6,7 @@ import { chooseQuality } from "../benchmark-ranking";
 import { SubscriptionAccess } from "../subscription-access";
 import type { Connection, Model, Snapshot } from "../types";
 import { ModelCatalogue, newModel } from "./model-catalogue";
+import { isLocalConnection, PriceLookup } from "./price-lookup";
 
 const directId = (c: Connection, m: Model) => `direct/${c.id}/${m.id}`;
 
@@ -350,6 +351,13 @@ export function ConnectionCard({
                       ),
                     )}
                   </div>
+                  {!isLocalConnection(c) && (
+                    <PriceLookup
+                      key={m.upstream}
+                      model={m}
+                      updateModel={updateModel}
+                    />
+                  )}
                   <div className="protocols">
                     <span>Protocoles déclarés :</span>
                     {[

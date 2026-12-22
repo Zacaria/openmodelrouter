@@ -9,6 +9,7 @@ from pathlib import Path
 
 import omr
 import desktop_benchmarks
+import desktop_prices
 from desktop_chat import CHAT_ERRORS, ChatService
 from desktop_engine import Runtime
 from desktop_subscriptions import CodexLogin
@@ -133,6 +134,16 @@ def main():
                     result = runtime.subscription_refresh.poll(
                         connection, request["secret"]
                     )
+                elif command in ("price_search", "price_offers"):
+                    field = "term" if command == "price_search" else "model"
+                    if set(request) != {"command", field}:
+                        raise ValueError("invalid_command")
+                    lookup = (
+                        desktop_prices.search
+                        if command == "price_search"
+                        else desktop_prices.offers
+                    )
+                    result = lookup(request[field], runtime.tls_context)
                 elif command == "benchmark_refresh":
                     if (
                         set(request) != {"command", "force"}
