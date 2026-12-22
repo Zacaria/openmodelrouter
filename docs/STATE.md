@@ -19,6 +19,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - Conversations de 7 messages sur SWE-bench (16 tâches × 2) : Sol partout 31/32 pour 8,78 $, OMR 27/32 pour 1,79 $, Terra partout 26/32 pour 2,90 $.
 - Modèles Claude (20 tâches courtes × 2, Claude Code) : Opus partout 2,42 $ par série, OMR 1,19 $, tout résolu. OMR a toujours pris Sonnet ; Haiku partout résout aussi tout, pour 0,08 $.
 - Terminal-Bench 2.0 (30 tâches) : OMR ne fait pas mieux que Terra fixe.
+- Longues tâches Terminal-Bench (10 × 2) : défaut 9/20 pour 1,51 $, Fusion Standard 6/20 pour 1,75 $, High 15/20 pour 5,67 $ (1 essai Single, 2 Cascade, 17 Critique), Max 16/20 pour 10,45 $, Sol seul 14/20 pour 5,28 $, Terra seul 8/20 pour 1,37 $. Pour ce type de tâche, choisir Sol directement.
 - Mesurés puis laissés désactivés, parce qu'aucun ne bat le défaut : délégation des tours d'outil (`tool_delegation`), routage sur la conversation (`conversation_messages`), niveaux Fusion (`effort_tier`), coupe des anciens résultats d'outils (`OMR_TRIM_TOOL_OUTPUTS`), cascade avec juge (banc seulement).
 
 ## 4. Reste à faire

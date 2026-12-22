@@ -276,9 +276,14 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    void refresh();
-    const id = setInterval(() => void refresh(), 4000);
+    const id = setInterval(
+      () => void refresh(),
+      state?.prices.refreshing ? 1000 : 4000,
+    );
     return () => clearInterval(id);
+  }, [refresh, state?.prices.refreshing]);
+  useEffect(() => {
+    void refresh();
   }, [refresh]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -1279,6 +1284,7 @@ export default function App() {
               <ConnectionCard
                 key={c.id}
                 connection={c}
+                refresh={refresh}
                 state={state}
                 busy={busy}
                 change={changeConnection}

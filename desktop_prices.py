@@ -1,12 +1,15 @@
-"""Explicit, unauthenticated Token Ledger price lookups."""
+"""Unauthenticated Token Ledger lookups and the desktop price cache."""
 
 import http.client
 import json
 import math
+import re
 import ssl
 import threading
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
+import ipaddress
+from pathlib import Path
 
 HOST = "token-ledger.havesomecode.io"
 TIMEOUT = 8
@@ -107,6 +110,28 @@ def search(term, context=None):
     }
 
 
+def match(upstream, lookup):
+    """Find one exact catalogue identity, retrying an Anthropic date suffix."""
+    term = upstream.removeprefix("models/")
+    if not term or len(term) > 100:
+        return None
+    candidates = [term]
+    undated = re.sub(r"-\d{8}$", "", term)
+    if undated != term:
+        candidates.append(undated)
+    normalize = lambda value: value.lower().replace(".", "-")
+    for candidate in candidates:
+        matches = [
+            row["id"]
+            for row in lookup(candidate)["models"]
+            if normalize(row["id"] if "/" in candidate else row["id"].partition("/")[2])
+            == normalize(candidate)
+        ]
+        if matches:
+            return matches[0] if len(matches) == 1 else None
+    return None
+
+
 def _price(value):
     try:
         return type(value) in (int, float) and value >= 0 and math.isfinite(value)
@@ -145,3 +170,285 @@ def offers(model, context=None):
     if not result:
         raise ValueError("price_pending")
     return {"offers": result}
+
+
+def local(connection):
+    if connection.get("subscription"):
+        return False
+    host = (urlsplit(connection["url"]).hostname or "").lower().rstrip(".")
+    if host == "localhost" or host.endswith((".localhost", ".local")):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(
+        address in ipaddress.ip_network(net)
+        for net in (
+            "127.0.0.0/8",
+            "0.0.0.0/32",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "::1/128",
+        )
+    )
+
+
+class PriceCache:
+    """One background scheduler; all mutable state uses the runtime lock."""
+
+    def __init__(
+        self,
+        runtime,
+        clock=time.time,
+        debounce=3,
+        day=86400,
+        monotonic=time.monotonic,
+        tick=1,
+    ):
+        self.runtime = runtime
+        self.clock, self.debounce, self.day = clock, debounce, day
+        self.monotonic, self.tick = monotonic, tick
+        self.path = Path(runtime.directory) / "token-ledger-prices.json"
+        self.entries = {}
+        self.refreshed_at = None
+        self.refreshing = False
+        self.error = None
+        self.event = threading.Event()
+        self.stopped = False
+        self.retry_at = 0
+        self.forced_at = None
+        self.thread = None
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            entries = data["entries"]
+            if not isinstance(entries, dict):
+                raise ValueError()
+            for key, entry in entries.items():
+                if (
+                    not isinstance(key, str)
+                    or not key
+                    or not isinstance(entry, dict)
+                    or set(entry)
+                    != {
+                        "status",
+                        "id",
+                        "provider",
+                        "input",
+                        "output",
+                        "checked_at",
+                        "stale",
+                        "fetched_at",
+                    }
+                    or entry["status"] not in ("ok", "pending", "not_found")
+                    or type(entry["stale"]) is not bool
+                    or type(entry["fetched_at"]) not in (int, float)
+                    or not math.isfinite(entry["fetched_at"])
+                    or any(
+                        entry[k] is not None and not _text(entry[k])
+                        for k in ("id", "provider", "checked_at")
+                    )
+                    or any(
+                        entry[k] is not None and not _price(entry[k])
+                        for k in ("input", "output")
+                    )
+                    or ((entry["input"] is None) != (entry["output"] is None))
+                    or (entry["status"] == "ok") != (entry["input"] is not None)
+                ):
+                    raise ValueError()
+            timestamp = data.get("refreshed_at")
+            if timestamp is not None and (
+                type(timestamp) not in (int, float) or not math.isfinite(timestamp)
+            ):
+                raise ValueError()
+            self.entries, self.refreshed_at = entries, timestamp
+        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            pass
+
+    def wanted(self):
+        return {
+            m["upstream"]
+            for c in self.runtime.config["connections"]
+            if not local(c)
+            for m in c["models"]
+            if m["upstream"]
+        }
+
+    def overlay(self, connection, model):
+        entry = self.entries.get(model["upstream"])
+        if (
+            not local(connection)
+            and model["input_price"] is None
+            and model["output_price"] is None
+            and entry
+            and entry["input"] is not None
+        ):
+            return {
+                **model,
+                "input_price": entry["input"],
+                "output_price": entry["output"],
+            }
+        return model
+
+    def snapshot(self):
+        models = {}
+        for c in self.runtime.config["connections"]:
+            for model in c["models"]:
+                entry = self.entries.get(model["upstream"]) if not local(c) else None
+                models[model["id"]] = {
+                    "status": "local"
+                    if local(c)
+                    else entry["status"]
+                    if entry
+                    else "unknown",
+                    "input": entry["input"] if entry else None,
+                    "output": entry["output"] if entry else None,
+                    "provider": entry["provider"] if entry else None,
+                    "checked_at": entry["checked_at"] if entry else None,
+                    "stale": entry["stale"] if entry else False,
+                }
+        return {
+            "models": models,
+            "refreshing": self.refreshing,
+            "refreshed_at": self.refreshed_at,
+            "error": self.error,
+        }
+
+    def persist(self):
+        from desktop_engine import atomic_json_bytes
+
+        self.entries = {k: v for k, v in self.entries.items() if k in self.wanted()}
+        data = {"entries": self.entries, "refreshed_at": self.refreshed_at}
+        atomic_json_bytes(self.path, json.dumps(data, allow_nan=False).encode())
+
+    def start(self):
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.stopped = True
+        self.event.set()
+
+    def notify(self):
+        self.event.set()
+
+    def force(self):
+        with self.runtime.lock:
+            self.forced_at = self.clock()
+            self.retry_at = 0
+            self.refreshing = True
+        self.event.set()
+        return True
+
+    def due(self, wanted, now):
+        # Entries read since the button was pressed are kept, so a round stopped by a
+        # rate limit resumes with the remaining models.
+        forced = self.forced_at if (self.forced_at or 0) <= now else None
+        return [
+            key
+            for key in sorted(wanted)
+            if key not in self.entries
+            or self.entries[key]["fetched_at"] > now
+            or now - self.entries[key]["fetched_at"] >= self.day
+            or (forced is not None and self.entries[key]["fetched_at"] < forced)
+        ]
+
+    def run(self):
+        previous = None
+        changed = self.monotonic()
+        while not self.stopped:
+            with self.runtime.lock:
+                wanted = self.wanted()
+                now = self.clock()
+                if wanted != previous:
+                    previous, changed = wanted, self.monotonic()
+                    self.retry_at = 0
+                stable = self.monotonic() - changed >= self.debounce
+                due = self.due(wanted, now)
+                ready = stable and now >= self.retry_at and bool(due)
+                if ready:
+                    self.refreshing = True
+                    # A press during the round sets this back to 0.
+                    self.retry_at = None
+                elif stable:
+                    self.refreshing = False
+                    if not due:
+                        self.error = None
+            if ready:
+                error = self.round(due)
+                with self.runtime.lock:
+                    self.error = error
+                    pressed = self.retry_at == 0
+                    self.refreshing = pressed
+                    if not pressed:
+                        delay = {"price_rate_limited": 60, "price_unavailable": 900}
+                        self.retry_at = self.clock() + delay[error] if error else 0
+            self.event.wait(self.tick if stable else min(0.2, self.tick))
+            self.event.clear()
+
+    def round(self, wanted):
+        error = None
+        for upstream in wanted:
+            if self.stopped:
+                break
+            with self.runtime.lock:
+                if upstream not in self.wanted():
+                    continue
+                old = self.entries.get(upstream)
+            now = self.clock()
+            entry = {
+                "status": "not_found",
+                "id": None,
+                "provider": None,
+                "input": None,
+                "output": None,
+                "checked_at": None,
+                "stale": False,
+                "fetched_at": now,
+            }
+            try:
+                ledger_id = match(
+                    upstream, lambda term: search(term, self.runtime.tls_context)
+                )
+                if ledger_id:
+                    entry["id"] = ledger_id
+                    offer = offers(ledger_id, self.runtime.tls_context)["offers"][0]
+                    entry.update(
+                        {
+                            k: offer[k]
+                            for k in (
+                                "provider",
+                                "input",
+                                "output",
+                                "checked_at",
+                                "stale",
+                            )
+                        }
+                    )
+                    entry["status"] = "ok"
+            except ValueError as exc:
+                code = str(exc)
+                if code in ("price_unavailable", "price_rate_limited"):
+                    error = code
+                    break
+                entry["status"] = "pending" if code == "price_pending" else "not_found"
+            if entry["status"] != "ok" and old and old["input"] is not None:
+                entry.update(
+                    {
+                        k: old[k]
+                        for k in ("id", "provider", "input", "output", "checked_at")
+                    }
+                )
+                entry.update(status="ok", stale=True)
+            with self.runtime.lock:
+                if upstream in self.wanted() and not self.stopped:
+                    self.entries[upstream] = entry
+        with self.runtime.lock:
+            if not error and not self.stopped:
+                self.refreshed_at = self.clock()
+            try:
+                self.persist()
+            except OSError:
+                pass
+        return error

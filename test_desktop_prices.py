@@ -11,6 +11,38 @@ import desktop_prices as prices
 
 
 class Prices(unittest.TestCase):
+    def test_runtime_exposes_empty_price_snapshot(self):
+        import tempfile
+        from desktop_engine import Runtime
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Runtime(directory, "k" * 64)
+            self.assertEqual(runtime.snapshot()["prices"], {
+                "models": {}, "refreshing": False, "refreshed_at": None, "error": None,
+            })
+
+    def test_exact_catalogue_matching_and_official_date_retry(self):
+        cases = [
+            ("claude-opus-5-6", ["anthropic/claude-opus-5.6"], "anthropic/claude-opus-5.6"),
+            ("gpt-6.2-astra", ["openai/gpt-6.2-astra-pro", "openai/gpt-6.2-astra"], "openai/gpt-6.2-astra"),
+            ("claude-haiku-4-5-20251001", ["anthropic/claude-haiku-4.5"], "anthropic/claude-haiku-4.5"),
+            ("models/gpt-4o", ["openai/gpt-4o"], "openai/gpt-4o"),
+            ("gpt-4o", ["openai/gpt-4o", "other/gpt-4o"], None),
+            ("gpt-4o-2025-01-01", ["openai/gpt-4o"], None),
+            ("vendor/gpt-4o", ["openai/gpt-4o"], None),
+        ]
+        for upstream, ids, expected in cases:
+            with self.subTest(upstream=upstream):
+                terms = []
+                def search(term):
+                    terms.append(term)
+                    return {"models": [{"id": id_} for id_ in ids]}
+                self.assertEqual(prices.match(upstream, search), expected)
+                self.assertTrue(all(len(term) <= 100 for term in terms))
+                if upstream.endswith("20251001"):
+                    self.assertEqual(terms, [upstream, "claude-haiku-4-5"])
+                if upstream.endswith("2025-01-01"):
+                    self.assertEqual(terms, [upstream])
+
     def test_sidecar_dispatch_validates_keys_and_whitelists_errors(self):
         import io
         import sys
@@ -19,15 +51,15 @@ class Prices(unittest.TestCase):
 
         messages = [
             {"command": "init", "key": "k" * 64},
+            {"command": "price_refresh"},
+            {"command": "snapshot"},
+            {"command": "price_refresh", "key": "do not send"},
             {"command": "price_search", "term": "example"},
-            {"command": "price_offers", "model": "vendor/a"},
-            {"command": "price_search", "term": "example", "key": "do not send"},
-            {"command": "price_search", "term": "limited"},
         ]
         output = io.StringIO()
-        search_result = {"count": 0, "models": [], "stale": False}
         with (
             tempfile.TemporaryDirectory() as directory,
+            patch.dict("os.environ", {"OMR_PRICE_REFRESH": "off"}),
             patch.object(sys, "argv", ["sidecar", directory]),
             patch.object(
                 sys,
@@ -38,28 +70,12 @@ class Prices(unittest.TestCase):
                 ),
             ),
             patch.object(sys, "stdout", output),
-            patch.object(
-                prices,
-                "search",
-                side_effect=[search_result, ValueError("price_rate_limited")],
-            ) as search,
-            patch.object(prices, "offers", return_value={"offers": []}) as offers,
         ):
             desktop_sidecar.main()
         replies = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual(
-            replies[1:],
-            [
-                {"ok": search_result},
-                {"ok": {"offers": []}},
-                {"error": "request_failed"},
-                {"error": "price_rate_limited"},
-            ],
-        )
-        self.assertEqual(search.call_count, 2)
-        self.assertEqual(search.call_args_list[0].args[0], "example")
-        self.assertIsNotNone(search.call_args_list[0].args[1])
-        self.assertEqual(offers.call_args.args[0], "vendor/a")
+        self.assertEqual(replies[1], {"ok": True})
+        self.assertTrue(replies[2]["ok"]["prices"]["refreshing"])
+        self.assertEqual(replies[3:], [{"error": "request_failed"}, {"error": "request_failed"}])
 
     def test_deadline_interrupts_trickling_body(self):
         import time

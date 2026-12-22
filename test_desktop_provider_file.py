@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -359,6 +360,7 @@ class ProviderFileSidecarTest(unittest.TestCase):
                     str(Path(__file__).with_name("desktop_sidecar.py")),
                     str(directory),
                 ],
+                env={**os.environ, "OMR_PRICE_REFRESH": "off"},
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

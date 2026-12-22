@@ -100,7 +100,21 @@ export type NativeReceipt = {
   actual_billed_usd: null;
   permission_denials: number;
 };
+export type ModelPriceInfo = {
+  status: "local" | "ok" | "pending" | "not_found" | "unknown";
+  input: number | null;
+  output: number | null;
+  provider: string | null;
+  checked_at: string | null;
+  stale: boolean;
+};
 export type Snapshot = {
+  prices: {
+    models: Record<string, ModelPriceInfo>;
+    refreshing: boolean;
+    refreshed_at: number | null;
+    error: null | "price_unavailable" | "price_rate_limited";
+  };
   routing?: {
     score_cuts: [number, number] | null;
     qualities: Record<string, number>;

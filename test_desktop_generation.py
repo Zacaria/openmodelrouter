@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import tempfile
 import threading
 import time
@@ -413,6 +414,7 @@ class GenerationTest(unittest.TestCase):
                 self.directory.name,
             ],
             input="".join(json.dumps(request) + "\n" for request in requests),
+            env={**os.environ, "OMR_PRICE_REFRESH": "off"},
             text=True,
             capture_output=True,
             timeout=5,

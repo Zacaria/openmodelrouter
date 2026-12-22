@@ -48,6 +48,7 @@ class DesktopLifecycleTest(unittest.TestCase):
             )
             process = subprocess.Popen(
                 args,
+                env={**os.environ, "OMR_PRICE_REFRESH": "off"},
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

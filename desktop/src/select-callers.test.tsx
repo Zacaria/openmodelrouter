@@ -24,6 +24,8 @@ const connection: Connection = {
   ],
 };
 const state = {
+  config: { connections: [] },
+  prices: { models: {}, refreshing: false, refreshed_at: null, error: null },
   connection_states: {},
   model_states: {},
   secret_states: [],
@@ -47,6 +49,7 @@ describe("shared Select callers", () => {
     const html = renderToStaticMarkup(
       <ConnectionCard
         connection={connection}
+        refresh={async () => {}}
         state={state}
         busy={false}
         change={() => {}}

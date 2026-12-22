@@ -1851,33 +1851,17 @@ summary {
 [role="dialog"] details {
   margin-top: 16px;
 }
-.price-lookup {
-  margin: 12px 0;
+.model-price {
+  grid-column: 1 / -1;
   min-width: 0;
   font-size: 13px;
 }
-.price-lookup p {
+.model-price p {
   margin: 6px 0;
   font-size: 13px;
 }
-.price-lookup form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  margin: 8px 0;
-}
-.price-lookup form .field {
-  flex: 1 1 220px;
-  margin: 0;
-}
-.price-model {
-  display: flex;
-  width: 100%;
-  height: auto;
+.model-price .button {
+  margin: 4px 8px 4px 0;
   white-space: normal;
-  overflow-wrap: anywhere;
-  justify-content: flex-start;
-  text-align: left;
-  margin: 6px 0;
+  height: auto;
 }

@@ -43,6 +43,7 @@ def main():
             if k in os.environ
         }
         env["PATH"] = "/nonexistent"
+        env["OMR_PRICE_REFRESH"] = "off"
         process = subprocess.Popen(
             argv + [directory],
             stdin=subprocess.PIPE,
