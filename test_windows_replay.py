@@ -319,7 +319,12 @@ class DomJourneyTest(unittest.TestCase):
             {"revision": 5, "config": {"enabled": True}},
             {"revision": 5, "config": {"enabled": True}},
         ]
-        view.text.side_effect = ["Enregistrement…", "Réglages enregistrés"]
+        view.text.side_effect = [
+            "Réglages enregistrés",
+            "Réglages enregistrés",
+            "Enregistrement…",
+            "Réglages enregistrés",
+        ]
         from ci import windows_webdriver
         with patch.object(windows_webdriver.time, "sleep"):
             replay.save(view, "decider", 4, lambda config: config["enabled"])
