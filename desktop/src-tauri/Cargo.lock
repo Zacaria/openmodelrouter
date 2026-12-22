@@ -2595,7 +2595,7 @@ dependencies = [
 
 [[package]]
 name = "omr-desktop"
-version = "0.3.5"
+version = "0.3.6"
 dependencies = [
  "keyring",
  "serde_json",

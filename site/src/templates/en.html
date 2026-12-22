@@ -254,9 +254,9 @@
             <figure class="product-figure hero-product">
               <img
                 src="/assets/app/status.webp"
-                width="2400"
-                height="1043"
-                alt="OMR Desktop status screen with the Economy, Balanced, Quality and Direct routes"
+                width="1280"
+                height="900"
+                alt="OMR Desktop status screen showing routing profiles and example connections"
                 loading="eager"
                 fetchpriority="high"
               />
@@ -277,13 +277,13 @@
           <figure class="product-figure">
             <img
               src="/assets/app/inspector.webp"
-              width="2280"
-              height="1252"
-              alt="OMR Desktop activity: one Codex session in Economy mode moving from gpt-6.1-sol to gpt-6.1-terra"
+              width="1280"
+              height="900"
+              alt="OMR Desktop inspector showing example requests"
               loading="lazy"
             />
             <figcaption>
-              Requests from a Terminal-Bench run, 18 November 2026.
+              Screenshots show the French app with synthetic example data.
             </figcaption>
           </figure>
         </div>
@@ -291,20 +291,22 @@
       <section class="section benefit" id="effort">
         <div class="wrap">
           <div class="benefit-head">
-            <p class="eyebrow">Effort</p>
-            <h2>Set the effort once.<br /><em>OMR sends it every time.</em></h2>
+            <p class="eyebrow">Routing profiles</p>
+            <h2>
+              Choose your profile.<br /><em>Set how effort is chosen.</em>
+            </h2>
             <p>
-              Give each model a level, a price and a reasoning effort. Terra
-              runs at medium and Luna at low, without touching your Codex
-              settings.
+              Select Economy, Balanced or Quality. OMR can forward the
+              client&#x27;s reasoning effort or let the managed decider choose
+              it.
             </p>
           </div>
           <figure class="product-figure">
             <img
               src="/assets/app/effort.webp"
-              width="2230"
-              height="590"
-              alt="gpt-6.1-terra settings in OMR Desktop: level 2, effort medium, price per million tokens"
+              width="1280"
+              height="900"
+              alt="OMR Desktop routing profiles and managed decider settings"
               loading="lazy"
             />
           </figure>
@@ -328,9 +330,9 @@
           <figure class="product-figure receipt-figure">
             <img
               src="/assets/app/receipt.webp"
-              width="1444"
-              height="1360"
-              alt="OMR Desktop receipt: gpt-6.1-terra in Economy mode, 7,177 input and 99 output tokens, chosen for the task&#x27;s requirement"
+              width="1280"
+              height="900"
+              alt="OMR Desktop inspector listing synthetic request receipts"
               loading="lazy"
             />
           </figure>
@@ -415,6 +417,15 @@
                 Codex only needs OMR’s local key. Other subscriptions do not
                 automatically give OMR API access; it depends on what each
                 provider supports.
+              </p>
+            </details>
+            <details>
+              <summary>Does OMR work with Claude Code?</summary>
+              <p>
+                Claude Code can connect to OMR using the Anthropic Messages API
+                and OMR&#x27;s local key as <code>ANTHROPIC_AUTH_TOKEN</code>.
+                This client connection is separate from access to Claude models:
+                provider access and credentials still need to be configured.
               </p>
             </details>
             <details>

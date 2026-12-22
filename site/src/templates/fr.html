@@ -257,9 +257,9 @@
             <figure class="product-figure hero-product">
               <img
                 src="/assets/app/status.webp"
-                width="2400"
-                height="1043"
-                alt="Écran État d&#x27;OMR Desktop avec les routes Économie, Équilibré, Qualité et Direct"
+                width="1280"
+                height="900"
+                alt="Écran État d&#x27;OMR Desktop avec les profils de routage et des connexions d&#x27;exemple"
                 loading="eager"
                 fetchpriority="high"
               />
@@ -283,13 +283,13 @@
           <figure class="product-figure">
             <img
               src="/assets/app/inspector.webp"
-              width="2280"
-              height="1252"
-              alt="Activité d&#x27;OMR Desktop : une session Codex en mode Économie qui passe de gpt-6.1-sol à gpt-6.1-terra"
+              width="1280"
+              height="900"
+              alt="Inspecteur OMR Desktop présentant des requêtes d&#x27;exemple"
               loading="lazy"
             />
             <figcaption>
-              Requêtes d&#x27;un run Terminal-Bench, 18 novembre 2026.
+              Captures de l&#x27;application avec des données synthétiques.
             </figcaption>
           </figure>
         </div>
@@ -297,24 +297,23 @@
       <section class="section benefit" id="effort">
         <div class="wrap">
           <div class="benefit-head">
-            <p class="eyebrow">Effort</p>
+            <p class="eyebrow">Profils de routage</p>
             <h2>
-              Réglez l&#x27;effort une fois.<br /><em
-                >OMR le transmet à chaque fois.</em
+              Choisissez votre profil.<br /><em
+                >Réglez le choix de l&#x27;effort.</em
               >
             </h2>
             <p>
-              Donnez à chaque modèle un niveau, un prix et un effort de
-              raisonnement. Terra tourne en medium et Luna en low, sans toucher
-              aux réglages de Codex.
+              Sélectionnez Économie, Équilibré ou Qualité. OMR peut transmettre
+              l&#x27;effort du client ou laisser le décideur géré le choisir.
             </p>
           </div>
           <figure class="product-figure">
             <img
               src="/assets/app/effort.webp"
-              width="2230"
-              height="590"
-              alt="Réglages de gpt-6.1-terra dans OMR Desktop : niveau 2, effort medium, prix par million de tokens"
+              width="1280"
+              height="900"
+              alt="Profils de routage et réglages du décideur géré dans OMR Desktop"
               loading="lazy"
             />
           </figure>
@@ -338,9 +337,9 @@
           <figure class="product-figure receipt-figure">
             <img
               src="/assets/app/receipt.webp"
-              width="1444"
-              height="1360"
-              alt="Reçu OMR Desktop : gpt-6.1-terra en mode Économie, 7 177 tokens en entrée et 99 en sortie, choisi pour l&#x27;exigence de la tâche"
+              width="1280"
+              height="900"
+              alt="Inspecteur OMR Desktop affichant des reçus de requêtes synthétiques"
               loading="lazy"
             />
           </figure>
@@ -425,6 +424,16 @@
                 Codex n’a besoin que de la clé locale d’OMR. Les autres
                 abonnements ne fournissent pas automatiquement d’accès API
                 utilisable par OMR ; cela dépend du fournisseur.
+              </p>
+            </details>
+            <details>
+              <summary>OMR fonctionne-t-il avec Claude Code ?</summary>
+              <p>
+                Claude Code peut se connecter à OMR via l&#x27;API Anthropic
+                Messages et la clé locale d&#x27;OMR comme
+                <code>ANTHROPIC_AUTH_TOKEN</code>. Cette connexion client est
+                distincte de l&#x27;accès aux modèles Claude : l&#x27;accès
+                fournisseur et ses identifiants restent à configurer.
               </p>
             </details>
             <details>
