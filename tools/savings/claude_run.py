@@ -39,15 +39,17 @@ def price(model, usage, share, target=None):
     if model not in PRICES:
         raise ValueError(f"No price for observed model: {model}")
     tokens = {k: usage.get(v, 0) or 0 for k, v in TOKEN_FIELDS.items()}
-    if model == "claude-haiku-5-5" and sum(tokens[k] for k in ("input", "cache_write", "cache_read")) > 100000:
-        raise ValueError("Haiku request exceeds 100000 input and cache tokens")
-    inp, write5, write1, read, out = PRICES[target or model]
+    priced = target or model
+    rates = PRICES[priced]
+    if priced == "claude-haiku-5-5" and sum(tokens[k] for k in ("input", "cache_write", "cache_read")) > 100000:
+        rates = (0.50, 0.625, 1.0, 0.05, 2.50)
+    inp, write5, write1, read, out = rates
     share = 0 if share is None else share
     return (tokens["input"] * inp + tokens["cache_write"] * (share * write5 + (1 - share) * write1)
             + tokens["cache_read"] * read + tokens["output"] * out) / 1000000
 
 
-def config(arm, root, weights):
+def config(arm, root, weights, effort=None):
     # Medium is Claude Code's own effort for claude-opus-5-6; its unknown open-model-router name sends high.
     routes = {name: {"url": "https://api.anthropic.com/v1", "protocol": "anthropic", "model": model,
                      "effort": effort, "forward_auth": True}
@@ -57,18 +59,20 @@ def config(arm, root, weights):
     fixed = arm != "omr"
     if fixed:
         routes = {arm: routes[arm]}
+        if effort is not None:
+            routes[arm]["effort"] = effort
     return {"routes": routes, "default_route": arm if fixed else "haiku",
             "decision": {"type": "fixed"} if fixed else
             {"type": "s1d1", "weights": str(weights), "bands": [[0.2, "haiku"], [0.625, "sonnet"]], "high_route": "opus"},
             "receipts": str(root / f"receipts-{arm}.jsonl"), "timeout_seconds": 300}
 
 
-def start_gateway(arm, root, weights):
+def start_gateway(arm, root, weights, effort=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     cfg = root / f"config-{arm}.json"
-    cfg.write_text(json.dumps(config(arm, root, weights), indent=2) + "\n")
+    cfg.write_text(json.dumps(config(arm, root, weights, effort), indent=2) + "\n")
     proc = subprocess.Popen([sys.executable, "-B", str(REPO / "omr.py"), "serve", "--config", str(cfg), "--port", str(port)],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
