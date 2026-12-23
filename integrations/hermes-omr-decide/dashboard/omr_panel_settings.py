@@ -127,7 +127,7 @@ def _picker(config, plugin):
             return name, {'default_mode': mode}
     return None, {'default_mode': 'economy'}
 
-def _models(provider, current, source, paths_):
+def _advertised_models(provider):
     now = time.monotonic()
     if provider not in _MODELS or now - _MODELS[provider][0] >= 3600:
         try:
@@ -136,8 +136,10 @@ def _models(provider, current, source, paths_):
         except Exception:
             found = []
         _MODELS[provider] = (now, found)
-    found = _MODELS[provider][1]
-    found = [m.replace('[1m]', '') for m in found if isinstance(m, str)]
+    return [m.replace('[1m]', '') for m in _MODELS[provider][1] if isinstance(m, str)]
+
+def _models(provider, current, source, paths_):
+    found = _advertised_models(provider)
     if 'claude' in provider:
         found = [m for m in found if 'claude' in m.lower()]
     if source == 'engine':
@@ -417,6 +419,8 @@ def save(section, rev, values):
             for row in levels:
                 if not isinstance(row, dict) or set(row) != {'model'}: invalid()
                 _model(row['model'], current['models'])
+                if row['model'] not in _advertised_models('openai-codex'):
+                    invalid(f"Le modèle {row['model']} est absent de la liste Codex de Hermes.")
                 inp, out = _price(row['model'])
                 priced.append({'model': row['model'], 'input_price': inp, 'output_price': out})
             cuts = _thresholds(values['thresholds'], 2)

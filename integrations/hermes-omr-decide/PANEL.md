@@ -108,6 +108,8 @@ Lists the systemd user units named `omr*`. `responding` is a loopback probe of t
 
 `scores` are the difficulty scores of the last 30 days, so the page previews a threshold without a request. Level *i* applies below `thresholds[i]`; the last level applies above the last threshold.
 
+For engine settings, existing and undo model IDs remain visible, but saving requires each ID to be in Hermes' cached `openai-codex` list (refreshed hourly). An unavailable list fails closed. This is a preliminary registry check, not proof that the current subscription can serve a model; the account's Codex catalogue and the actual inference path still need qualification.
+
 ### Scope of each setting
 
 Under their titles, « Routage des chats » and « Modèles OMR » say which requests they serve and name the models of their saved levels, read from `values.levels`, never written in the page.

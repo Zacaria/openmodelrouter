@@ -142,6 +142,32 @@ class SettingsTests(unittest.TestCase):
             result = panel.apply_engine()
         self.assertTrue(result['applied']); restart.assert_called_once()
 
+    def test_engine_rejects_stale_unadvertised_model_without_writes(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-stale')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        current = self.state()['engine']; original = path.read_bytes()
+        self.assertIn('gpt-stale', current['models'])
+        with mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], current['values'])
+        self.assertEqual(raised.exception.status, 422)
+        self.assertEqual(path.read_bytes(), original)
+        self.assertFalse((self.dir / 'panel-undo.json').exists())
+        worker.assert_not_called()
+
+    def test_engine_fails_closed_when_model_registry_is_unavailable(self):
+        current = self.state()['engine']; values = copy.deepcopy(current['values'])
+        panel._MODELS.clear()
+        sys.modules['hermes_cli.models'].provider_model_ids = lambda provider: []
+        with mock.patch.object(panel, '_start_worker') as worker:
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+        self.assertEqual(raised.exception.status, 422)
+        self.assertFalse((self.engine / 'settings.json').exists())
+        self.assertFalse((self.dir / 'panel-undo.json').exists())
+        worker.assert_not_called()
+
     def test_busy_receipt(self):
         self.assertFalse(panel.busy(panel._plugin(self.config)))
         (self.engine / 'receipts.jsonl').touch()
