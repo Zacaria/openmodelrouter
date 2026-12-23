@@ -419,8 +419,6 @@ def save(section, rev, values):
             for row in levels:
                 if not isinstance(row, dict) or set(row) != {'model'}: invalid()
                 _model(row['model'], current['models'])
-                if row['model'] not in _advertised_models('openai-codex'):
-                    invalid(f"Le modèle {row['model']} est absent de la liste Codex de Hermes.")
                 inp, out = _price(row['model'])
                 priced.append({'model': row['model'], 'input_price': inp, 'output_price': out})
             cuts = _thresholds(values['thresholds'], 2)
