@@ -18,7 +18,7 @@ The plugin adds an **OMR** page to the Hermes dashboard (`/omr`) and to the Desk
 
 A missing measure reads « non mesuré », never 0. Saving restarts only `omr-decide.service` or `omr-hermes.service`; the second one waits until no OMR request is running. Data sources, API and rules: `PANEL.md`. Token use of routed chats goes to `usage.jsonl` next to `decide.json` (metadata only).
 
-The page needs one Hermes dashboard restart after the first install, which loads its API.
+Hermes loads the page's API at its first request after the install. When it answers 404 instead, the page says so and a Hermes restart loads it.
 
 The interface is written in `src/` (plus `desktop/label.js` for the chat label). `python3 scripts/build.py` generates `dashboard/dist/` and `desktop/plugin.js`; `--check` fails when they are out of date. Browser tests: `node tests-ui/<name>.mjs`, with the four variables named at the top of `tests-ui/lib.mjs`.
 
