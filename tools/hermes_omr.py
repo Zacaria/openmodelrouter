@@ -11,22 +11,53 @@ check: for each profile, two real Hermes turns on that provider (a file-tool tur
        reads the engine receipts written meanwhile. Exit 0 only if both answers are right and every receipt of the
        run is a completed request of that profile. Wiring: USE-WITH-HERMES.md section 3.
 """
-import argparse, json, os, re, secrets, subprocess, sys, tempfile, time
+import argparse, json, math, os, re, secrets, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STATE = Path.home() / ".local" / "share" / "omr" / "hermes-engine"
 
 
+def load_settings(path):
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict) or set(data) != {'levels', 'score_cuts', 'reasoning_effort'}:
+            raise ValueError()
+        levels, cuts = data['levels'], data['score_cuts']
+        if not isinstance(levels, list) or len(levels) != 3 or not isinstance(cuts, list) or len(cuts) != 2:
+            raise ValueError()
+        for row in levels:
+            if not isinstance(row, dict) or set(row) != {'model', 'input_price', 'output_price'}:
+                raise ValueError()
+            if not isinstance(row['model'], str) or not re.fullmatch(r'[A-Za-z0-9_.:/@+~-]{1,256}', row['model']):
+                raise ValueError()
+            if any(type(row[k]) not in (int, float) or not math.isfinite(row[k]) or row[k] < 0 for k in ('input_price', 'output_price')):
+                raise ValueError()
+        if any(type(v) not in (int, float) or not math.isfinite(v) for v in cuts) or not 0 < cuts[0] < cuts[1] <= 1:
+            raise ValueError()
+        if data['reasoning_effort'] not in ('harness', 'decider'):
+            raise ValueError()
+        return data
+    except (OSError, ValueError, TypeError, KeyError):
+        raise SystemExit('Invalid OMR engine settings') from None
+
+
 def serve(args):
     args.state.mkdir(parents=True, exist_ok=True)
+    settings = load_settings(args.state / 'settings.json')
     key_file = args.state / "key"
     if not key_file.exists():
         key_file.write_text(secrets.token_urlsafe(36))
         key_file.chmod(0o600)
     sys.path.insert(0, str(HERE / "savings"))
     import run as savings  # noqa: E402  (chdirs to the repo; the engine needs that)
-    _, server, model = savings.start("ladder", args.state, None, None, port=args.port, key=key_file.read_text().strip(), reasoning_effort=args.reasoning_effort)
+    ladder = [(row['model'], default[1], default[2], row['input_price'], row['output_price'])
+              for row, default in zip(settings['levels'], savings.LADDER)] if settings else None
+    _, server, model = savings.start("ladder", args.state, None, None, port=args.port, key=key_file.read_text().strip(),
+                                     reasoning_effort=args.reasoning_effort or (settings or {}).get('reasoning_effort', 'harness'),
+                                     ladder=ladder, score_cuts=settings['score_cuts'] if settings else None)
     print(f"ready http://127.0.0.1:{server.server_port}/v1 {model}", flush=True)
     server.serve_forever()  # ponytail: subscription token read once at start; restart the service after `codex login`
 
@@ -81,7 +112,7 @@ def main():
     parser.add_argument("command", choices=("serve", "check"))
     parser.add_argument("--state", type=Path, default=Path(os.environ.get("OMR_HERMES_STATE", STATE)))
     parser.add_argument("--port", type=int, default=8766)
-    parser.add_argument("--reasoning-effort", choices=("harness", "decider"), default="harness")
+    parser.add_argument("--reasoning-effort", choices=("harness", "decider"), default=None)
     parser.add_argument("--provider", default="omr")
     parser.add_argument("--model", nargs="+", default=["omr/economy", "omr/balanced", "omr/quality"])
     parser.add_argument("--timeout", type=int, default=600)

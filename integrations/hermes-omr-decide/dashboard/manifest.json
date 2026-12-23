@@ -1,0 +1,11 @@
+{
+  "name": "omr-decide",
+  "label": "OMR",
+  "description": "Suivez les choix de modèles et réglez le routage OMR.",
+  "icon": "Activity",
+  "version": "0.4.0",
+  "tab": {"path": "/omr", "position": "after:routage"},
+  "entry": "dist/index.js",
+  "css": "dist/style.css",
+  "api": "plugin_api.py"
+}

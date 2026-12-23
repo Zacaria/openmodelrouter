@@ -76,12 +76,15 @@ def subscription_model(upstream, quality, effort, input_price, output_price):
 
 
 def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, port=0, key=None, reasoning_effort="harness",
-          decider="s1d1", profile="economy", tool_delegation=None, conversation=False, effort_tier=None):
+          decider="s1d1", profile="economy", tool_delegation=None, conversation=False, effort_tier=None,
+          ladder=None, score_cuts=None):
     runtime = Runtime(state, key or secrets.token_urlsafe(36))
+    if score_cuts is not None:
+        runtime.managed.score_cuts = tuple(score_cuts)
     codex = {
         "id": str(uuid.uuid4()), "name": "Codex · abonnement ChatGPT", "url": "https://chatgpt.com/backend-api/codex",
         "transport": "pi-ai", "subscription": "codex",
-        "models": [subscription_model(*row) for row in LADDER] if arm == "ladder"
+        "models": [subscription_model(*row) for row in (LADDER if ladder is None else ladder)] if arm == "ladder"
         else [subscription_model(model_name, 3, effort, 1.25, 10)],
     }
     config = default_config()

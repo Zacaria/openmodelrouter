@@ -1,0 +1,220 @@
+import ast
+import copy
+import importlib.util
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import threading
+import types
+import unittest
+from contextlib import nullcontext
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).parent
+DASH = ROOT / 'integrations/hermes-omr-decide/dashboard'
+sys.path.insert(0, str(DASH))
+import omr_panel_settings as panel
+
+class SettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = pathlib.Path(self.tmp.name)
+        self.decide = self.dir / 'decide.json'
+        self.engine = self.dir / 'engine'
+        self.engine.mkdir()
+        self.data = {'receipts': 'receipts.jsonl', 'decision': {'type': 's1d1', 'weights': '/private/weights', 'bands': [[0.2, 'small'], [0.625, 'medium']], 'high_route': 'large'}, 'routes': {'small': {'model': 'claude-small', 'effort': 'low'}, 'medium': {'model': 'claude-medium'}, 'large': {'model': 'claude-large', 'effort': 'high'}}, 'default_route': 'medium'}
+        self.decide.write_text(json.dumps(self.data))
+        self.decide.chmod(0o640)
+        self.config = {'plugins': {'entries': {'omr-decide': {'settings': {'decide_config': str(self.decide), 'proxy_receipts': str(self.engine / 'receipts.jsonl')}}}}, 'providers': {'omr': {'base_url': 'http://127.0.0.1:8766/v1', 'api_key': 'secret-api', 'key_cmd': 'secret-command'}}}
+        parent = types.ModuleType('hermes_cli'); parent.__path__ = []
+        config = types.ModuleType('hermes_cli.config')
+        config.load_config_readonly = lambda: copy.deepcopy(self.config)
+        config.get_config_path = lambda: self.dir / 'config.yaml'
+        config._CONFIG_LOCK = threading.RLock()
+        config.read_user_config_raw = lambda: None
+        self.picker_writes = []
+        def save_config(partial, **kwargs):
+            self.picker_writes.append((partial, kwargs))
+            self.config['providers']['omr'].update(partial['providers']['omr'])
+        config.save_config = save_config
+        state = types.ModuleType('hermes_cli.plugins_state')
+        state._locked_plugin_state = lambda path: nullcontext()
+        def save_setting(plugin, key, value):
+            self.config['plugins']['entries'][plugin]['settings'][key[0]] = value
+        state.save_plugin_setting = save_setting
+        models = types.ModuleType('hermes_cli.models')
+        models.provider_model_ids = lambda provider: ['claude-small[1m]', 'claude-medium', 'claude-large', 'claude-new'] if 'claude' in provider else [r[0] for r in panel.DEFAULT_LADDER]
+        parent.config = config
+        self.modules = mock.patch.dict(sys.modules, {'hermes_cli': parent, 'hermes_cli.config': config, 'hermes_cli.plugins_state': state, 'hermes_cli.models': models})
+        self.modules.start(); self.addCleanup(self.modules.stop)
+        panel._MODELS.clear()
+        self.systemctl = mock.patch.object(panel, '_systemctl', side_effect=OSError('offline'))
+        self.systemctl.start(); self.addCleanup(self.systemctl.stop)
+        self.probe = mock.patch.object(panel, 'probe', return_value=True)
+        self.probe.start(); self.addCleanup(self.probe.stop)
+
+    def state(self): return panel.settings(start_worker=False)
+
+    def test_shape_and_redaction(self):
+        state = self.state()
+        self.assertEqual(set(state), {'chat', 'plugin', 'engine', 'picker'})
+        self.assertEqual([x['name'] for x in state['chat']['values']['levels']], ['small', 'medium', 'large'])
+        self.assertEqual(panel.paths()['chat'], self.dir / 'receipts.jsonl')
+        raw = json.dumps([state, panel.services()])
+        for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
+            self.assertNotIn(secret, raw)
+        self.assertEqual(state['picker']['values'], {'default_mode': 'economy'})
+
+    def test_chat_save_preserves_unrelated_fields_and_mode(self):
+        current = self.state()['chat']; values = copy.deepcopy(current['values'])
+        values['levels'][0]['model'] = 'claude-new'; values['levels'][0]['effort'] = None
+        values['thresholds'] = [0.25, 0.7]
+        with mock.patch.object(panel.shutil, 'which', return_value=None):
+            result = panel.save('chat', current['revision'], values)
+        self.assertFalse(result['applied'])
+        data = json.loads(self.decide.read_text())
+        self.assertEqual(data['decision']['weights'], '/private/weights')
+        self.assertEqual(data['receipts'], 'receipts.jsonl')
+        self.assertNotIn('effort', data['routes']['small'])
+        self.assertEqual(self.decide.stat().st_mode & 0o777, 0o640)
+
+    def test_invalid_chat_is_byte_identical(self):
+        current = self.state()['chat']; original = self.decide.read_bytes()
+        variants = []
+        for change in ('bool', 'order', 'model', 'effort', 'name', 'extra'):
+            value = copy.deepcopy(current['values'])
+            if change == 'bool': value['thresholds'][0] = True
+            if change == 'order': value['thresholds'] = [0.8, 0.2]
+            if change == 'model': value['levels'][0]['model'] = 'unknown/model'
+            if change == 'effort': value['levels'][0]['effort'] = 'invalid'
+            if change == 'name': value['levels'][0]['name'] = 'other'
+            if change == 'extra': value['extra'] = 1
+            variants.append(value)
+        for value in variants:
+            with self.subTest(value=value), self.assertRaises(panel.PanelError) as raised:
+                panel.save('chat', current['revision'], value)
+            self.assertEqual(raised.exception.status, 422)
+            self.assertEqual(self.decide.read_bytes(), original)
+
+    def test_stale_and_undo_redo(self):
+        initial = self.state()['plugin']; value = dict(initial['values'], enabled=False)
+        first = panel.save('plugin', initial['revision'], value)
+        with self.assertRaises(panel.PanelError) as raised: panel.save('plugin', initial['revision'], value)
+        self.assertEqual(raised.exception.status, 409)
+        undo = panel.undo('plugin', first['settings']['revision'])
+        self.assertTrue(undo['settings']['values']['enabled'])
+        redo = panel.undo('plugin', undo['settings']['revision'])
+        self.assertFalse(redo['settings']['values']['enabled'])
+
+    def test_probe_timeout_after_restart(self):
+        clock = mock.Mock()
+        clock.monotonic.side_effect = [0, 31]
+        with mock.patch.object(panel, 'time', clock), mock.patch.object(panel, 'probe', return_value=False), mock.patch.object(panel, 'restart') as restart:
+            with self.assertRaises(RuntimeError):
+                panel._restart_and_probe('omr-decide.service', 'http://127.0.0.1:8767/v1')
+        restart.assert_called_once_with('omr-decide.service')
+
+    def test_failed_probe_rolls_back_and_restarts_twice(self):
+        current = self.state()['chat']; values = copy.deepcopy(current['values']); values['thresholds'][0] = 0.3
+        original = self.decide.read_bytes()
+        def fail_probe(unit, url):
+            panel.restart(unit)
+            raise RuntimeError('probe failed')
+        with mock.patch.object(panel, '_systemd_available', return_value=True), mock.patch.object(panel, 'restart') as restart, mock.patch.object(panel, '_restart_and_probe', side_effect=fail_probe):
+            with self.assertRaises(panel.PanelError) as raised: panel.save('chat', current['revision'], values)
+        self.assertEqual(raised.exception.status, 502)
+        self.assertEqual(restart.call_count, 2)
+        self.assertEqual(self.decide.read_bytes(), original)
+
+    def test_engine_file_accepted_and_apply(self):
+        from tools.hermes_omr import load_settings
+        current = self.state()['engine']; values = copy.deepcopy(current['values']); values['thresholds'] = [0.25, 0.75]
+        with mock.patch.object(panel, 'pending', return_value=True), mock.patch.object(panel, '_start_worker') as worker:
+            result = panel.save('engine', current['revision'], values)
+        self.assertFalse(result['applied']); self.assertTrue(result['settings']['pending']); worker.assert_called_once()
+        self.assertEqual(load_settings(self.engine / 'settings.json')['score_cuts'], [0.25, 0.75])
+        self.assertEqual((self.engine / 'settings.json').stat().st_mode & 0o777, 0o600)
+        with mock.patch.object(panel, '_restart_and_probe') as restart:
+            result = panel.apply_engine()
+        self.assertTrue(result['applied']); restart.assert_called_once()
+
+    def test_busy_receipt(self):
+        self.assertFalse(panel.busy(panel._plugin(self.config)))
+        (self.engine / 'receipts.jsonl').touch()
+        self.assertTrue(panel.busy(panel._plugin(self.config)))
+
+    def test_picker_only_writes_default_model(self):
+        current = self.state()['picker']
+        panel.save('picker', current['revision'], {'default_mode': 'quality'})
+        partial, kwargs = self.picker_writes[0]
+        self.assertEqual(partial, {'providers': {'omr': {'default_model': 'omr/quality'}}})
+        self.assertEqual(kwargs['preserve_keys'], {('providers', 'omr', 'default_model')})
+
+    def test_pending_and_loaded_services(self):
+        engine_settings = self.engine / 'settings.json'
+        engine_settings.write_text('{}')
+        stamp = 'Thu 2020-01-02 03:04:05 UTC'
+        properties = {'omr-hermes.service': {'Id': 'omr-hermes.service', 'ActiveState': 'active', 'ActiveEnterTimestamp': stamp, 'NRestarts': '2', 'Description': 'Engine'}}
+        with mock.patch.object(panel, '_unit_properties', return_value=properties):
+            self.assertTrue(panel.pending(panel._plugin(self.config)))
+            listing = [{'unit': 'omr-hermes.service', 'load': 'loaded'}, {'unit': 'omr-langfuse-export.timer', 'load': 'loaded'}, {'unit': 'omr-langfuse-export.service', 'load': 'loaded'}, {'unit': 'omr-bad.service', 'load': 'not-found'}]
+            with mock.patch.object(panel, '_systemctl', return_value=json.dumps(listing)):
+                service = panel.services()
+        self.assertTrue(service['manageable'])
+        self.assertEqual([x['unit'] for x in service['services']], ['omr-hermes.service', 'omr-langfuse-export.timer'])
+        self.assertEqual(service['services'][0]['since'], '2020-01-02T03:04:05+00:00')
+
+    def test_rejects_unapproved_unit_and_remote_probe(self):
+        with self.assertRaises(ValueError): panel.restart('other.service')
+        with mock.patch.object(panel, 'probe', wraps=self.probe.temp_original):
+            with self.assertRaises(ValueError): panel.probe('http://example.org/v1')
+
+    def test_generated_interface_is_up_to_date(self):
+        done = subprocess.run([sys.executable, '-B', str(DASH.parent / 'scripts/build.py'), '--check'], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_constants_match_source(self):
+        tree = ast.parse((ROOT / 'tools/savings/run.py').read_text())
+        ladder = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'LADDER' for t in n.targets))
+        tree = ast.parse((ROOT / 'desktop_managed.py').read_text())
+        cuts = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'SCORE_CUTS' for t in n.targets))
+        self.assertEqual(panel.DEFAULT_LADDER, ladder); self.assertEqual(panel.DEFAULT_CUTS, cuts)
+
+try:
+    import fastapi
+    from fastapi.testclient import TestClient
+except ImportError:
+    fastapi = None
+
+@unittest.skipUnless(fastapi, 'FastAPI unavailable')
+class RoutesTests(unittest.TestCase):
+    def setUp(self):
+        SettingsTests.setUp(self)
+        spec = importlib.util.spec_from_file_location('panel_api_test', DASH / 'plugin_api.py')
+        api = importlib.util.module_from_spec(spec); spec.loader.exec_module(api)
+        self.api = api
+        app = fastapi.FastAPI(); app.include_router(api.router)
+        self.client = TestClient(app)
+        self.api_settings = mock.patch.object(api, 'settings', panel); self.api_settings.start(); self.addCleanup(self.api_settings.stop)
+
+    def test_routes_and_errors(self):
+        with mock.patch.object(self.api.stats, 'overview', return_value={'ok': True}) as overview:
+            response = self.client.get('/overview?days=7')
+        self.assertEqual(response.json(), {'ok': True}); self.assertEqual(overview.call_args.args[1], {'days': '7'})
+        response = self.client.get('/settings')
+        self.assertEqual(response.status_code, 200)
+        for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
+            self.assertNotIn(secret, response.text)
+        raw = self.client.get('/services').text
+        self.assertNotIn(str(self.dir), raw); self.assertNotIn('secret-api', raw)
+        self.assertEqual(self.client.post('/settings/chat', json={'revision': 'x' * 65, 'values': {}}).json()['detail']['code'], 'invalid')
+        with mock.patch.object(panel, 'apply_engine', return_value={'applied': True}):
+            self.assertTrue(self.client.post('/settings/engine/apply').json()['applied'])
+        with mock.patch.object(self.api.stats, 'overview', side_effect=self.api.stats.InvalidFilter('x')):
+            self.assertEqual(self.client.get('/overview').status_code, 422)
+
+if __name__ == '__main__': unittest.main()

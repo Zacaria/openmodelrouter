@@ -1,5 +1,5 @@
 name: omr-decide
-version: 0.3.0
+version: 0.4.0
 api_version: 1
 description: Let OMR pick the Claude model and effort for each chat turn; Claude is still called directly.
 provides_hooks:
@@ -8,6 +8,16 @@ provides_hooks:
 provides_middleware:
   - llm_request
 config_schema:
+  enabled:
+    type: boolean
+    default: true
+    label: Enable OMR selection
+    description: Choose models for chat turns.
+  decide_config:
+    type: string
+    default: "~/.local/share/omr/decide/decide.json"
+    label: OMR decide configuration
+    description: Local configuration for the model selector.
   url:
     type: string
     default: "http://127.0.0.1:8767/v1/decide"

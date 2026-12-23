@@ -1003,7 +1003,7 @@ class Runtime:
             if (self.config.get("decider") or {}).get("mode") == "managed":
                 tier = self.config.get("effort_tier")
                 if tier is None:
-                    cuts = list(desktop_managed.SCORE_CUTS)
+                    cuts = list(self.managed.score_cuts)
                 else:
                     weight = self.fusion_policy["tiers"][tier]["cost_weight"]
                     cuts = [cut * weight for cut in self.fusion_policy["decider_cut"]]
