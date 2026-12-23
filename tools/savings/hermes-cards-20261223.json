@@ -1,0 +1,301 @@
+{
+ "arms": {
+  "direct": {
+   "runs": 10,
+   "first_pass": 9,
+   "success": 10,
+   "reprises": 1,
+   "minutes": 73.5,
+   "median_minutes": 4.9,
+   "claude_usd": 4.37,
+   "codex_usd": 0.66,
+   "calls": {
+    "claude-sonnet-5-6[1m]": 46,
+    "gpt-6.1-terra": 120,
+    "claude-haiku-5-5[1m]": 77
+   }
+  },
+  "omr": {
+   "runs": 10,
+   "first_pass": 8,
+   "success": 9,
+   "reprises": 2,
+   "minutes": 60.0,
+   "median_minutes": 4.0,
+   "claude_usd": 0.0,
+   "codex_usd": 1.74,
+   "calls": {
+    "gpt-6.1-terra": 271
+   }
+  }
+ },
+ "by_class": {
+  "haiku": {
+   "direct": {
+    "runs": 3,
+    "first_pass": 3,
+    "success": 3,
+    "reprises": 0,
+    "minutes": 33.2,
+    "median_minutes": 10.2,
+    "claude_usd": 1.17,
+    "codex_usd": 0.2
+   },
+   "omr": {
+    "runs": 3,
+    "first_pass": 2,
+    "success": 2,
+    "reprises": 1,
+    "minutes": 22.5,
+    "median_minutes": 6.6,
+    "claude_usd": 0.0,
+    "codex_usd": 0.76
+   }
+  },
+  "sonnet": {
+   "direct": {
+    "runs": 7,
+    "first_pass": 6,
+    "success": 7,
+    "reprises": 1,
+    "minutes": 40.3,
+    "median_minutes": 4.1,
+    "claude_usd": 3.2,
+    "codex_usd": 0.45
+   },
+   "omr": {
+    "runs": 7,
+    "first_pass": 6,
+    "success": 7,
+    "reprises": 1,
+    "minutes": 37.5,
+    "median_minutes": 3.2,
+    "claude_usd": 0.0,
+    "codex_usd": 0.98
+   }
+  }
+ },
+ "cases": {
+  "archived": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 1.8,
+    "median_minutes": 1.8,
+    "claude_usd": 0.34,
+    "codex_usd": 0.0
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 2.5,
+    "median_minutes": 2.5,
+    "claude_usd": 0.0,
+    "codex_usd": 0.08
+   }
+  },
+  "capacity": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 0,
+    "success": 1,
+    "reprises": 1,
+    "minutes": 20.1,
+    "median_minutes": 20.1,
+    "claude_usd": 1.0,
+    "codex_usd": 0.12
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 0,
+    "success": 1,
+    "reprises": 1,
+    "minutes": 18.7,
+    "median_minutes": 18.7,
+    "claude_usd": 0.0,
+    "codex_usd": 0.3
+   }
+  },
+  "controls": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 7.6,
+    "median_minutes": 7.6,
+    "claude_usd": 0.25,
+    "codex_usd": 0.11
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 0,
+    "success": 0,
+    "reprises": 1,
+    "minutes": 9.7,
+    "median_minutes": 9.7,
+    "claude_usd": 0.0,
+    "codex_usd": 0.4
+   }
+  },
+  "defaultcode": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 1.3,
+    "median_minutes": 1.3,
+    "claude_usd": 0.28,
+    "codex_usd": 0.0
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 2.2,
+    "median_minutes": 2.2,
+    "claude_usd": 0.0,
+    "codex_usd": 0.09
+   }
+  },
+  "draft": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 10.2,
+    "median_minutes": 10.2,
+    "claude_usd": 0.09,
+    "codex_usd": 0.09
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 6.2,
+    "median_minutes": 6.2,
+    "claude_usd": 0.0,
+    "codex_usd": 0.17
+   }
+  },
+  "evalalert": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 3.1,
+    "median_minutes": 3.1,
+    "claude_usd": 0.35,
+    "codex_usd": 0.08
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 3.0,
+    "median_minutes": 3.0,
+    "claude_usd": 0.0,
+    "codex_usd": 0.11
+   }
+  },
+  "fallback": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 4.1,
+    "median_minutes": 4.1,
+    "claude_usd": 0.39,
+    "codex_usd": 0.08
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 3.2,
+    "median_minutes": 3.2,
+    "claude_usd": 0.0,
+    "codex_usd": 0.13
+   }
+  },
+  "gateway": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 4.5,
+    "median_minutes": 4.5,
+    "claude_usd": 0.39,
+    "codex_usd": 0.11
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 3.7,
+    "median_minutes": 3.7,
+    "claude_usd": 0.0,
+    "codex_usd": 0.16
+   }
+  },
+  "images": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 15.4,
+    "median_minutes": 15.4,
+    "claude_usd": 0.83,
+    "codex_usd": 0.0
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 6.6,
+    "median_minutes": 6.6,
+    "claude_usd": 0.0,
+    "codex_usd": 0.19
+   }
+  },
+  "ranges": {
+   "direct": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 5.3,
+    "median_minutes": 5.3,
+    "claude_usd": 0.44,
+    "codex_usd": 0.06
+   },
+   "omr": {
+    "runs": 1,
+    "first_pass": 1,
+    "success": 1,
+    "reprises": 0,
+    "minutes": 4.3,
+    "median_minutes": 4.3,
+    "claude_usd": 0.0,
+    "codex_usd": 0.11
+   }
+  }
+ },
+ "unpaired_runs": 0
+}
