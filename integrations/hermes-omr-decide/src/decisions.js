@@ -24,8 +24,8 @@
         const cells = [
           ['Heure',date(r.at)],
           ['Modèle · effort',h(SDK.React.Fragment,null,modelName(r.model),' · ',effortName(r.effort,r.source),h('small',null,sourceNames[r.source] || 'non mesuré'))],
-          ['Pourquoi',h(SDK.React.Fragment,null,reason(r.reason),r.scored !== false && r.score != null && h('small',null,'Difficulté : '+number(r.score)))],
-          ['Décision',r.scored === false && r.decision_ms === 0 ? h('span',{className:'omr-muted'},'pas de nouveau choix') : duration(r.decision_ms)],
+          ['Pourquoi',h(SDK.React.Fragment,null,r.reason == null && r.error ? errorName(r.error) : reason(r.reason),r.scored !== false && r.score != null && h('small',null,'Difficulté : '+number(r.score)))],
+          ['Décision',r.scored === false && r.decision_ms === 0 ? h('span',{className:'omr-muted'},'choix gardé') : duration(r.decision_ms)],
           ['Tokens',h('span',{title:r.source === 'chat' ? unmeasured : undefined},count == null ? 'non mesuré' : compact(count))],
           ['Coût',h('span',{title:r.source === 'chat' ? unmeasured : undefined},money(r.cost_usd))],
           ['Statut',statuses[r.status] || 'non mesuré']

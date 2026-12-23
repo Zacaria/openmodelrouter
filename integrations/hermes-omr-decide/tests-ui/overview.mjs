@@ -23,6 +23,10 @@ await run([['figures, chart keyboard and filters',async()=>{
  const empty=structuredClone(data.overview);
  Object.assign(empty.totals,{cost_usd:null,reference_usd:null,saving_usd:null,saving_ratio:null,fallbacks:null,tokens:{input:null,cache_read:null,cache_write:null,output:null,reasoning:null,total:null},decision_ms:{count:0,p50:null,p95:null,max:null}});
  const {page}=await open({respond:(method,name)=>name==='overview'?{json:empty}:undefined});
+ const partial=structuredClone(data.overview); partial.totals.unpriced=12;
+ const second=await open({respond:(method,name)=>name==='overview'?{json:partial}:undefined});
+ assert.match(await second.page.locator('.omr-figure',{hasText:'Coût'}).textContent(),/sans 12 demandes au prix inconnu/);
+ await second.page.close();
  for(const label of ['Coût','Écart face à Opus','Latence de décision','Tokens']) assert.match(await page.locator('.omr-figure',{hasText:label}).textContent(),/non mesuré/);
  assert.match(await page.locator('.omr-figure',{hasText:'Erreurs et replis'}).textContent(),/replis : non mesuré/);
  await page.close();

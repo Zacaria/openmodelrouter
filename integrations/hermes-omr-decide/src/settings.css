@@ -20,7 +20,7 @@
 .omr-set-share small { display: block; }
 .omr-set-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; }
 .omr-set-color-0 { background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card)); }
-.omr-set-color-1 { background: color-mix(in srgb, var(--omr-accent) 75%, var(--omr-card)); }
+.omr-set-color-1 { background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card)); }
 .omr-set-color-2 { background: var(--omr-text); }
 .omr-set-chart-wrap { padding: 8px 22px 0; }
 .omr-set-chart { position: relative; display: flex; align-items: flex-end; height: 130px; border-bottom: 1px solid var(--omr-soft); }
@@ -41,7 +41,7 @@
 .omr-set-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 10px; border-left: 4px solid var(--omr-text); font-weight: 600; }
 .omr-set-pending { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; }
 .omr-set-toast { position: sticky; z-index: 5; top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); }
-@media (max-width: 700px) {
+@container omr (max-width: 640px) {
   .omr-set-level, .omr-set-level-engine { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .omr-set-number { flex: 1 1 130px; }
 }
