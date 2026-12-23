@@ -42,6 +42,18 @@ class StatsTests(unittest.TestCase):
     def overview(self, q=None):
         return stats.overview(self.paths, q or {}, price, NOW)
 
+    def test_choice_overrides_receipt_without_counting_and_unknown_cache_unpriced(self):
+        rows = [json.loads(x) for x in self.paths['journal'].read_text().splitlines()]
+        rows += [{'kind': 'choice', 'ts': '2026-03-30T09:00:00+00:00', 'request_id': 'c1', 'model': 'b', 'effort': 'low'},
+                 {'kind': 'usage', 'ts': '2026-03-30T09:05:00+00:00', 'model': 'b', 'input_tokens': 10, 'output_tokens': 2, 'cache_read_tokens': None}]
+        self.write('journal', rows)
+        result = self.overview({'model': 'b'})
+        self.assertEqual(result['totals']['requests'], 2)
+        self.assertEqual(result['totals']['unpriced'], 1)
+        decision = next(r for r in stats.decisions(self.paths, {}, price, NOW)['rows'] if r['id'] == 'c1')
+        self.assertEqual((decision['model'], decision['effort']), ('b', 'low'))
+        self.assertEqual(stats._load(self.paths['chat'], 'chat')[1][0]['model'], 'a')
+
     def test_totals_and_details(self):
         result = self.overview()
         t = result['totals']

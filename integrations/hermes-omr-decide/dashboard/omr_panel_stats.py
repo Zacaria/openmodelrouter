@@ -73,7 +73,7 @@ def _normalise(row, source):
         return None
     journal = source == 'journal'
     kind = row.get('kind')
-    if journal and kind not in ('usage', 'fallback'):
+    if journal and kind not in ('usage', 'fallback', 'choice'):
         return None
     if source == 'chat' and kind != 'decide':
         return None
@@ -93,7 +93,7 @@ def _normalise(row, source):
             'reason': row.get('rule') if source == 'chat' else row.get('reason') if not journal else None,
             'score': _number(classification.get('complexity_score') if source == 'chat' else row.get('decision_score')),
             'decision_ms': ms, 'elapsed_ms': _number(row.get('elapsed_ms')),
-            'tokens': _usage(row, source)}
+            'tokens': _usage(row, source), 'unknown_cache': journal and kind == 'usage' and row.get('cache_read_tokens') is None}
 
 
 def _load(path, source):
@@ -201,11 +201,16 @@ def _matches(row, q):
 
 
 def _values(paths):
-    return {s: _load(paths.get(s), s) for s in ('chat', 'engine', 'journal')}
+    data = {s: _load(paths.get(s), s) for s in ('chat', 'engine', 'journal')}
+    choices = {r['id']: r for r in data['journal'][1] if r['kind'] == 'choice' and r['id']}
+    chat = [dict(r, model=choices[r['id']]['model'], effort=choices[r['id']]['effort']) if r['id'] in choices else r for r in data['chat'][1]]
+    data['chat'] = (data['chat'][0], chat)
+    data['journal'] = (data['journal'][0], [r for r in data['journal'][1] if r['kind'] != 'choice'])
+    return data
 
 
 def _money(row, price):
-    if row['tokens'] is None or (row['kind'] == 'receipt' and (row['source'] != 'engine' or row['status'] != 'ok')):
+    if row['tokens'] is None or row.get('unknown_cache') or (row['kind'] == 'receipt' and (row['source'] != 'engine' or row['status'] != 'ok')):
         return None, None
     usage = {k: row['tokens'][k] for k in _KEYS}
     def call(model):

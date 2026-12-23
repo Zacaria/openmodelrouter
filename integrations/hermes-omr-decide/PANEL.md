@@ -6,17 +6,19 @@ The page has three tabs: `overview`, `decisions`, `settings`. The router is moun
 
 | Source | File | One row is |
 |---|---|---|
-| `chat` | the `receipts` file named in `decide.json` | one model choice for a Hermes chat turn; Hermes then calls Claude itself |
+| `chat` | the `receipts` file named in `decide.json` | one model choice for a Hermes chat turn; Hermes then calls the model itself: Claude, or the provider named by the routing grid |
 | `engine` | `proxy_receipts` setting | one model request that went through an OMR model (`omr/economy`…); tool follow-ups keep their model |
-| journal | `usage.jsonl` next to `decide.json` | written by the plugin: `usage` (tokens of one Claude call made with OMR's choice) or `fallback` (OMR did not answer, the turn kept the session model) |
+| journal | `usage.jsonl` next to `decide.json` | written by the plugin: `usage` (tokens of one model call made with OMR's choice), `choice` (the model that replaces the decision's) or `fallback` (OMR did not answer and the turn kept the session model, or the grid's provider did not answer and Claude did) |
 
 The chat receipts carry no tokens, so chat cost exists only from the first journal row. Anything a file does not say is `null`, shown as « non mesuré », never 0.
 
-Journal rows (append-only, mode 0600, metadata only):
+Journal rows (append-only, mode 0600, metadata only): `choice` rows use the current decision's request ID to override its displayed model and effort; the last such row wins and does not count as a request. A usage row whose cache-read count is unknown still shows tokens but has no cost or reference price and counts as unpriced.
 
 ```json
 {"kind":"usage","ts":"2026-01-01T10:00:00.000+00:00","session":"<uuid5>","route":"sonnet","model":"claude-sonnet-5-6","effort":"medium","input_tokens":2,"output_tokens":300,"cache_read_tokens":90000,"cache_write_tokens":500}
+{"kind":"choice","ts":"2026-01-01T10:00:00.000+00:00","session":"<uuid5>","request_id":"<request id>","route":"sonnet","model":"gpt-6.1-terra","effort":"high"}
 {"kind":"fallback","ts":"2026-01-01T10:01:00.000+00:00","session":"<uuid5>"}
+{"kind":"fallback","ts":"2026-01-01T10:02:00.000+00:00","session":"<uuid5>","reason":"provider"}
 ```
 
 ## Money
@@ -97,7 +99,8 @@ Lists the systemd user units named `omr*`. `responding` is a loopback probe of t
     "values": {"levels": [{"name": "haiku", "model": "claude-haiku-5-5", "effort": "low"}], "thresholds": [0.2, 0.625]},
     "models": ["claude-…"], "efforts": [null, "none", "low", "medium", "high", "xhigh", "max"],
     "presets": [{"id": "economy", "thresholds": [0.35, 0.75]}, {"id": "balanced", "thresholds": [0.2, 0.625]}, {"id": "quality", "thresholds": [0.1, 0.45]}],
-    "scores": [0.01, 0.42]},
+    "scores": [0.01, 0.42],
+    "grid": {"valid": true, "levels": [{"name": "sonnet", "model": "gpt-6.1-terra", "provider": "openai-codex", "effort": "high", "switches": true}]}},
   "plugin": {"supported": true, "revision": "sha", "can_undo": false, "values": {"enabled": true, "providers": "…", "log_selection": true}},
   "engine": {"supported": true, "revision": "sha", "can_undo": false,
     "values": {"levels": [{"model": "gpt-6-luna"}, {"model": "gpt-6.1-terra"}, {"model": "gpt-6.1-sol"}], "thresholds": [0.2, 0.625], "reasoning_effort": "harness"},
@@ -110,9 +113,11 @@ Lists the systemd user units named `omr*`. `responding` is a loopback probe of t
 
 For engine settings, existing and undo model IDs remain visible even if Hermes' cached `openai-codex` list is unavailable or stale. Newly selected `claude-*` and `gemini-*` IDs are rejected as belonging to another provider; a previously saved ID at the same level is preserved, including when its current price is unavailable (the saved price is retained). This is a narrow family check, not a complete compatibility test: unknown or newer OpenAI IDs are not rejected solely for being absent from the cached list, and account entitlement is not established by saving. The picker still only offers advertised, observed, saved or undo IDs, and new IDs need known prices. Saving performs no inference. The account's Codex backend determines availability when a request is actually made.
 
+`chat.grid` shows the routing grid (`grid` setting, default `~/.hermes/routing-grid.json`): `null` without the file, `{"valid": false, "levels": []}` when it cannot be read, else one entry per chat level, in the same order. `switches` means the provider is not one of `plugin.providers`. A level whose name the grid does not have shows its `decide.json` model and effort. `grid` is display only: it is in neither `values` nor `revision`, and no response holds its path.
+
 ### Scope of each setting
 
-Under their titles, « Routage des chats » and « Modèles OMR » say which requests they serve and name the models of their saved levels, read from `values.levels`, never written in the page.
+Under their titles, « Routage des chats » and « Modèles OMR » say which requests they serve and name the models of their saved levels, read from `values.levels` (from `grid.levels` with a valid grid), never written in the page.
 
 Every setting has an (i) with three lines: what it acts on, what it leaves alone, when it takes effect. The text is in `src/scopes.js`; change it with the behaviour.
 
@@ -120,6 +125,7 @@ Every setting has an (i) with three lines: what it acts on, what it leaves alone
 |---|---|---|---|
 | `plugin.enabled` | chats opened on Opus (app, web, terminal, messaging) | Kanban cards, scheduled tasks, delegated agents, chats on another model | next message |
 | `chat` thresholds, presets, levels | the same chats | the same, and the OMR modes | next message, after the service restart |
+| `chat` levels with a valid routing grid | model, provider and effort of the same chats; set in Routage, read-only here | the same as above | next message after the grid changes, no restart |
 | `engine` levels | every `omr/…` request, Kanban cards and tasks included. Level 1 serves `economy` only, level 2 `economy` and `balanced`, level 3 all three | chats on Claude, OMR Desktop | engine restart, once no `omr/…` request has run for a minute |
 | `engine` thresholds | the level of a new `omr/…` request. The first one only counts in `economy`, the second in `economy` and `balanced` | `quality`, tool follow-ups | same |
 | `engine` effort | the effort sent to the OMR models, in the three modes | the choice of the model, chats on Opus | same |

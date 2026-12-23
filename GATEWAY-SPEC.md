@@ -12,7 +12,7 @@ POST negotiation sets `Accept: text/event-stream` when the request streams, othe
 
 ## Decision only (`POST /v1/decide`)
 
-Standalone mode accepts routes without `url`, containing only `model` and optional `effort`. POST `{"prompt":"..."}` returns `route`, `model`, `effort`, `score`, `decider` and `rule`; each call decides anew. `X-OMR-Session` is an optional UUID recorded in the receipt, never pinned. s1d1 may specify ascending `bands` of `[bound, route]` with `high_route` for scores at or above the last bound. Proxy paths refuse decision-only routes. Metadata-only receipts use kind `decide` and never contain the prompt. Desktop mode does not expose this endpoint.
+Standalone mode accepts routes without `url`, containing only `model` and optional `effort`. POST `{"prompt":"..."}` returns `request_id` (the receipt's ID), `route`, `model`, `effort`, `score`, `decider` and `rule`; each call decides anew. `X-OMR-Session` is an optional UUID recorded in the receipt, never pinned. s1d1 may specify ascending `bands` of `[bound, route]` with `high_route` for scores at or above the last bound. Proxy paths refuse decision-only routes. Metadata-only receipts use kind `decide` and never contain the prompt. Desktop mode does not expose this endpoint.
 
 ## Runtime limits and observability
 
