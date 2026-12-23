@@ -68,9 +68,16 @@ def headless_codex(runtime, connection_id):
     runtime.subscription_reload[connection_id] = load
 
 
+CODEX_URL = "https://chatgpt.com/backend-api/codex"
+
+
+def stable_id(*parts):
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-headless:' + json.dumps(parts)))
+
+
 def subscription_model(upstream, quality, effort, input_price, output_price):
     # The pi-ai adapter speaks Chat Completions and Anthropic Messages to the Codex backend as well.
-    return {"id": str(uuid.uuid4()), "upstream": upstream, "protocols": ["responses", "chat", "anthropic"], "enabled": True,
+    return {"id": stable_id(stable_id("codex", CODEX_URL, "pi-ai"), upstream, quality, effort), "upstream": upstream, "protocols": ["responses", "chat", "anthropic"], "enabled": True,
             "tools": True, "image": upstream in {"gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"},
             "quality": quality, "input_price": input_price, "output_price": output_price,
             "effort": effort}
@@ -83,7 +90,7 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
     if score_cuts is not None:
         runtime.managed.score_cuts = tuple(score_cuts)
     codex = {
-        "id": str(uuid.uuid4()), "name": "Codex · abonnement ChatGPT", "url": "https://chatgpt.com/backend-api/codex",
+        "id": stable_id("codex", CODEX_URL, "pi-ai"), "name": "Codex · abonnement ChatGPT", "url": CODEX_URL,
         "transport": "pi-ai", "subscription": "codex",
         "models": [subscription_model(*row) for row in (LADDER if ladder is None else ladder)] if arm == "ladder"
         else [subscription_model(model_name, 3, effort, 1.25, 10)],
@@ -99,15 +106,15 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
     consent = None
     if arm in ("routed", "local"):
         local = {
-            "id": str(uuid.uuid4()), "name": "Tour (Ollama)", "url": local_url,
-            "models": [{"id": str(uuid.uuid4()), "upstream": local_model, "protocols": ["responses"], "enabled": True,
+            "id": stable_id("local", local_url, None), "name": "Tour (Ollama)", "url": local_url,
+            "models": [{"id": stable_id(stable_id("local", local_url, None), local_model, 1, None), "upstream": local_model, "protocols": ["responses"], "enabled": True,
                         "tools": True, "quality": 1, "input_price": 0, "output_price": 0, "effort": None}],
         }
         config["connections"] = [local] if arm == "local" else [local, codex]
     if arm in ("routed", "ladder") and decider in DECIDERS:
         # Jev: public benchmark prompts only; earlier turns go to TypeSafe only when conversation is enabled.
         mode, name, url, model = DECIDERS[decider]
-        server = {"id": str(uuid.uuid4()), "name": name, "url": url, "models": []}
+        server = {"id": stable_id(decider, url, None), "name": name, "url": url, "models": []}
         config["connections"].append(server)
         config["decider"] = {"mode": mode, "protocol": decider, "connection": server["id"],
                              "model": model, "consent": True}
