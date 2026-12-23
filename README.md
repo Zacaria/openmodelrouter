@@ -1,49 +1,69 @@
-# Open Model Router
+<div align="center">
 
-Un point d'entrée local `open-model-router` pour choisir une route de modèle, conserver ce choix pendant une conversation et mesurer ce qui a réellement été exécuté.
+<img src="docs/images/readme/banner.png" alt="Open Model Router: local model routing and consumption dashboard" width="100%">
 
-**État : prototype utilisable.** OMR Desktop 0.3.6 est disponible sur la [landing](https://open-model-router.vercel.app/) pour macOS Apple Silicon (signé et notarisé), Windows et Linux. Ce qui marche et ce qui reste à faire : [docs/STATE.md](docs/STATE.md). Ce dépôt est le dépôt de travail du projet ; son origine est décrite dans [PUBLIC-HISTORY.md](PUBLIC-HISTORY.md).
+<h1>Open Model Router</h1>
+<p><strong>Choose the right model. See what ran.</strong></p>
+<p>A local gateway and desktop app for routing requests across your models, subscriptions and APIs.</p>
+<p><img src="https://img.shields.io/badge/desktop-0.3.6-245642" alt="Desktop 0.3.6"> <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon%20%7C%20Windows%20%7C%20Linux-245642" alt="macOS Apple Silicon, Windows and Linux"> <img src="https://img.shields.io/badge/gateway-loopback-245642" alt="Loopback gateway"></p>
+<p><a href="#install">Install</a> · <a href="#features">Features</a> · <a href="docs/savings.md">Measurements</a> · <a href="GATEWAY-GUIDE.md">Gateway guide</a> · <a href="docs/STATE.md">Project state</a></p>
 
-## Lancer la passerelle
+</div>
 
-Python 3.11+ suffit pour une route fixe ; aucune bibliothèque tierce n'est nécessaire. Le backend doit déjà fonctionner et accepter le protocole choisi. Le routeur ne transfère pas automatiquement un abonnement d'un client à un autre.
+## Install
 
-1. Préparer votre backend et sa limite de contexte. L'essai Hermes a nécessité 8192 tokens : un backend limité à 4096 refusait sa requête avec outils. Ne réduisez pas les permissions ou outils pour masquer ce problème.
-   Pour un Ollama déjà installé et une machine disposant de mémoire suffisante : `ollama pull qwen3:4b-instruct-2507-q4_K_M`, puis `ollama create omr-hermes-qwen3-4b:ctx8192 -f examples/Modelfile`. Cette opération télécharge les poids publics ; elle n'est pas requise si le backend existant convient.
-2. Copier `examples/local.json` vers un fichier local et renseigner l'URL, le modèle réellement disponible et le chemin des reçus. L'exemple vise un alias Ollama explicite du modèle Qwen, sans authentification relayée.
-3. Démarrer : `python3 omr.py serve --config /chemin/local.json --port 8765`.
-4. Dans le client, choisir le modèle virtuel `open-model-router` et l'endpoint loopback. Pour conserver une route entre tours, transmettre le même UUID dans `X-OMR-Session` ; un nouveau UUID représente une nouvelle conversation. Sans cet identifiant, la requête est stateless.
+[Download OMR Desktop 0.3.6](https://open-model-router.vercel.app/). The macOS Apple Silicon build is signed and notarized; Windows and Linux packages are unsigned. There is no Intel Mac package. Connect a provider and optionally configure a decision model to use automatic profiles; direct routes remain available without one. See the [Desktop guide](desktop/README.md) for setup and platform details.
 
-Les points d'entrée sont `/v1/chat/completions`, `/v1/responses` et `/v1/messages`. Le backend doit implémenter lui-même le protocole demandé : aucune traduction ni fausse identité de modèle. Les appels et résultats d'outils sont transmis au client ; le routeur ne les exécute pas à sa place.
+For the standalone gateway, Python 3.11+ is enough for a fixed route. Set up a backend and configuration, then run:
 
-## Décider et observer
+```sh
+python3 omr.py serve --config /path/to/local.json --port 8765
+```
 
-- `fixed` conserve la route de référence configurée.
-- `s1d1` charge des poids vérifiés contre une révision et des empreintes fixes. Installation : `INSTALL-S1D1.md`. Le seuil et les deux routes sont une politique explicite, pas un réglage calibré par l'auteur du classifieur.
-- `command` appelle une commande locale de confiance avec le seul premier prompt utilisateur. L'envoi de prompts publics doit être explicitement autorisé ; une commande n'est pas une sandbox. L'intégration Jev utilise la gestion native du secret ou une variable d'environnement, jamais une clé versionnée.
+[Gateway setup, session continuity and security](GATEWAY-GUIDE.md) · [Protocol and limits](GATEWAY-SPEC.md)
 
-La route est figée pour la durée de vie de la session dans le serveur. Aucun fallback silencieux, aucun retry automatique. Le redémarrage du serveur perd cette affinité en mémoire ; il faut considérer cette limite avant une reprise de conversation. Les sessions sont bornées ; la saturation est un refus explicite.
+## Features
 
-Les reçus JSONL ne contiennent pas de messages : route, modèle demandé et observé reconnu, effort transmis ou acquitté, catégories de tokens disponibles, décision, durée, erreur et annulation. Un champ absent reste inconnu. Accepter un paramètre d'effort n'établit pas qu'un fournisseur en applique tous les niveaux. Détails et limites : `GATEWAY-SPEC.md`.
+![A scripted tour through the Desktop routing, profiles, consumption and inspector views](docs/images/readme/flow.gif)
 
-## Mesurer le coût en dollars
+<sub>Desktop screens and animation show the current interface with fictional providers, receipts and usage data. Costs in these visuals are not benchmark results.</sub>
 
-La mesure retenue est le coût réel en $, pas les tokens bruts : un token n'a pas le même prix d'un modèle à l'autre. `omr_langfuse.py` exporte les reçus JSONL vers votre Langfuse (modèle, tokens par catégorie dont cache, route, décision, durée ; ni prompt ni réponse) et Langfuse calcule le coût depuis le modèle et les tokens. `python3 omr_langfuse.py report` affiche, par période, le coût réel et l'estimation « mêmes tokens au prix du modèle par défaut », qui reste une estimation distincte de ce qui a été exécuté. Procédure, limites et vérifications : `LANGFUSE.md`.
+### See the path of a request
 
-## Mesures
+The overview shows the local catalog, routing profiles and recent activity. OMR listens on loopback; it is not a public-facing server.
 
-`docs/savings.md` rassemble les mesures de coût et de réussite : Terminal-Bench 2.0, SWE-bench Verified et vraies demandes Codex, avec leurs limites. En résumé : OMR coûte nettement moins cher que le plus gros modèle partout, sans dépasser un bon modèle intermédiaire fixe sur Terminal-Bench. Les scripts et résultats par tâche sont dans `tools/savings/`.
+![Desktop overview and request topology](docs/images/readme/etat.png)
 
-## Utiliser avec un agent
+### Connect your models
 
-- Codex CLI : `docs/codex-desktop.md`.
-- Hermes : `USE-WITH-HERMES.md`, ou `integrations/hermes-omr-decide/` pour demander seulement la décision (`POST /v1/decide`) sans faire passer les requêtes par OMR.
-- Claude Code : `docs/claude-code.md`. OpenCode, Goose : `docs/harbor.md` montre chaque agent sur les trois modes.
+Bring a subscription, API or local model and configure the models you want available. Provider credentials are not forwarded by default; forwarding requires an explicitly authorized route and TLS outside loopback testing.
 
-## Vérifier hors ligne
+![Desktop provider configuration](docs/images/readme/fournisseurs.png)
 
-Dans un environnement Python 3.13 isolé, préparer les dépendances de test avec `python3 -m pip install --require-hashes --only-binary=:all: -r desktop/sidecar-requirements.txt`. Les tests de distribution utilisent PyInstaller et packaging ; cela n'ajoute pas de dépendance à la passerelle à route fixe.
+### Pick a routing policy
 
-`python3 -B -m unittest discover -v` exécute ensuite les tests racine, dont les transports TCP synthétiques, les bornes, l'annulation et les régressions de revue. `python3 -B tests/test_landing.py` vérifie les liens et la structure de la landing. Ces contrôles ne remplacent pas les parcours réels des clients.
+Choose economy, balanced or quality, or select a direct route. A consented decision model classifies requests against your configured policy.
 
-La passerelle écoute uniquement sur loopback. Ne l'exposez pas comme service public. Les identifiants sont supprimés des requêtes amont par défaut ; leur relais exige une route explicitement autorisée et TLS, hors loopback de test.
+![Desktop routing profiles and decision model](docs/images/readme/profils.png)
+
+### Understand consumption
+
+Explore requests, tokens and estimated costs by model and period. Comparisons depend on available usage and prices; they are not a guarantee of savings.
+
+![Desktop consumption charts and estimates](docs/images/readme/consommation.png)
+
+### Inspect what happened
+
+Receipts show routing decisions, observed model information when available, usage and errors without storing prompts or responses. A missing measurement remains unknown.
+
+![Desktop request inspector](docs/images/readme/inspecteur.png)
+
+## Measured results
+
+On 20 short Claude Code tasks over two runs, Opus, OMR and the Haiku-only control each solved all tasks. Mean estimated API-price cost per run was $2.42, $1.19 and $0.08 respectively; OMR always chose Sonnet. These results do not establish an advantage over a smaller fixed model. [Method, other benchmarks and results](docs/savings.md).
+
+## Use with an agent
+
+[Codex CLI](docs/codex-desktop.md) · [Hermes](USE-WITH-HERMES.md) · [Claude Code](docs/claude-code.md) · [OpenCode and Goose](docs/harbor.md) · [Decision-only Hermes integration](integrations/hermes-omr-decide/)
+
+The gateway supports `/v1/chat/completions`, `/v1/responses` and `/v1/messages`; the backend must support the requested protocol. There is no silent fallback or automatic retry. See [the gateway guide](GATEWAY-GUIDE.md) for setup, receipt semantics, cost reporting and offline checks, and [public history](PUBLIC-HISTORY.md) for the repository's origin.
