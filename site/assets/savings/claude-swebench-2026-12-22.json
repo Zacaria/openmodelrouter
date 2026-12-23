@@ -1,0 +1,253 @@
+{
+  "benchmark": "SWE-bench Verified",
+  "date": "2026-12-22",
+  "task_count": 15,
+  "arms": {
+    "opus": {
+      "model": "claude-opus-5-6",
+      "solved": 14,
+      "usd": 3.7031196,
+      "tasks": [
+        {
+          "task": "django__django-11740",
+          "solved": true,
+          "usd": 0.137969
+        },
+        {
+          "task": "django__django-11880",
+          "solved": true,
+          "usd": 0.12469580000000001
+        },
+        {
+          "task": "django__django-12325",
+          "solved": true,
+          "usd": 0.25194279999999997
+        },
+        {
+          "task": "django__django-13837",
+          "solved": true,
+          "usd": 0.20598039999999998
+        },
+        {
+          "task": "django__django-14011",
+          "solved": false,
+          "usd": 0.3720978
+        },
+        {
+          "task": "django__django-14631",
+          "solved": true,
+          "usd": 0.2120166
+        },
+        {
+          "task": "matplotlib__matplotlib-23314",
+          "solved": true,
+          "usd": 0.0738734
+        },
+        {
+          "task": "matplotlib__matplotlib-24870",
+          "solved": true,
+          "usd": 0.1903722
+        },
+        {
+          "task": "pytest-dev__pytest-10081",
+          "solved": true,
+          "usd": 0.11115960000000001
+        },
+        {
+          "task": "sphinx-doc__sphinx-9461",
+          "solved": true,
+          "usd": 0.39071520000000004
+        },
+        {
+          "task": "sphinx-doc__sphinx-9673",
+          "solved": true,
+          "usd": 0.1475638
+        },
+        {
+          "task": "sympy__sympy-12489",
+          "solved": true,
+          "usd": 0.319529
+        },
+        {
+          "task": "sympy__sympy-13878",
+          "solved": true,
+          "usd": 0.797371
+        },
+        {
+          "task": "sympy__sympy-17630",
+          "solved": true,
+          "usd": 0.22419500000000003
+        },
+        {
+          "task": "sympy__sympy-20154",
+          "solved": true,
+          "usd": 0.143638
+        }
+      ]
+    },
+    "omr": {
+      "model": "omr/economy",
+      "solved": 14,
+      "usd": 1.8850619,
+      "tasks": [
+        {
+          "task": "django__django-11740",
+          "solved": true,
+          "usd": 0.05494500000000001
+        },
+        {
+          "task": "django__django-11880",
+          "solved": true,
+          "usd": 0.0410003
+        },
+        {
+          "task": "django__django-12325",
+          "solved": true,
+          "usd": 0.190531
+        },
+        {
+          "task": "django__django-13837",
+          "solved": true,
+          "usd": 0.081471
+        },
+        {
+          "task": "django__django-14011",
+          "solved": true,
+          "usd": 0.1245651
+        },
+        {
+          "task": "django__django-14631",
+          "solved": true,
+          "usd": 0.11717150000000001
+        },
+        {
+          "task": "matplotlib__matplotlib-23314",
+          "solved": true,
+          "usd": 0.0479431
+        },
+        {
+          "task": "matplotlib__matplotlib-24870",
+          "solved": true,
+          "usd": 0.08140220000000001
+        },
+        {
+          "task": "pytest-dev__pytest-10081",
+          "solved": true,
+          "usd": 0.0357457
+        },
+        {
+          "task": "sphinx-doc__sphinx-9461",
+          "solved": true,
+          "usd": 0.19041970000000003
+        },
+        {
+          "task": "sphinx-doc__sphinx-9673",
+          "solved": true,
+          "usd": 0.043074699999999994
+        },
+        {
+          "task": "sympy__sympy-12489",
+          "solved": true,
+          "usd": 0.18069269999999998
+        },
+        {
+          "task": "sympy__sympy-13878",
+          "solved": true,
+          "usd": 0.42946339999999994
+        },
+        {
+          "task": "sympy__sympy-17630",
+          "solved": false,
+          "usd": 0.16869400000000004
+        },
+        {
+          "task": "sympy__sympy-20154",
+          "solved": true,
+          "usd": 0.0979425
+        }
+      ]
+    },
+    "haiku": {
+      "model": "claude-haiku-5-5",
+      "solved": 10,
+      "usd": 0.12763632,
+      "tasks": [
+        {
+          "task": "django__django-11740",
+          "solved": true,
+          "usd": 0.00622683
+        },
+        {
+          "task": "django__django-11880",
+          "solved": true,
+          "usd": 0.00254534
+        },
+        {
+          "task": "django__django-12325",
+          "solved": false,
+          "usd": 0.01162984
+        },
+        {
+          "task": "django__django-13837",
+          "solved": true,
+          "usd": 0.00911861
+        },
+        {
+          "task": "django__django-14011",
+          "solved": true,
+          "usd": 0.00938077
+        },
+        {
+          "task": "django__django-14631",
+          "solved": true,
+          "usd": 0.009503
+        },
+        {
+          "task": "matplotlib__matplotlib-23314",
+          "solved": true,
+          "usd": 0.0031535000000000005
+        },
+        {
+          "task": "matplotlib__matplotlib-24870",
+          "solved": false,
+          "usd": 0.00341332
+        },
+        {
+          "task": "pytest-dev__pytest-10081",
+          "solved": true,
+          "usd": 0.00279219
+        },
+        {
+          "task": "sphinx-doc__sphinx-9461",
+          "solved": false,
+          "usd": 0.0137218
+        },
+        {
+          "task": "sphinx-doc__sphinx-9673",
+          "solved": true,
+          "usd": 0.005770760000000001
+        },
+        {
+          "task": "sympy__sympy-12489",
+          "solved": false,
+          "usd": 0.007629740000000001
+        },
+        {
+          "task": "sympy__sympy-13878",
+          "solved": true,
+          "usd": 0.02823628
+        },
+        {
+          "task": "sympy__sympy-17630",
+          "solved": false,
+          "usd": 0.006904500000000001
+        },
+        {
+          "task": "sympy__sympy-20154",
+          "solved": true,
+          "usd": 0.00760984
+        }
+      ]
+    }
+  }
+}

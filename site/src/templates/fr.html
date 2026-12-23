@@ -32,7 +32,7 @@
         <nav aria-label="Navigation principale" class="desktop-nav">
           <a href="#route">Fonctionnement</a><a href="#claude">Claude Code</a
           ><a href="#effort">Effort</a><a href="#recu">Reçus</a
-          ><a href="#savings">Terminal-Bench</a
+          ><a href="#savings">Benchmarks</a
           ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a>
         </nav>
         <div class="header-right">
@@ -94,9 +94,8 @@
       >
         <a href="#route">Fonctionnement</a><a href="#claude">Claude Code</a
         ><a href="#effort">Effort</a><a href="#recu">Reçus</a
-        ><a href="#savings">Terminal-Bench</a
-        ><a href="#fonctionnement">Démarrer</a><a href="#faq">FAQ</a
-        ><a href="#disponibilite">Télécharger</a>
+        ><a href="#savings">Benchmarks</a><a href="#fonctionnement">Démarrer</a
+        ><a href="#faq">FAQ</a><a href="#disponibilite">Télécharger</a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
@@ -416,6 +415,107 @@ claude --model omr/economy</code></pre>
                 >Résultats par tâche (JSON)</a
               >
             </p>
+          </div>
+        </div>
+        <div class="wrap savings-layout savings-block">
+          <div>
+            <p class="eyebrow">Modèles Claude</p>
+            <h2>SWE-bench <em>Verified</em></h2>
+            <p class="savings-lead"><!--swe-lead--></p>
+          </div>
+          <div class="savings-body">
+            <ul
+              class="tbench-chart"
+              aria-label="Coût par configuration sur SWE-bench Verified"
+            >
+              <!--swe-chart-->
+            </ul>
+            <p class="tbench-method">
+              15 tickets réels de projets Python lancés avec Claude Code le 22
+              décembre 2026, 1 essai par tâche, à travers la passerelle OMR en
+              ligne de commande. Le coût correspond aux tokens utilisés, au prix
+              de l’API. OMR a choisi Sonnet 5.6 pour les 15 tâches.
+              <a
+                class="text-link"
+                href="/assets/savings/claude-swebench-2026-12-22.json"
+                >Résultats par tâche (JSON)</a
+              >
+            </p>
+            <details class="savings-details">
+              <summary>Que veut dire 14/15 ?</summary>
+              <p>
+                Chaque tâche est un vrai ticket de Django, matplotlib, pytest,
+                Sphinx ou SymPy : l’agent reçoit le texte du ticket et le code,
+                sans les tests.
+              </p>
+              <p>
+                Une tâche est résolue quand les tests cachés du jeu de données
+                passent sur son correctif.
+              </p>
+              <p>
+                7 tâches sont faciles et 8 difficiles : ce score ne vaut pas
+                pour SWE-bench entier.
+              </p>
+              <p>
+                Avec un seul essai par tâche, un écart d’une ou deux tâches peut
+                s’inverser à l’essai suivant.
+              </p>
+              <p>
+                Haiku d’abord, puis Opus en cas d’échec, donnerait 15/15 pour
+                1,50 $. C’est un calcul sur ces essais, non lancé, qui suppose
+                de savoir que Haiku a échoué.
+              </p>
+            </details>
+          </div>
+        </div>
+        <div class="wrap savings-layout savings-block">
+          <div>
+            <p class="eyebrow">Claude en direct contre OMR</p>
+            <h2>10 tâches <em>réelles</em></h2>
+            <p class="savings-lead"><!--direct-lead--></p>
+          </div>
+          <div class="savings-body">
+            <ul
+              class="tbench-chart"
+              aria-label="Coût par configuration sur 10 tâches réelles"
+            >
+              <!--direct-chart-->
+            </ul>
+            <p class="tbench-method">
+              10 tâches de développement tirées de nos projets, rejouées le 23
+              décembre 2026, jugées par des tests que l’agent ne voit pas. 1
+              passage par tâche, avec une reprise en cas d’échec. Claude en
+              direct : Haiku ou Sonnet, code confié à GPT-6.1 Terra. OMR a
+              choisi GPT-6.1 Terra pour chaque demande. Coût au prix de l’API.
+              <a
+                class="text-link"
+                href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md"
+                >Méthode complète</a
+              >
+              <a
+                class="text-link"
+                href="/assets/savings/claude-direct-omr-2026-12-23.json"
+                >Résultats par tâche (JSON)</a
+              >
+            </p>
+            <details class="savings-details">
+              <summary>Que veut dire 9/10 ?</summary>
+              <p>
+                Une tâche est réussie quand les tests cachés passent et qu’aucun
+                ancien test ne casse.
+              </p>
+              <p>
+                Du premier coup : 9 tâches pour Claude en direct, 8 pour OMR.
+              </p>
+              <p>
+                L’une des réussites d’OMR a été comptée après correction d’un
+                test caché ; sans elle, OMR est à 8.
+              </p>
+              <p>
+                Les tâches durent de 1 à 20 minutes ; les longues ne sont pas
+                mesurées. Une tâche d’écart ne départage pas les deux.
+              </p>
+            </details>
           </div>
         </div>
       </section>
