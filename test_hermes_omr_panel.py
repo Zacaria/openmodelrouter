@@ -209,6 +209,53 @@ class SettingsTests(unittest.TestCase):
             self.assertFalse((self.dir / 'panel-undo.json').exists())
             worker.assert_not_called()
 
+    def test_engine_rejects_unadvertised_gpt_even_if_seen(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-legacy')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        # Undo entries make IDs visible without proving they are advertised.
+        (self.dir / 'panel-undo.json').write_text(json.dumps({'engine': {'levels': [{'model': 'gpt-unknown'}, {'model': 'gpt-6.1-terra'}, {'model': 'gpt-legacy'}], 'thresholds': [0.2, 0.625], 'reasoning_effort': 'harness'}}))
+        current = self.state()['engine']; values = copy.deepcopy(current['values'])
+        self.assertIn('gpt-unknown', current['models'])
+        values['levels'][0]['model'] = 'gpt-unknown'
+        original = path.read_bytes()
+        with mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+        self.assertIn('Codex', raised.exception.message)
+        self.assertEqual(path.read_bytes(), original)
+        worker.assert_not_called()
+
+    def test_engine_accepts_advertised_codex_model(self):
+        models = sys.modules['hermes_cli.models']
+        with mock.patch.object(models, 'provider_model_ids', return_value=['gpt-compatible']), mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker'):
+            current = self.state()['engine']; values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'gpt-compatible'
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads((self.engine / 'settings.json').read_text())['levels'][0]['model'], 'gpt-compatible')
+
+    def test_engine_outage_rejects_new_id_without_changing_route(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-legacy')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data)); original = path.read_bytes()
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', side_effect=RuntimeError('offline')), mock.patch.object(panel, '_start_worker') as worker:
+            current = self.state()['engine']; values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'gpt-new'
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+        self.assertIn('indisponible', raised.exception.message.lower())
+        self.assertEqual(path.read_bytes(), original)
+        worker.assert_not_called()
+
+    def test_engine_preserves_existing_prices_when_pricing_changes(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        current = self.state()['engine']; values = copy.deepcopy(current['values']); values['thresholds'][0] = 0.3
+        with mock.patch.object(panel, '_price', return_value=(99, 99)), mock.patch.object(panel, '_start_worker'):
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads(path.read_text())['levels'], data['levels'])
+
     def test_engine_preserves_existing_unknown_price_offline(self):
         path = self.engine / 'settings.json'
         data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-new')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
