@@ -186,9 +186,10 @@ class SettingsTests(unittest.TestCase):
         self.assertTrue(result['applied']); restart.assert_called_once()
 
     def test_busy_receipt(self):
-        self.assertFalse(panel.busy(panel._plugin(self.config)))
+        plugin = {**panel._plugin(self.config), 'proxy_url': 'http://127.0.0.1:1/v1'}  # never the real engine's connections
+        self.assertFalse(panel.busy(plugin))
         (self.engine / 'receipts.jsonl').touch()
-        self.assertTrue(panel.busy(panel._plugin(self.config)))
+        self.assertTrue(panel.busy(plugin))
 
     def test_picker_only_writes_default_model(self):
         current = self.state()['picker']
