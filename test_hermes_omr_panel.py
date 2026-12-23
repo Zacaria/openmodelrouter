@@ -153,6 +153,38 @@ class SettingsTests(unittest.TestCase):
             panel.save('engine', current['revision'], current['values'])
         self.assertEqual(json.loads(path.read_text())['levels'][2]['model'], 'gpt-current')
 
+    def test_engine_rejects_new_non_codex_family_before_writing(self):
+        models = sys.modules['hermes_cli.models']
+        with mock.patch.object(models, 'provider_model_ids', return_value=['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol', 'claude-sonnet-5-6']), mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+            current = self.state()['engine']
+            values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'claude-sonnet-5-6'
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+            self.assertIn('Codex', raised.exception.message)
+            self.assertFalse((self.engine / 'settings.json').exists())
+            self.assertFalse((self.dir / 'panel-undo.json').exists())
+            worker.assert_not_called()
+
+    def test_engine_preserves_existing_unknown_price_offline(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-new')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', side_effect=RuntimeError('offline')), mock.patch.object(panel, '_start_worker'):
+            current = self.state()['engine']
+            values = copy.deepcopy(current['values']); values['thresholds'][0] = 0.3
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads(path.read_text())['levels'][2], data['levels'][2])
+
+    def test_engine_keeps_existing_foreign_id_but_does_not_infer(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gemini-4-flash', 'gpt-6.1-terra', 'gpt-6.1-sol')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', return_value=[]), mock.patch.object(panel, '_start_worker'), mock.patch('socket.socket.connect', side_effect=AssertionError('unexpected network')):
+            current = self.state()['engine']
+            panel.save('engine', current['revision'], current['values'])
+        self.assertEqual(json.loads(path.read_text())['levels'][0], data['levels'][0])
+
     def test_busy_receipt(self):
         self.assertFalse(panel.busy(panel._plugin(self.config)))
         (self.engine / 'receipts.jsonl').touch()

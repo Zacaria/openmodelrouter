@@ -108,7 +108,7 @@ Lists the systemd user units named `omr*`. `responding` is a loopback probe of t
 
 `scores` are the difficulty scores of the last 30 days, so the page previews a threshold without a request. Level *i* applies below `thresholds[i]`; the last level applies above the last threshold.
 
-For engine settings, existing and undo model IDs remain visible even if Hermes' cached `openai-codex` list is unavailable or stale. The list is not proof that the current subscription can serve a model; only the account's Codex backend can determine availability for a request.
+For engine settings, existing and undo model IDs remain visible even if Hermes' cached `openai-codex` list is unavailable or stale. Newly selected `claude-*` and `gemini-*` IDs are rejected as belonging to another provider; a previously saved ID at the same level is preserved, including when its current price is unavailable (the saved price is retained). This is a narrow family check, not a complete compatibility test: unknown or newer OpenAI IDs are not rejected solely for being absent from the cached list, and account entitlement is not established by saving. The picker still only offers advertised, observed, saved or undo IDs, and new IDs need known prices. Saving performs no inference. The account's Codex backend determines availability when a request is actually made.
 
 ### Scope of each setting
 

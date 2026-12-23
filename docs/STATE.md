@@ -13,7 +13,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - **Hermes** : les trois modes dans son sélecteur de modèles, vérifiables avec `python3 -B tools/hermes_omr.py check` (`USE-WITH-HERMES.md`).
 - **Page OMR dans Hermes** : le plugin `integrations/hermes-omr-decide` ajoute une page au dashboard et à l'app Desktop (demandes, coût face à Opus, latence, erreurs, décisions) et règle les modèles, les efforts et les seuils, avec annulation. Sources et API : `integrations/hermes-omr-decide/PANEL.md`.
 - **Coût en $** : `omr_langfuse.py` exporte les reçus vers Langfuse et compare au prix d'un modèle de référence (`LANGFUSE.md`).
-- **Cache Codex via le moteur** : la session du client est relayée jusqu'au backend Codex ; médiane 97 % du contexte relu en cache par tour, comme en direct (`docs/native-codex-responses.md`).
+- **Cache Codex via le moteur** : la session du client est relayée jusqu'au backend Codex ; médiane 97 % du contexte relu en cache par tour, comme en direct (`docs/native-codex-responses.md`). Le pont pi-ai ne transmet pas l'en-tête `version` Codex figé du SDK ; cela ne vérifie ni l'accès du compte ni la disponibilité d'un modèle.
 
 ## 3. Ce que disent les mesures (`docs/savings.md`)
 - 11 vraies demandes de développement, 2 séries : `gpt-6.1-sol` seul 2,57 $ par série, OMR 0,54 $, même qualité mesurée.

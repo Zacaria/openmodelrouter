@@ -564,6 +564,9 @@ try {
         init?.headers ??
           (input instanceof Request ? input.headers : undefined),
       );
+      // The SDK's fixed Codex CLI version is not our client version. Do not send
+      // a stale assertion (or claim a newer CLI); the backend handles no version.
+      if (codex) headers.delete("version");
       if (!key) {
         headers.delete("authorization");
         headers.delete("x-api-key");

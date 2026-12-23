@@ -416,10 +416,23 @@ def save(section, rev, values):
             levels = values['levels']
             if not isinstance(levels, list) or len(levels) != 3 or values['reasoning_effort'] not in ('harness', 'decider'): invalid()
             priced = []
-            for row in levels:
+            saved = _read(_engine_file(plugin), {})
+            saved_levels = saved.get('levels', []) if isinstance(saved, dict) else []
+            for index, row in enumerate(levels):
                 if not isinstance(row, dict) or set(row) != {'model'}: invalid()
+                # Explicitly foreign model families cannot run through this Codex adapter.
+                # Unknown OpenAI IDs are not rejected merely because a registry is stale.
+                if isinstance(row['model'], str) and row['model'] != old['levels'][index]['model'] and re.match(r'^(?:claude|gemini)(?:[-./]|$)', row['model'], re.I):
+                    invalid('Ce modèle appartient à un autre fournisseur et ne peut pas utiliser l’adaptateur Codex.')
                 _model(row['model'], current['models'])
-                inp, out = _price(row['model'])
+                try:
+                    inp, out = _price(row['model'])
+                except PanelError:
+                    previous = saved_levels[index] if index < len(saved_levels) and isinstance(saved_levels[index], dict) else {}
+                    prices = [previous.get('input_price'), previous.get('output_price')]
+                    if row['model'] != previous.get('model') or any(type(x) not in (int, float) or not math.isfinite(x) or x < 0 for x in prices):
+                        raise
+                    inp, out = prices
                 priced.append({'model': row['model'], 'input_price': inp, 'output_price': out})
             cuts = _thresholds(values['thresholds'], 2)
             _atomic(_engine_file(plugin), _json_bytes({'levels': priced, 'score_cuts': cuts, 'reasoning_effort': values['reasoning_effort']}))
