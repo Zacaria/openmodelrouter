@@ -24,9 +24,9 @@ python3 omr.py serve --config /path/to/local.json --port 8765
 
 ## Features
 
-![A scripted tour through the Desktop routing, profiles, consumption and inspector views](docs/images/readme/flow.gif)
+![A scripted Desktop request using a routing profile and showing its response and receipt](docs/images/readme/flow.gif)
 
-<sub>Desktop screens and animation show the current interface with fictional providers, receipts and usage data. Costs in these visuals are not benchmark results.</sub>
+<sub>The animation uses the real local gateway with a synthetic decision service and provider; the response is scripted, not model inference. Other screens show fictional providers, receipts and usage data. Visualized costs are not benchmark results.</sub>
 
 ### See the path of a request
 
