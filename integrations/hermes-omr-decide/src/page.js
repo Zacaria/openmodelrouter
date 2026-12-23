@@ -74,7 +74,7 @@
       ['cost','Coût',money(t.cost_usd),'équivalent API'+(t.cost_usd != null && t.unpriced > 0 ? ', sans '+plural(t.unpriced,'demande')+' au prix inconnu' : '')],
       ['saving','Écart face à Opus',t.saving_ratio == null ? 'non mesuré' : (saved >= 0 ? '− ' : '+ ')+percent(Math.abs(t.saving_ratio)),saved == null ? '' : money(Math.abs(saved))+' de '+(saved >= 0 ? 'moins' : 'plus')+' qu’Opus 5.6 à tokens égaux'],
       ['latency','Latence de décision',duration(t.decision_ms?.p50),t.decision_ms?.p95 == null ? '' : '95 % des choix sous '+duration(t.decision_ms.p95)],
-      ['errors','Erreurs et replis',plural(t.errors || 0,'erreur'),t.fallbacks == null ? 'replis : non mesuré' : plural(t.fallbacks,'repli')+' sur le modèle du chat'],
+      ['errors','Erreurs et replis',plural(t.errors || 0,'erreur'),t.fallbacks == null ? 'replis : non mesuré' : plural(t.fallbacks,'repli')+' sur Claude'],
       ['tokens','Tokens',compact(t.tokens?.total),t.tokens?.total ? percent(t.tokens.cache_read/t.tokens.total)+' lus en cache' : '']
     ];
     const down = (services?.services || []).filter(s=>s.responding === false);

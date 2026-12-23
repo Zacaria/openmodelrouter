@@ -26,10 +26,11 @@ class SettingsTests(unittest.TestCase):
         self.decide = self.dir / 'decide.json'
         self.engine = self.dir / 'engine'
         self.engine.mkdir()
+        self.grid = self.dir / 'routing-grid.json'
         self.data = {'receipts': 'receipts.jsonl', 'decision': {'type': 's1d1', 'weights': '/private/weights', 'bands': [[0.2, 'small'], [0.625, 'medium']], 'high_route': 'large'}, 'routes': {'small': {'model': 'claude-small', 'effort': 'low'}, 'medium': {'model': 'claude-medium'}, 'large': {'model': 'claude-large', 'effort': 'high'}}, 'default_route': 'medium'}
         self.decide.write_text(json.dumps(self.data))
         self.decide.chmod(0o640)
-        self.config = {'plugins': {'entries': {'omr-decide': {'settings': {'decide_config': str(self.decide), 'proxy_receipts': str(self.engine / 'receipts.jsonl')}}}}, 'providers': {'omr': {'base_url': 'http://127.0.0.1:8766/v1', 'api_key': 'secret-api', 'key_cmd': 'secret-command'}}}
+        self.config = {'plugins': {'entries': {'omr-decide': {'settings': {'decide_config': str(self.decide), 'proxy_receipts': str(self.engine / 'receipts.jsonl'), 'grid': str(self.grid)}}}}, 'providers': {'omr': {'base_url': 'http://127.0.0.1:8766/v1', 'api_key': 'secret-api', 'key_cmd': 'secret-command'}}}
         parent = types.ModuleType('hermes_cli'); parent.__path__ = []
         config = types.ModuleType('hermes_cli.config')
         config.load_config_readonly = lambda: copy.deepcopy(self.config)
@@ -68,6 +69,48 @@ class SettingsTests(unittest.TestCase):
         for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
             self.assertNotIn(secret, raw)
         self.assertEqual(state['picker']['values'], {'default_mode': 'economy'})
+
+    def write_grid(self):
+        claude = 'claude-subscription-directsdk-experimental'
+        self.grid.write_text(json.dumps({'other': {
+            'easy': {'model': 'claude-small[1m]', 'provider': claude, 'effort': None},
+            'medium': {'model': 'gpt-x', 'provider': 'openai-codex', 'effort': 'high'},
+            'hard': {'model': 'claude-large', 'provider': claude, 'effort': 'max'}}}))
+
+    def test_no_grid(self):
+        self.assertIsNone(self.state()['chat']['grid'])
+
+    def test_grid_levels_follow_the_chat_levels(self):
+        # Route names are the grid's: haiku, sonnet, opus. 'extra' is not one of them.
+        data = copy.deepcopy(self.data)
+        data['decision'] = {'type': 's1d1', 'bands': [[0.2, 'haiku'], [0.4, 'extra'], [0.625, 'sonnet']], 'high_route': 'opus'}
+        data['routes'] = {'haiku': {'model': 'claude-small'}, 'extra': {'model': 'claude-medium[1m]', 'effort': 'low'}, 'sonnet': {'model': 'claude-medium'}, 'opus': {'model': 'claude-large'}}
+        self.decide.write_text(json.dumps(data))
+        before = self.state()['chat']
+        self.write_grid()
+        after = self.state()['chat']
+        claude = 'claude-subscription-directsdk-experimental'
+        row = lambda *v: dict(zip(('name', 'model', 'provider', 'effort', 'switches'), v))
+        self.assertEqual(after['grid'], {'valid': True, 'levels': [
+            row('haiku', 'claude-small', claude, None, False), row('extra', 'claude-medium', claude, 'low', False),
+            row('sonnet', 'gpt-x', 'openai-codex', 'high', True), row('opus', 'claude-large', claude, 'max', False)]})
+        self.assertEqual((after['values'], after['revision']), (before['values'], before['revision']))
+        self.config['plugins']['entries']['omr-decide']['settings']['providers'] = claude + ', openai-codex'
+        self.assertFalse(any(x['switches'] for x in self.state()['chat']['grid']['levels']))
+
+    def test_invalid_grid(self):
+        self.grid.write_text('{"other": {}}')
+        self.assertEqual(self.state()['chat']['grid'], {'valid': False, 'levels': []})
+
+    def test_thresholds_save_with_grid(self):
+        self.write_grid()
+        current = self.state()['chat']; values = copy.deepcopy(current['values']); values['thresholds'] = [0.3, 0.7]
+        original = self.grid.read_bytes()
+        with mock.patch.object(panel.shutil, 'which', return_value=None):
+            result = panel.save('chat', current['revision'], values)
+        self.assertEqual(result['settings']['values'], values)
+        self.assertTrue(result['settings']['grid']['valid'])
+        self.assertEqual(self.grid.read_bytes(), original)
 
     def test_chat_save_preserves_unrelated_fields_and_mode(self):
         current = self.state()['chat']; values = copy.deepcopy(current['values'])
@@ -142,10 +185,101 @@ class SettingsTests(unittest.TestCase):
             result = panel.apply_engine()
         self.assertTrue(result['applied']); restart.assert_called_once()
 
+    def test_engine_keeps_configured_model_when_registry_is_unavailable(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-current')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        panel._MODELS.clear()
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', return_value=[]), mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker'):
+            current = self.state()['engine']
+            self.assertIn('gpt-current', current['models'])
+            panel.save('engine', current['revision'], current['values'])
+        self.assertEqual(json.loads(path.read_text())['levels'][2]['model'], 'gpt-current')
+
+    def test_engine_rejects_new_non_codex_family_before_writing(self):
+        models = sys.modules['hermes_cli.models']
+        with mock.patch.object(models, 'provider_model_ids', return_value=['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol', 'claude-sonnet-5-6']), mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+            current = self.state()['engine']
+            values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'claude-sonnet-5-6'
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+            self.assertIn('Codex', raised.exception.message)
+            self.assertFalse((self.engine / 'settings.json').exists())
+            self.assertFalse((self.dir / 'panel-undo.json').exists())
+            worker.assert_not_called()
+
+    def test_engine_rejects_unadvertised_gpt_even_if_seen(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-legacy')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        # Undo entries make IDs visible without proving they are advertised.
+        (self.dir / 'panel-undo.json').write_text(json.dumps({'engine': {'levels': [{'model': 'gpt-unknown'}, {'model': 'gpt-6.1-terra'}, {'model': 'gpt-legacy'}], 'thresholds': [0.2, 0.625], 'reasoning_effort': 'harness'}}))
+        current = self.state()['engine']; values = copy.deepcopy(current['values'])
+        self.assertIn('gpt-unknown', current['models'])
+        values['levels'][0]['model'] = 'gpt-unknown'
+        original = path.read_bytes()
+        with mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+        self.assertIn('Codex', raised.exception.message)
+        self.assertEqual(path.read_bytes(), original)
+        worker.assert_not_called()
+
+    def test_engine_accepts_advertised_codex_model(self):
+        models = sys.modules['hermes_cli.models']
+        with mock.patch.object(models, 'provider_model_ids', return_value=['gpt-compatible']), mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker'):
+            current = self.state()['engine']; values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'gpt-compatible'
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads((self.engine / 'settings.json').read_text())['levels'][0]['model'], 'gpt-compatible')
+
+    def test_engine_outage_rejects_new_id_without_changing_route(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-legacy')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data)); original = path.read_bytes()
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', side_effect=RuntimeError('offline')), mock.patch.object(panel, '_start_worker') as worker:
+            current = self.state()['engine']; values = copy.deepcopy(current['values'])
+            values['levels'][0]['model'] = 'gpt-new'
+            with self.assertRaises(panel.PanelError) as raised:
+                panel.save('engine', current['revision'], values)
+        self.assertIn('indisponible', raised.exception.message.lower())
+        self.assertEqual(path.read_bytes(), original)
+        worker.assert_not_called()
+
+    def test_engine_preserves_existing_prices_when_pricing_changes(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        current = self.state()['engine']; values = copy.deepcopy(current['values']); values['thresholds'][0] = 0.3
+        with mock.patch.object(panel, '_price', return_value=(99, 99)), mock.patch.object(panel, '_start_worker'):
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads(path.read_text())['levels'], data['levels'])
+
+    def test_engine_preserves_existing_unknown_price_offline(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-new')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', side_effect=RuntimeError('offline')), mock.patch.object(panel, '_start_worker'):
+            current = self.state()['engine']
+            values = copy.deepcopy(current['values']); values['thresholds'][0] = 0.3
+            panel.save('engine', current['revision'], values)
+        self.assertEqual(json.loads(path.read_text())['levels'][2], data['levels'][2])
+
+    def test_engine_keeps_existing_foreign_id_but_does_not_infer(self):
+        path = self.engine / 'settings.json'
+        data = {'levels': [{'model': name, 'input_price': 1, 'output_price': 5} for name in ('gemini-4-flash', 'gpt-6.1-terra', 'gpt-6.1-sol')], 'score_cuts': [0.2, 0.625], 'reasoning_effort': 'harness'}
+        path.write_text(json.dumps(data))
+        with mock.patch.object(sys.modules['hermes_cli.models'], 'provider_model_ids', return_value=[]), mock.patch.object(panel, '_start_worker'), mock.patch('socket.socket.connect', side_effect=AssertionError('unexpected network')):
+            current = self.state()['engine']
+            panel.save('engine', current['revision'], current['values'])
+        self.assertEqual(json.loads(path.read_text())['levels'][0], data['levels'][0])
+
     def test_busy_receipt(self):
-        self.assertFalse(panel.busy(panel._plugin(self.config)))
+        plugin = {**panel._plugin(self.config), 'proxy_url': 'http://127.0.0.1:1/v1'}  # never the real engine's connections
+        self.assertFalse(panel.busy(plugin))
         (self.engine / 'receipts.jsonl').touch()
-        self.assertTrue(panel.busy(panel._plugin(self.config)))
+        self.assertTrue(panel.busy(plugin))
 
     def test_picker_only_writes_default_model(self):
         current = self.state()['picker']
@@ -192,6 +326,8 @@ except ImportError:
 
 @unittest.skipUnless(fastapi, 'FastAPI unavailable')
 class RoutesTests(unittest.TestCase):
+    write_grid = SettingsTests.write_grid
+
     def setUp(self):
         SettingsTests.setUp(self)
         spec = importlib.util.spec_from_file_location('panel_api_test', DASH / 'plugin_api.py')
@@ -208,6 +344,11 @@ class RoutesTests(unittest.TestCase):
         response = self.client.get('/settings')
         self.assertEqual(response.status_code, 200)
         for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
+            self.assertNotIn(secret, response.text)
+        self.write_grid()
+        response = self.client.get('/settings')
+        self.assertTrue(response.json()['chat']['grid']['valid'])
+        for secret in (str(self.dir), 'routing-grid'):
             self.assertNotIn(secret, response.text)
         raw = self.client.get('/services').text
         self.assertNotIn(str(self.dir), raw); self.assertNotIn('secret-api', raw)

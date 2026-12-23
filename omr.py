@@ -561,7 +561,7 @@ def handler(config, desktop=None):
                 route = config['routes'][selected]
                 row.update(route=selected, model_selected=route['model'], effort_selected=route.get('effort'), rule=rule, status='decided')
                 status = 200
-                body = {'route': selected, 'model': route['model'], 'effort': route.get('effort'), 'score': score, 'decider': decision['type'], 'rule': rule}
+                body = {'request_id': row['request_id'], 'route': selected, 'model': route['model'], 'effort': route.get('effort'), 'score': score, 'decider': decision['type'], 'rule': rule}
             except Exception:
                 if row['status'] == 'decision_failed':
                     status, body = 502, {'error': {'type': 'decision_failed', 'message': 'Decision failed; inspect the local receipt.'}}

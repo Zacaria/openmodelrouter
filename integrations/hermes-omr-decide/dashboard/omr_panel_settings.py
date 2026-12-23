@@ -22,7 +22,7 @@ DEFAULT_CUTS = (0.2, 0.625)
 EFFORTS = [None, 'none', 'low', 'medium', 'high', 'xhigh', 'max']
 PRESETS = [{'id': 'economy', 'thresholds': [0.35, 0.75]}, {'id': 'balanced', 'thresholds': [0.2, 0.625]}, {'id': 'quality', 'thresholds': [0.1, 0.45]}]
 UNITS = ('omr-decide.service', 'omr-hermes.service')
-DEFAULTS = {'url': 'http://127.0.0.1:8767/v1/decide', 'proxy_url': 'http://127.0.0.1:8766/v1', 'proxy_receipts': '~/.local/share/omr/hermes-engine/receipts.jsonl', 'providers': 'claude-subscription-directsdk-experimental', 'decide_config': '~/.local/share/omr/decide/decide.json', 'enabled': True, 'log_selection': True}
+DEFAULTS = {'url': 'http://127.0.0.1:8767/v1/decide', 'proxy_url': 'http://127.0.0.1:8766/v1', 'proxy_receipts': '~/.local/share/omr/hermes-engine/receipts.jsonl', 'providers': 'claude-subscription-directsdk-experimental', 'decide_config': '~/.local/share/omr/decide/decide.json', 'enabled': True, 'log_selection': True, 'grid': '~/.hermes/routing-grid.json'}
 LOCK = threading.RLock()
 _MODELS = {}
 _WORKER = None
@@ -108,6 +108,23 @@ def _chat(data):
     except (KeyError, ValueError, TypeError, IndexError):
         return {'levels': [], 'thresholds': []}, 'Cette configuration de choix ne peut pas être modifiée ici.'
 
+def _grid(plugin, levels):
+    """What Routage's grid makes of the chat levels: display only, never saved."""
+    import omr_panel_grid
+    try:
+        grid = omr_panel_grid.load_grid(plugin['grid'])
+    except ValueError:
+        return {'valid': False, 'levels': []}
+    if grid is None:
+        return None
+    providers = [p.strip() for p in plugin['providers'].split(',')]
+    result = []
+    for level in levels:
+        cell = grid.get(level['name'])
+        row = cell or {'model': level['model'], 'provider': providers[0], 'effort': level['effort']}
+        result.append({'name': level['name'], 'model': row['model'].removesuffix('[1m]'), 'provider': row['provider'], 'effort': row['effort'], 'switches': bool(cell) and cell['provider'] not in providers})
+    return {'valid': True, 'levels': result}
+
 def _engine_file(plugin):
     return Path(plugin['proxy_receipts']).expanduser().parent / 'settings.json'
 
@@ -127,7 +144,7 @@ def _picker(config, plugin):
             return name, {'default_mode': mode}
     return None, {'default_mode': 'economy'}
 
-def _models(provider, current, source, paths_):
+def _advertised_models(provider):
     now = time.monotonic()
     if provider not in _MODELS or now - _MODELS[provider][0] >= 3600:
         try:
@@ -136,8 +153,10 @@ def _models(provider, current, source, paths_):
         except Exception:
             found = []
         _MODELS[provider] = (now, found)
-    found = _MODELS[provider][1]
-    found = [m.replace('[1m]', '') for m in found if isinstance(m, str)]
+    return [m.replace('[1m]', '') for m in _MODELS[provider][1] if isinstance(m, str)]
+
+def _models(provider, current, source, paths_):
+    found = _advertised_models(provider)
     if 'claude' in provider:
         found = [m for m in found if 'claude' in m.lower()]
     if source == 'engine':
@@ -310,6 +329,7 @@ def settings(start_worker=True):
             'plugin': _item({k: plugin[k] for k in ('enabled', 'providers', 'log_selection')}),
             'engine': _item(engine_values, engine_supported, None if engine_supported else 'Le moteur OMR est absent.', models=_models('openai-codex', used('engine', engine_values), 'engine', p), scores=omr_panel_stats.scores(p, 'engine', days=30), pending=is_pending, busy=busy(plugin) if engine_supported else False),
             'picker': _item(picker_values, provider is not None, None if provider is not None else 'Le fournisseur OMR est absent.')}
+        result['chat']['grid'] = _grid(plugin, chat_values['levels'])
         for name, item in result.items():
             item['can_undo'] = name in undo and undo[name] != item['values']
         if is_pending and start_worker:
@@ -414,10 +434,26 @@ def save(section, rev, values):
             levels = values['levels']
             if not isinstance(levels, list) or len(levels) != 3 or values['reasoning_effort'] not in ('harness', 'decider'): invalid()
             priced = []
-            for row in levels:
+            saved = _read(_engine_file(plugin), {})
+            saved_levels = saved.get('levels', []) if isinstance(saved, dict) else []
+            for index, row in enumerate(levels):
                 if not isinstance(row, dict) or set(row) != {'model'}: invalid()
+                if row['model'] != old['levels'][index]['model']:
+                    # Visible historical/undo IDs are not evidence of Codex support.
+                    if isinstance(row['model'], str) and re.match(r'^(?:claude|gemini)(?:[-./]|$)', row['model'], re.I):
+                        invalid('Ce modèle appartient à un autre fournisseur et ne peut pas utiliser l’adaptateur Codex.')
+                    advertised = _advertised_models('openai-codex')
+                    if not advertised:
+                        invalid('La liste des modèles Codex est indisponible. Réessayez avant de choisir un nouveau modèle.')
+                    if row['model'] not in advertised:
+                        invalid('Ce modèle ne figure pas dans la liste des modèles Codex disponibles.')
                 _model(row['model'], current['models'])
-                inp, out = _price(row['model'])
+                previous = saved_levels[index] if index < len(saved_levels) and isinstance(saved_levels[index], dict) else {}
+                prices = [previous.get('input_price'), previous.get('output_price')]
+                if row['model'] == previous.get('model') and all(type(x) in (int, float) and math.isfinite(x) and x >= 0 for x in prices):
+                    inp, out = prices
+                else:
+                    inp, out = _price(row['model'])
                 priced.append({'model': row['model'], 'input_price': inp, 'output_price': out})
             cuts = _thresholds(values['thresholds'], 2)
             _atomic(_engine_file(plugin), _json_bytes({'levels': priced, 'score_cuts': cuts, 'reasoning_effort': values['reasoning_effort']}))

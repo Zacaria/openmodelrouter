@@ -893,6 +893,7 @@ class PiAiTest(unittest.TestCase):
                     self.assertEqual(len(self.calls), before + 1)
                     headers = {key.lower(): value for key, value in self.calls[-1][1].items()}
                     self.assertNotIn("content-encoding", headers)
+                    self.assertNotIn("version", headers)
                     self.assertIs(self.calls[-1][2]["store"], False)
                 finally:
                     connection.close()

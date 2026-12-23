@@ -327,7 +327,7 @@
       h('p', null, 'Une demande est un appel reçu par OMR. Pour un choix de modèle, OMR évalue la difficulté ; une suite d’outil garde le modèle déjà choisi.'),
       h('p', null, 'Le coût est un équivalent API, au tarif public du jour. Un abonnement n’est pas facturé au token.'),
       h('p', null, 'L’écart face à Opus compare ce coût aux mêmes tokens au prix d’Opus 5.6.'),
-      h('p', null, 'Un repli est un message de chat pour lequel OMR n’a pas répondu : le chat a gardé son modèle.'),
+      h('p', null, 'Un repli est un message de chat pour lequel OMR ou le modèle choisi n’a pas répondu : Claude a répondu à la place.'),
       h('p', null, since ? 'Les tokens des chats sont mesurés depuis le ' + shortDate(since) + '.' : 'Les tokens des chats ne sont pas encore mesurés.'));
   }
 const scopes = {
@@ -348,6 +348,12 @@ const scopes = {
     "on": "Le modèle et l’effort de réflexion des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
     "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
     "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
+  },
+  "chatLevelsGrid": {
+    "name": "Modèle et effort des chats",
+    "on": "Le modèle, le fournisseur et l’effort des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
+    "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    "when": "Dès que la grille change dans Routage, au prochain message. La réponse en cours garde son modèle."
   },
   "chatThresholds": {
     "name": "Seuils des chats",
@@ -464,6 +470,32 @@ function SetSubtitle({ name, levels }) {
     "p",
     { className: "omr-set-subtitle" },
     SetSubtitles[name] + (models.length > 1 ? " OMR y choisit entre " + list + "." : " OMR y utilise " + list + ".")
+  );
+}
+
+function SetGridNote({ levels }) {
+  const others = [...new Set(levels.filter((level) => level.switches).map((level) => level.model))];
+  const list = new Intl.ListFormat("fr", { type: "conjunction" }).format(others);
+  return h(
+    SDK.React.Fragment,
+    null,
+    h("p", null, "Ces modèles se règlent dans Routage › Réglages."),
+    others.length > 0 &&
+      h(
+        "p",
+        { className: "omr-set-muted" },
+        "Les réponses de " + list + " s’affichent d’un bloc, à la fin. " +
+          (others.length > 1 ? "Si l’un d’eux" : "Si ce modèle") +
+          " ne répond pas, Claude prend le relais."
+      )
+  );
+}
+function SetRead({ label, value }) {
+  return h(
+    "div",
+    { className: "omr-set-read" },
+    h("span", { className: "omr-set-muted" }, label),
+    h("span", null, value)
   );
 }
 
@@ -677,7 +709,7 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
     )
   );
 }
-function SetLevels({ section, values, chat, onChange }) {
+function SetLevels({ section, values, chat, grid, onChange }) {
   const scores = section.scores || [];
   const saved = section.values.thresholds;
   return h(
@@ -725,7 +757,9 @@ function SetLevels({ section, values, chat, onChange }) {
               h("small", null, "réglage actuel : " + savedShare + " %")
           )
         ),
-        h(
+        grid && h(SetRead, { label: "Modèle", value: grid[i].model }),
+        grid && h(SetRead, { label: "Effort", value: SetEfforts[grid[i].effort ?? ""] || grid[i].effort }),
+        !grid && h(
           "label",
           null,
           "Modèle",
@@ -740,7 +774,7 @@ function SetLevels({ section, values, chat, onChange }) {
             )
           )
         ),
-        chat &&
+        !grid && chat &&
           h(
             "label",
             null,
@@ -938,11 +972,13 @@ function Settings({ data, reload }) {
       const setInvalidAt = (i, v) =>
         setInvalid((old) => ({ ...old, [name]: { ...old[name], [i]: v } }));
       const routing = name === "chat" || name === "engine";
+      const grid = name === "chat" ? section.grid : null;
+      const gridLevels = grid?.valid ? grid.levels : null;
       return h(
         "section",
         { className: "omr-box omr-set-section", key: name },
         name === "picker" ? h(Scope, {id:"picker"}, h("h2", null, title)) : h("h2", null, title),
-        routing && h(SetSubtitle, { name, levels: section.values.levels }),
+        routing && h(SetSubtitle, { name, levels: gridLevels || section.values.levels }),
         name === "chat" &&
           sections.plugin?.supported &&
           h(
@@ -1051,13 +1087,17 @@ function Settings({ data, reload }) {
           h(
             SDK.React.Fragment,
             null,
-            h(Scope, {id:name === "chat" ? "chatLevels" : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
+            h(Scope, {id:name === "chat" ? (gridLevels ? "chatLevelsGrid" : "chatLevels") : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
+            grid && !grid.valid &&
+              h("p", null, "La grille de Routage est illisible : OMR utilise les modèles ci-dessous."),
             h(SetLevels, {
               section,
               values,
               chat: name === "chat",
+              grid: gridLevels,
               onChange: (v) => edit(name, v),
             }),
+            gridLevels && h(SetGridNote, { levels: gridLevels }),
             h(SetEditor, {
               scope: name === "chat" ? "chatThresholds" : "engineThresholds",
               key: resetKeys[name] || 0,
@@ -1252,7 +1292,7 @@ function Settings({ data, reload }) {
       ['cost','Coût',money(t.cost_usd),'équivalent API'+(t.cost_usd != null && t.unpriced > 0 ? ', sans '+plural(t.unpriced,'demande')+' au prix inconnu' : '')],
       ['saving','Écart face à Opus',t.saving_ratio == null ? 'non mesuré' : (saved >= 0 ? '− ' : '+ ')+percent(Math.abs(t.saving_ratio)),saved == null ? '' : money(Math.abs(saved))+' de '+(saved >= 0 ? 'moins' : 'plus')+' qu’Opus 5.6 à tokens égaux'],
       ['latency','Latence de décision',duration(t.decision_ms?.p50),t.decision_ms?.p95 == null ? '' : '95 % des choix sous '+duration(t.decision_ms.p95)],
-      ['errors','Erreurs et replis',plural(t.errors || 0,'erreur'),t.fallbacks == null ? 'replis : non mesuré' : plural(t.fallbacks,'repli')+' sur le modèle du chat'],
+      ['errors','Erreurs et replis',plural(t.errors || 0,'erreur'),t.fallbacks == null ? 'replis : non mesuré' : plural(t.fallbacks,'repli')+' sur Claude'],
       ['tokens','Tokens',compact(t.tokens?.total),t.tokens?.total ? percent(t.tokens.cache_read/t.tokens.total)+' lus en cache' : '']
     ];
     const down = (services?.services || []).filter(s=>s.responding === false);
