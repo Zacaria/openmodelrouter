@@ -195,11 +195,14 @@ class MixedRoutes(unittest.TestCase):
         ]
         for headers, expected, error in cases:
             with self.subTest(headers=headers):
+                count = len(self.runtime.rows)
                 with patch.object(self.runtime, 'safe_error', wraps=self.runtime.safe_error) as safe_error:
                     status, body = self.request(items, headers)
                     self.assertEqual(status, expected, body)
                     if error:
                         self.assertEqual(str(safe_error.call_args.args[0]), error)
+                # Responses can finish before their receipt is recorded.
+                self.wait_row(count + 1)
         for client in ([('session_id', 'gwk_410799347bc764e399be111b')], [('agent-session-id', '20261119_1')],
                        [('X-Claude-Code-Session-Id', str(uuid.uuid4()))]):
             sessions = []
