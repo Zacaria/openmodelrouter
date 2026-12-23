@@ -1036,6 +1036,26 @@ class PiAiTest(unittest.TestCase):
         body.update(fields)
         return body
 
+    def test_codex_chat_image_tool_history_reaches_backend(self):
+        url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
+        body = {"model": "gpt-6.1-sol", "messages": [
+            {"role": "user", "content": [{"type": "text", "text": "synthetic"}, {"type": "image_url", "image_url": {"url": url}}]},
+            {"role": "assistant", "content": None, "tool_calls": [{"id": "call_synthetic", "type": "function", "function": {"name": "lookup", "arguments": "{}"}}]},
+            {"role": "tool", "tool_call_id": "call_synthetic", "content": "synthetic result"},
+            {"role": "user", "content": "continue"}]}
+        _, packets, _ = self.run_native_codex(body, protocol="chat")
+        self.assertEqual(packets[0]["status"], 200, packets)
+        wire = json.dumps(self.calls[-1][2])
+        self.assertIn(url, wire)
+        self.assertIn("call_synthetic", wire)
+        self.assertIn("synthetic result", wire)
+
+    def test_codex_native_refuses_remote_image_before_backend(self):
+        body = self.native_body(input=[{"type": "message", "role": "user", "content": [{"type": "input_image", "image_url": "https://example.com/image.png"}]}])
+        _, packets, _ = self.run_native_codex(body)
+        self.assertEqual(packets[0]["status"], 400)
+        self.assertEqual(self.calls, [])
+
     def test_codex_session_headers_are_stable_across_requests(self):
         # The Codex backend keys prompt-cache affinity on the session headers.
         session = "0199a213-81c0-7800-8aa1-bbab2a035a53"
@@ -1429,6 +1449,41 @@ class PiAiTest(unittest.TestCase):
                     self.assert_preflight_refused(
                         "/v1/messages", max_tokens=16, **fields
                     )
+
+    def test_chat_image_data_url_reaches_real_adapter(self):
+        self.conn["models"][0].update(image=True, protocols=["chat"])
+        self.start()
+        url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
+        messages = [{"role": "user", "content": [{"type": "text", "text": "synthetic image"}, {"type": "image_url", "image_url": {"url": url}}]}]
+        status, body = self.request("/v1/chat/completions", messages=messages)
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.calls[0][2]["messages"][0]["content"][1]["image_url"]["url"], url)
+        self.assertNotIn(url, json.dumps(self.runtime.rows))
+
+    def test_responses_image_data_url_reaches_real_adapter(self):
+        self.conn["models"][0]["image"] = True
+        self.start()
+        url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
+        status, body = self.request(input=[{"role": "user", "content": [{"type": "input_text", "text": "synthetic image"}, {"type": "input_image", "image_url": url}]}])
+        self.assertEqual(status, 200, body)
+        self.assertEqual(self.calls[0][2]["input"][0]["content"][1]["image_url"], url)
+        self.assertNotIn(url, json.dumps(self.runtime.rows))
+
+    def test_chat_image_rejects_remote_malformed_and_unsupported(self):
+        self.conn["models"][0].update(image=True, protocols=["chat"])
+        self.start()
+        for url in ("https://example.com/image.png", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,@@@", "data:image/png;base64,c3ludGhldGlj"):
+            with self.subTest(url=url):
+                self.assert_preflight_refused("/v1/chat/completions", messages=[{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}}]}])
+
+    def test_declared_image_still_refused_by_pi_ai_preflight(self):
+        # A declared model capability cannot override the transport's text-only guard.
+        self.conn["models"][0]["image"] = True
+        self.start()
+        self.assert_preflight_refused(
+            "/v1/responses",
+            input=[{"role": "user", "content": [{"type": "input_image", "image_url": "data:image/png;base64,c3ludGhldGlj"}]}],
+        )
 
     def test_unqualified_content_tools_and_nested_controls_fail_before_network(self):
         self.conn["models"][0]["protocols"] = ["chat", "responses", "anthropic"]

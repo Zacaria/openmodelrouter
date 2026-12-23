@@ -4,6 +4,7 @@ export type Model = {
   protocols: string[];
   enabled: boolean;
   tools: boolean;
+  image?: boolean;
   quality: number;
   quality_mode?: "manual" | "benchmark";
   benchmark_model?: string;

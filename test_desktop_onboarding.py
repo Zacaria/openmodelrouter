@@ -537,7 +537,7 @@ class ManagedModelTest(unittest.TestCase):
             ),
             "latest",
         )
-        with self.assertRaisesRegex(ValueError, "unsupported_decision_context"):
+        self.assertIsNone(
             prompt_text(
                 {
                     "messages": [
@@ -553,6 +553,7 @@ class ManagedModelTest(unittest.TestCase):
                     ]
                 }
             )
+        )
 
     def test_decoder_is_nonconstant_and_refuses_nonfinite_outputs(self):
         from desktop_managed import decode_quality

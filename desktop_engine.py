@@ -270,7 +270,7 @@ def validate_config(config: dict[str, Any]):
             require(type(c["models"]) is list and len(c["models"]) <= MAX_MODELS)
             for m in c["models"]:
                 require(
-                    set(m) - {"quality_mode", "benchmark_model"}
+                    set(m) - {"quality_mode", "benchmark_model", "image"}
                     == {
                         "id",
                         "upstream",
@@ -295,6 +295,7 @@ def validate_config(config: dict[str, Any]):
                     and set(m["protocols"]) <= {"chat", "responses", "anthropic"}
                 )
                 require(type(m["enabled"]) is bool and type(m["tools"]) is bool)
+                require("image" not in m or type(m["image"]) is bool)
                 require(m.get("quality_mode", "manual") in ("manual", "benchmark"))
                 require(
                     type(m["quality"]) is int
@@ -404,6 +405,28 @@ def classify_payload(context, model):
             {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
         ],
     }
+
+
+IMAGE_TYPES = frozenset(("image", "image_url", "input_image"))
+
+
+def contains_image(value):
+    if isinstance(value, dict):
+        return (value.get("type") in IMAGE_TYPES or "image_url" in value
+                or any(contains_image(v) for v in value.values()))
+    if isinstance(value, list):
+        return any(contains_image(v) for v in value)
+    return False
+
+
+def redact_images(value):
+    if isinstance(value, dict):
+        if value.get("type") in IMAGE_TYPES or "image_url" in value:
+            return {"type": value.get("type", "image"), "image": "[image]"}
+        return {k: redact_images(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact_images(v) for v in value]
+    return value
 
 
 def clip_context(value, cap):
@@ -1100,6 +1123,7 @@ class Runtime:
             requested = requested_effort(data, protocol)
             row["effort_requested"] = requested
             routes = self.routes()
+            has_image = contains_image(data.get("messages", data.get("input", [])))
             match = next(
                 ((c, m) for id_, c, m in routes if id_ == requested_model), None
             )
@@ -1111,6 +1135,7 @@ class Runtime:
                     if m["quality"] > 0
                     and protocol in m["protocols"]
                     and (not (data.get("tools") or tool_cycle) or m["tools"])
+                    and (not has_image or m.get("image") is True)
                 ]
                 row["candidates"] = [m["id"] for _, _, m in routes]
                 key = (session, profile)
@@ -1161,14 +1186,26 @@ class Runtime:
                     candidates = [
                         {"id": m["id"], "quality": m["quality"]} for _, _, m in routes
                     ]
-                    context, info = decision_context(data, config, candidates)
+                    source_messages = data.get("messages", data.get("input"))
+                    users = [m for m in source_messages if isinstance(m, dict) and m.get("role") == "user"] if isinstance(source_messages, list) else []
+                    latest_image = bool(users and contains_image(users[-1].get("content")))
+                    decider = config.get("decider") or {}
+                    allow_previous = decider.get("protocol") != "jev" or decider.get("conversation") is True
+                    image_text = desktop_managed.prompt_text({"messages": users if allow_previous else users[-1:]}) if latest_image else None
+                    decision_data = redact_images(data) if has_image else data
+                    if latest_image and image_text is not None:
+                        # Send only the evaluable text, never an image or its URL to a decider.
+                        decision_data = {"messages": [{"role": "user", "content": image_text}]}
+                    context, info = decision_context(decision_data, config, candidates)
                     decider = config.get("decider") or {}
                     allow_earlier = decider.get("protocol") != "jev" or decider.get("conversation") is True
                     context["earlier"] = desktop_managed.earlier_messages(data, config["conversation_messages"]) if allow_earlier else []
                     row["context"] = info
                     try:
                         result = (
-                            self.classifier(context, candidates, stopped, deadline)
+                            {"required_quality": 2, "reason": "task_requirement"}
+                            if latest_image and image_text is None
+                            else self.classifier(context, candidates, stopped, deadline)
                             if self.classifier
                             else self.http_classify(
                                 context, config, stopped, deadline, row
@@ -1277,6 +1314,8 @@ class Runtime:
                 raise ValueError("incompatible_protocol")
             if data.get("tools") and not m["tools"]:
                 raise ValueError("incompatible_tools")
+            if has_image and m.get("image") is not True:
+                raise ValueError("no_compatible_candidates")
             if (
                 profile not in PROFILES
                 and requested is not None

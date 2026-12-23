@@ -109,8 +109,36 @@ function text(value: unknown, types: string[], codex = false): boolean {
       (Array.isArray(value.annotations) && value.annotations.length === 0))
   );
 }
-function content(value: unknown, types: string[], codex = false): boolean {
-  return typeof value === "string" || list(value, (part) => text(part, types, codex));
+function imageDataUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const match = /^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match || match[2].length % 4 !== 0) return false;
+  const bytes = Buffer.from(match[2], "base64");
+  if (!bytes.length || bytes.toString("base64") !== match[2]) return false;
+  const hex = bytes.subarray(0, 12).toString("hex");
+  return match[1] === "png" ? hex.startsWith("89504e470d0a1a0a") :
+    match[1] === "jpeg" ? hex.startsWith("ffd8ff") :
+    match[1] === "gif" ? (hex.startsWith("474946383761") || hex.startsWith("474946383961")) :
+    hex.startsWith("52494646") && hex.slice(16, 24) === "57454250";
+}
+function imagePart(part: unknown, protocol: "chat" | "responses"): boolean {
+  if (protocol === "chat") return fields(part, ["type", "image_url"]) && part.type === "image_url" &&
+    fields(part.image_url, ["url", "detail"]) && imageDataUrl(part.image_url.url) &&
+    (part.image_url.detail === undefined || part.image_url.detail === "auto");
+  return fields(part, ["type", "image_url", "detail"]) && part.type === "input_image" &&
+    imageDataUrl(part.image_url) && (part.detail === undefined || part.detail === "auto");
+}
+function content(value: unknown, types: string[], codex = false, images?: "chat" | "responses"): boolean {
+  return typeof value === "string" || list(value, (part) => text(part, types, codex) || (!!images && imagePart(part, images)));
+}
+
+function nativeImagesQualified(input: unknown): boolean {
+  if (!Array.isArray(input)) return true;
+  return input.every((item) => {
+    if (!object(item)) return true;
+    const parts = Array.isArray(item.content) ? item.content : [];
+    return parts.every((part) => !object(part) || part.type !== "input_image" || imagePart(part, "responses"));
+  });
 }
 
 // Only the single-provider, no-fallback, zero-price Chat contract is qualified.
@@ -238,6 +266,8 @@ function qualifiedInput(protocol: string, body: ObjectValue, codex: boolean): bo
           item.role === "assistant"
             ? ["text", "output_text"]
             : ["text", "input_text"],
+          false,
+          item.role === "user" ? "responses" : undefined,
         )
       );
     });
@@ -259,7 +289,7 @@ function qualifiedInput(protocol: string, body: ObjectValue, codex: boolean): bo
           String(message.role),
         ) ||
         !(
-          content(message.content, ["text"]) ||
+          content(message.content, ["text"], false, message.role === "user" ? "chat" : undefined) ||
           (message.role === "assistant" && message.content == null)
         )
       )
@@ -405,7 +435,7 @@ try {
     Object.keys(body.stream_options).some((k) => k !== "include_usage");
   if (
     native
-      ? !nativeValid
+      ? !nativeValid || !nativeImagesQualified(body.input)
       : Object.keys(body).some((k) => !allowed.includes(k)) ||
         ("store" in body && body.store !== false) ||
         unsupportedReasoning ||
@@ -462,7 +492,7 @@ try {
           : "openai",
       baseUrl: url,
       reasoning: !!parsed.options.reasoning || (codex && requestedEffort != null),
-      input: ["text"],
+      input: ["text", "image"],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       contextWindow: 32000,
       maxTokens: 32000,

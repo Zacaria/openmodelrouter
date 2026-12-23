@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConnectionCard } from "./components/connection-card";
+import { ConnectionCard, ImageSwitch } from "./components/connection-card";
 import type { Connection, Snapshot } from "./types";
 
 const connection: Connection = {
@@ -98,6 +98,13 @@ describe("provider transport", () => {
       />,
     );
     expect(html).toContain("Génération échouée");
+  });
+  it("offers an explicit image capability switch", () => {
+    const html = renderToStaticMarkup(
+      <ImageSwitch image={false} change={() => {}} />,
+    );
+    expect(html).toContain("Images compatibles (déclaré)");
+    expect(html).toContain('data-state="unchecked"');
   });
   it("does not silently change an existing HTTP connection", () => {
     expect(render()).toContain("HTTP direct · format inchangé");

@@ -71,7 +71,8 @@ def headless_codex(runtime, connection_id):
 def subscription_model(upstream, quality, effort, input_price, output_price):
     # The pi-ai adapter speaks Chat Completions and Anthropic Messages to the Codex backend as well.
     return {"id": str(uuid.uuid4()), "upstream": upstream, "protocols": ["responses", "chat", "anthropic"], "enabled": True,
-            "tools": True, "quality": quality, "input_price": input_price, "output_price": output_price,
+            "tools": True, "image": upstream in {"gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"},
+            "quality": quality, "input_price": input_price, "output_price": output_price,
             "effort": effort}
 
 

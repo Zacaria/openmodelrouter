@@ -77,28 +77,24 @@ def decode_quality(logit):
 
 def prompt_text(context):
     # This trained prompt classifier is not a conversation-aware chat model.
+    image_turn = False
     for message in reversed(context.get("messages", [])):
         if message.get("role") != "user":
             continue
         content = message.get("content")
-        if (
-            isinstance(content, list)
-            and content
-            and all(
-                isinstance(p, dict)
-                and p.get("type") in ("text", "input_text")
-                and isinstance(p.get("text"), str)
-                for p in content
-            )
-        ):
-            content = "\n".join(p["text"] for p in content)
-        if (
-            isinstance(content, str)
-            and content.strip()
-            and len(content.encode()) <= 65536
-        ):
+        if isinstance(content, list) and content:
+            if not all(isinstance(p, dict) and (p.get("type") in ("image", "image_url", "input_image") or (p.get("type") in ("text", "input_text") and isinstance(p.get("text"), str))) for p in content):
+                if image_turn:
+                    continue
+                raise ValueError("unsupported_decision_context")
+            image_turn = image_turn or any(p.get("type") in ("image", "image_url", "input_image") for p in content)
+            content = "\n".join(p["text"] for p in content if p.get("type") in ("text", "input_text"))
+        if isinstance(content, str) and content.strip() and len(content.encode()) <= 65536:
             return content
-        break
+        if not image_turn:
+            break
+    if image_turn:
+        return None
     raise ValueError("unsupported_decision_context")
 
 

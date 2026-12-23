@@ -9,6 +9,12 @@ from tools import hermes_omr
 
 
 class SettingsTests(unittest.TestCase):
+    def test_subscription_ladder_declares_only_known_vision_models(self):
+        from tools.savings.run import subscription_model
+        for name in ('gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-sol'):
+            self.assertTrue(subscription_model(name, 1, None, 0, 0)['image'])
+        self.assertFalse(subscription_model('unknown-model', 1, None, 0, 0)['image'])
+
     def test_serve_passes_settings_and_cli_override(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)

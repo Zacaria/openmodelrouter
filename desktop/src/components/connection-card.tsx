@@ -10,6 +10,22 @@ import { ModelPrice } from "./model-price";
 
 const directId = (c: Connection, m: Model) => `direct/${c.id}/${m.id}`;
 
+export function ImageSwitch({
+  image,
+  change,
+}: {
+  image: boolean;
+  change: (image: boolean) => void;
+}) {
+  return (
+    <Switch
+      label="Images compatibles (déclaré)"
+      checked={image}
+      onCheckedChange={change}
+    />
+  );
+}
+
 export function ConnectionCard({
   connection: c,
   state,
@@ -286,6 +302,10 @@ export function ConnectionCard({
                       label="Outils compatibles (déclaré)"
                       checked={m.tools}
                       onCheckedChange={(tools) => updateModel({ ...m, tools })}
+                    />
+                    <ImageSwitch
+                      image={m.image === true}
+                      change={(image) => updateModel({ ...m, image })}
                     />
                   </div>
                   <div className="form-grid model-grid">
