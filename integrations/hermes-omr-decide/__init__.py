@@ -1,14 +1,17 @@
-"""Select a model locally; Hermes still calls the subscription provider directly."""
+"""Choose models locally; Hermes calls the selected provider directly."""
+import copy
 import hashlib
-from datetime import datetime, timezone
+import importlib.util
 import json
 import logging
 import os
+import re
 import threading
 import time
 import urllib.request
 import uuid
 from collections import OrderedDict
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 DEFAULT_URL = 'http://127.0.0.1:8767/v1/decide'
@@ -19,6 +22,9 @@ CHAT_SOURCES = {'', 'local', 'cli', 'tui', 'gui', 'desktop', 'acp'}
 # "oui", "continue": the score of the text alone says nothing about the work it starts.
 SHORT_REPLY = 40
 EFFORTS = (None, 'none', 'low', 'medium', 'high', 'xhigh', 'max')
+_grid_spec = importlib.util.spec_from_file_location('omr_panel_grid', os.path.join(os.path.dirname(__file__), 'dashboard', 'omr_panel_grid.py'))
+_grid = importlib.util.module_from_spec(_grid_spec)
+_grid_spec.loader.exec_module(_grid)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -107,9 +113,26 @@ def register(ctx):
             result = json.load(response)
         if not isinstance(result, dict) or not isinstance(result.get('model'), str) or not 1 <= len(result['model']) <= 256 or result.get('effort') not in EFFORTS:
             raise ValueError('invalid decision')
+        turn['decision'] = result
         if turn['follows'] and last is not None and (result.get('score') or 0) < (last.get('score') or 0): result = last
         remember(previous, session_id, result)
         return result
+
+    def reasoning_for(request, effort):
+        extra = request.get('extra_body')
+        reasoning = extra.get('reasoning') if isinstance(extra, dict) else None
+        reasoning = dict(reasoning) if isinstance(reasoning, dict) else {}
+        if effort is not None:
+            reasoning['effort'] = effort
+            if effort == 'none': reasoning['enabled'] = False
+        return reasoning
+
+    def resolved_effort(choice, reasoning):
+        effort = choice.get('effort') if choice else None
+        if effort is None and reasoning.get('enabled') is not False:
+            effort = reasoning.get('effort')
+            if effort not in EFFORTS: effort = None
+        return effort
 
     def middleware(request, provider=None, session_id='', turn_id='', base_url='', **_):
         if not isinstance(request, dict): return None
@@ -136,29 +159,96 @@ def register(ctx):
                     journal('fallback', session_id)
                     logging.getLogger(__name__).warning('OMR decision unavailable; using session model')
                 result = turn['result']
-                selected = result['model'].removesuffix('[1m]') if result else None
-                effort = result.get('effort') if result else None
-                if result and effort is None:
-                    extra = request.get('extra_body')
-                    reasoning = extra.get('reasoning') if isinstance(extra, dict) else None
-                    if isinstance(reasoning, dict) and reasoning.get('enabled') is not False:
-                        effort = reasoning.get('effort')
-                        if effort not in EFFORTS: effort = None
+                grid = None
+                if result:
+                    try:
+                        grid = _grid.load_grid(ctx.get_config('grid', '~/.hermes/routing-grid.json'))
+                    except ValueError:
+                        logging.getLogger(__name__).warning('OMR routing grid invalid; using OMR choice')
+                turn['cell'] = grid.get(result.get('route')) if grid and result else None
+                cell = turn['cell']
+                choice = cell or result
+                selected = choice['model'].removesuffix('[1m]') if choice else None
+                effort = choice.get('effort') if choice else None
+                decision = turn.get('decision')
+                if decision and decision.get('request_id') and choice and (selected, choice.get('effort')) != (decision['model'].removesuffix('[1m]'), decision.get('effort')):
+                    journal('choice', session_id, request_id=decision['request_id'], route=result.get('route'), model=selected, effort=choice.get('effort'))
+                turn['chat_reasoning'] = reasoning_for(request, None)
+                effort = resolved_effort(choice, turn['chat_reasoning']) if result else None
+                turn['applied_model'] = selected
                 turn['applied_effort'] = effort
                 publish(session_id, selected, effort)
             result = turn['result']
+            cell = turn.get('cell')
+            selected_result = cell if cell and cell['provider'] == provider and not turn.get('failed') else result
         if result is None: return None
         new = dict(request)
-        new['model'] = result['model']
+        new['model'] = selected_result['model']
         if str(request.get('model', '')).endswith('[1m]') and not new['model'].endswith('[1m]'): new['model'] += '[1m]'
-        if result.get('effort') is not None:
+        if selected_result.get('effort') is not None:
             extra = dict(new['extra_body']) if isinstance(new.get('extra_body'), dict) else {}
-            reasoning = dict(extra['reasoning']) if isinstance(extra.get('reasoning'), dict) else {}
-            reasoning['effort'] = result['effort']
-            if result['effort'] == 'none': reasoning['enabled'] = False
-            extra['reasoning'] = reasoning
+            extra['reasoning'] = reasoning_for(new, selected_result['effort'])
             new['extra_body'] = extra
         return {'request': new, 'source': 'omr-decide', 'reason': f"{result.get('route', '')} {result.get('rule', '')}"}
+
+    def execution(request, next_call, session_id='', turn_id='', provider='', api_mode='', **_):
+        with lock:
+            turn = turns.get((session_id, turn_id))
+            providers = {p.strip() for p in ctx.get_config('providers', DEFAULT_PROVIDERS).split(',') if p.strip()}
+            cell = turn.get('cell') if turn else None
+            concerned = bool(ctx.get_config('enabled', True) is not False and turn and not turn.get('proxy') and turn.get('result') and cell and
+                             provider in providers and cell['provider'] != provider and not turn.get('failed'))
+        if not concerned: return next_call(request)
+        try:
+            if api_mode not in ('', 'chat_completions'): raise ValueError('unsupported API mode')
+            from agent.auxiliary_client import resolve_provider_client
+            client, _ = resolve_provider_client(cell['provider'], cell['model'])
+            if client is None: raise ValueError('provider unavailable')
+            messages = copy.deepcopy(request.get('messages'))
+            for message in messages:
+                if isinstance(message, dict) and message.get('role') == 'system' and isinstance(message.get('content'), str):
+                    for key, value in (('Model', cell['model']), ('Provider', cell['provider'])):
+                        matches = list(re.finditer(r'(?m)^' + key + r': .*$', message['content']))
+                        if matches:
+                            match = matches[-1]
+                            message['content'] = message['content'][:match.start()] + key + ': ' + value + message['content'][match.end():]
+            reasoning = reasoning_for({'extra_body': {'reasoning': turn['chat_reasoning']}}, cell['effort'])
+            kwargs = {'model': cell['model'], 'messages': messages, 'extra_body': {'reasoning': reasoning}, 'timeout': 600}
+            if 'tools' in request: kwargs['tools'] = request['tools']
+            if type(client).__name__ == 'CodexAuxiliaryClient': kwargs['no_progress_timeout'] = 300
+            response = client.chat.completions.create(**kwargs)
+        except InterruptedError:
+            return next_call(request)
+        except Exception as exc:
+            with lock:
+                turn['failed'] = True
+                result = turn['result']
+                effort = resolved_effort(result, turn['chat_reasoning'])
+                turn['applied_model'] = result['model'].removesuffix('[1m]')
+                turn['applied_effort'] = effort
+                publish(session_id, turn['applied_model'], effort)
+                decision = turn.get('decision')
+                if decision and decision.get('request_id'):
+                    journal('choice', session_id, request_id=decision['request_id'], route=result.get('route'), model=turn['applied_model'], effort=result.get('effort'))
+                journal('fallback', session_id, reason='provider')
+                logging.getLogger(__name__).warning('OMR provider %s failed: %s', cell['provider'], type(exc).__name__)
+            return next_call(request)
+        try:
+            usage = getattr(response, 'usage', None)
+            try:
+                from agent.aux_accounting import record_aux_usage
+                record_aux_usage(response, 'omr_chat', provider=cell['provider'])
+            except Exception: pass
+            if usage is not None:
+                details = getattr(usage, 'prompt_tokens_details', None)
+                cached = getattr(details, 'cached_tokens', None)
+                prompt = getattr(usage, 'prompt_tokens', None)
+                journal('usage', session_id, route=turn['result'].get('route'), model=cell['model'], effort=turn['applied_effort'],
+                        input_tokens=prompt - cached if prompt is not None and cached is not None else prompt,
+                        output_tokens=getattr(usage, 'completion_tokens', None), cache_read_tokens=cached, cache_write_tokens=None)
+                response.usage = None
+        except Exception: pass
+        return response
 
     def post_request(session_id='', turn_id='', started_at=None, usage=None, **_):
         try:
@@ -167,7 +257,7 @@ def register(ctx):
                 receipt_session = turn.get('receipt_session') if turn else None
                 result = turn.get('result') if turn else None
                 if result is not None and isinstance(usage, dict):
-                    journal('usage', session_id, route=result.get('route'), model=result['model'].removesuffix('[1m]'),
+                    journal('usage', session_id, route=result.get('route'), model=turn.get('applied_model'),
                             effort=turn.get('applied_effort'), **{k: usage.get(k) for k in
                             ('input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens')})
             if not receipt_session or not isinstance(started_at, (int, float)): return
@@ -201,3 +291,4 @@ def register(ctx):
     ctx.register_hook('pre_llm_call', on_turn)
     ctx.register_hook('post_api_request', post_request)
     ctx.register_middleware('llm_request', middleware)
+    ctx.register_middleware('llm_execution', execution)

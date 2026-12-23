@@ -35,6 +35,32 @@ function SetSubtitle({ name, levels }) {
   );
 }
 
+function SetGridNote({ levels }) {
+  const others = [...new Set(levels.filter((level) => level.switches).map((level) => level.model))];
+  const list = new Intl.ListFormat("fr", { type: "conjunction" }).format(others);
+  return h(
+    SDK.React.Fragment,
+    null,
+    h("p", null, "Ces modèles se règlent dans Routage › Réglages."),
+    others.length > 0 &&
+      h(
+        "p",
+        { className: "omr-set-muted" },
+        "Les réponses de " + list + " s’affichent d’un bloc, à la fin. " +
+          (others.length > 1 ? "Si l’un d’eux" : "Si ce modèle") +
+          " ne répond pas, Claude prend le relais."
+      )
+  );
+}
+function SetRead({ label, value }) {
+  return h(
+    "div",
+    { className: "omr-set-read" },
+    h("span", { className: "omr-set-muted" }, label),
+    h("span", null, value)
+  );
+}
+
 function SetSwitch({ label, checked, onChange, disabled }) {
   return h(
     "button",
@@ -245,7 +271,7 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
     )
   );
 }
-function SetLevels({ section, values, chat, onChange }) {
+function SetLevels({ section, values, chat, grid, onChange }) {
   const scores = section.scores || [];
   const saved = section.values.thresholds;
   return h(
@@ -293,7 +319,9 @@ function SetLevels({ section, values, chat, onChange }) {
               h("small", null, "réglage actuel : " + savedShare + " %")
           )
         ),
-        h(
+        grid && h(SetRead, { label: "Modèle", value: grid[i].model }),
+        grid && h(SetRead, { label: "Effort", value: SetEfforts[grid[i].effort ?? ""] || grid[i].effort }),
+        !grid && h(
           "label",
           null,
           "Modèle",
@@ -308,7 +336,7 @@ function SetLevels({ section, values, chat, onChange }) {
             )
           )
         ),
-        chat &&
+        !grid && chat &&
           h(
             "label",
             null,
@@ -506,11 +534,13 @@ function Settings({ data, reload }) {
       const setInvalidAt = (i, v) =>
         setInvalid((old) => ({ ...old, [name]: { ...old[name], [i]: v } }));
       const routing = name === "chat" || name === "engine";
+      const grid = name === "chat" ? section.grid : null;
+      const gridLevels = grid?.valid ? grid.levels : null;
       return h(
         "section",
         { className: "omr-box omr-set-section", key: name },
         name === "picker" ? h(Scope, {id:"picker"}, h("h2", null, title)) : h("h2", null, title),
-        routing && h(SetSubtitle, { name, levels: section.values.levels }),
+        routing && h(SetSubtitle, { name, levels: gridLevels || section.values.levels }),
         name === "chat" &&
           sections.plugin?.supported &&
           h(
@@ -619,13 +649,17 @@ function Settings({ data, reload }) {
           h(
             SDK.React.Fragment,
             null,
-            h(Scope, {id:name === "chat" ? "chatLevels" : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
+            h(Scope, {id:name === "chat" ? (gridLevels ? "chatLevelsGrid" : "chatLevels") : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
+            grid && !grid.valid &&
+              h("p", null, "La grille de Routage est illisible : OMR utilise les modèles ci-dessous."),
             h(SetLevels, {
               section,
               values,
               chat: name === "chat",
+              grid: gridLevels,
               onChange: (v) => edit(name, v),
             }),
+            gridLevels && h(SetGridNote, { levels: gridLevels }),
             h(SetEditor, {
               scope: name === "chat" ? "chatThresholds" : "engineThresholds",
               key: resetKeys[name] || 0,

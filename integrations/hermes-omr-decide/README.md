@@ -1,6 +1,6 @@
 # OMR decide for Hermes
 
-OMR selects a Claude model and effort once per turn; Hermes calls Claude directly. Tool-loop requests in the same turn reuse the decision. Only the text the user typed is sent to the loopback decision gateway.
+OMR selects a Claude model and effort once per turn; Hermes calls Claude directly, unless a [routing grid](#routing-grid) names another provider for that level. Tool-loop requests in the same turn reuse the decision. Only the text the user typed is sent to the loopback decision gateway.
 
 Only chats are routed (Desktop, CLI, TUI, messaging). Kanban cards, crons, one-shot runs, delegated agents and background reviews keep their model, and so does a chat where a non-Opus model was picked by hand. A reply of 40 characters or less ("oui", "continue") and an automatic wake never go below the previous turn's route; when that route is unknown, for example after a gateway restart, the session model stays. The `[1m]` context suffix of the session model is kept.
 
@@ -14,13 +14,22 @@ The plugin adds an **OMR** page to the Hermes dashboard (`/omr`) and to the Desk
 
 - **Vue d'ensemble**: requests, API-equivalent cost and gap with Opus, decision latency, errors and fallbacks, tokens and cache, models, efforts, modes, reasons, services.
 - **Décisions**: every choice, filterable, without any prompt.
-- **Réglages**: turn chat routing on or off, model and effort per level, difficulty thresholds previewed on past decisions, the models behind `omr/economy|balanced|quality`, the default mode, and undo. An (i) next to each setting says what it acts on, what it leaves alone and when it takes effect.
+- **Réglages**: turn chat routing on or off, model and effort per level (read-only while a routing grid is in use), difficulty thresholds previewed on past decisions, the models behind `omr/economy|balanced|quality`, the default mode, and undo. An (i) next to each setting says what it acts on, what it leaves alone and when it takes effect.
 
 A missing measure reads « non mesuré », never 0. Saving restarts only `omr-decide.service` or `omr-hermes.service`; the second one waits until no OMR request is running. Data sources, API and rules: `PANEL.md`. Token use of routed chats goes to `usage.jsonl` next to `decide.json` (metadata only).
 
 Hermes loads the page's API at its first request after the install. When it answers 404 instead, the page says so and a Hermes restart loads it.
 
 The interface is written in `src/` (plus `desktop/label.js` for the chat label). `python3 scripts/build.py` generates `dashboard/dist/` and `desktop/plugin.js`; `--check` fails when they are out of date. Browser tests: `node tests-ui/<name>.mjs`, with the four variables named at the top of `tests-ui/lib.mjs`.
+
+## Routing grid
+
+The optional `grid` setting defaults to `~/.hermes/routing-grid.json`. Routage writes it; OMR only reads it once per chat turn. Its `other.easy`, `other.medium` and `other.hard` cells map to `haiku`, `sonnet` and `opus`. Each cell supplies a non-empty model, provider ID and effort (or null). All three must be valid; a missing file leaves OMR's own choice unchanged, and an invalid file logs a content-free warning and does the same. The `[1m]` suffix is handled as above. While the file is valid, the OMR page shows its models read-only; thresholds stay editable there.
+
+- **Cell naming the chat's provider**: the request is rewritten with the cell's model and effort, as without a grid.
+- **Cell naming another provider**: Hermes' `llm_execution` middleware sends the chat's messages (history included) and tools to that provider, with Hermes' own credentials. The answer appears in one block at the end, without live streaming. If the provider fails, Claude answers with the model and effort of `decide.json` for the rest of the turn, and the page counts a fallback.
+
+A null effort keeps the effort chosen in the chat. Only chats opened on Opus through one of `providers` follow the grid.
 
 ## Settings
 

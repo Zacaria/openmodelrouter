@@ -60,6 +60,6 @@
       h('p', null, 'Une demande est un appel reçu par OMR. Pour un choix de modèle, OMR évalue la difficulté ; une suite d’outil garde le modèle déjà choisi.'),
       h('p', null, 'Le coût est un équivalent API, au tarif public du jour. Un abonnement n’est pas facturé au token.'),
       h('p', null, 'L’écart face à Opus compare ce coût aux mêmes tokens au prix d’Opus 5.6.'),
-      h('p', null, 'Un repli est un message de chat pour lequel OMR n’a pas répondu : le chat a gardé son modèle.'),
+      h('p', null, 'Un repli est un message de chat pour lequel OMR ou le modèle choisi n’a pas répondu : Claude a répondu à la place.'),
       h('p', null, since ? 'Les tokens des chats sont mesurés depuis le ' + shortDate(since) + '.' : 'Les tokens des chats ne sont pas encore mesurés.'));
   }

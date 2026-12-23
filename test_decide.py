@@ -52,6 +52,8 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(status, 200); self.assertEqual((data['route'], data['model'], data['effort'], data['rule'], data['score']), ('haiku', 'h', 'low', 'fixed', None))
         self.assertEqual(headers['X-OMR-Route'], 'haiku'); self.assertIn('X-OMR-Request', headers)
         self.assertEqual(self.rows()[-1]['session'], sid); self.assertEqual(self.rows()[-1]['kind'], 'decide')
+        self.assertEqual(data['request_id'], self.rows()[-1]['request_id'])
+        self.assertEqual(set(data), {'request_id', 'route', 'model', 'effort', 'score', 'decider', 'rule'})
         self.assertNotIn(prompt, self.receipts.read_text())
 
     def test_command_per_turn_and_unknown(self):

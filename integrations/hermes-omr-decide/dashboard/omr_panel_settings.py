@@ -22,7 +22,7 @@ DEFAULT_CUTS = (0.2, 0.625)
 EFFORTS = [None, 'none', 'low', 'medium', 'high', 'xhigh', 'max']
 PRESETS = [{'id': 'economy', 'thresholds': [0.35, 0.75]}, {'id': 'balanced', 'thresholds': [0.2, 0.625]}, {'id': 'quality', 'thresholds': [0.1, 0.45]}]
 UNITS = ('omr-decide.service', 'omr-hermes.service')
-DEFAULTS = {'url': 'http://127.0.0.1:8767/v1/decide', 'proxy_url': 'http://127.0.0.1:8766/v1', 'proxy_receipts': '~/.local/share/omr/hermes-engine/receipts.jsonl', 'providers': 'claude-subscription-directsdk-experimental', 'decide_config': '~/.local/share/omr/decide/decide.json', 'enabled': True, 'log_selection': True}
+DEFAULTS = {'url': 'http://127.0.0.1:8767/v1/decide', 'proxy_url': 'http://127.0.0.1:8766/v1', 'proxy_receipts': '~/.local/share/omr/hermes-engine/receipts.jsonl', 'providers': 'claude-subscription-directsdk-experimental', 'decide_config': '~/.local/share/omr/decide/decide.json', 'enabled': True, 'log_selection': True, 'grid': '~/.hermes/routing-grid.json'}
 LOCK = threading.RLock()
 _MODELS = {}
 _WORKER = None
@@ -107,6 +107,23 @@ def _chat(data):
         return values, None
     except (KeyError, ValueError, TypeError, IndexError):
         return {'levels': [], 'thresholds': []}, 'Cette configuration de choix ne peut pas être modifiée ici.'
+
+def _grid(plugin, levels):
+    """What Routage's grid makes of the chat levels: display only, never saved."""
+    import omr_panel_grid
+    try:
+        grid = omr_panel_grid.load_grid(plugin['grid'])
+    except ValueError:
+        return {'valid': False, 'levels': []}
+    if grid is None:
+        return None
+    providers = [p.strip() for p in plugin['providers'].split(',')]
+    result = []
+    for level in levels:
+        cell = grid.get(level['name'])
+        row = cell or {'model': level['model'], 'provider': providers[0], 'effort': level['effort']}
+        result.append({'name': level['name'], 'model': row['model'].removesuffix('[1m]'), 'provider': row['provider'], 'effort': row['effort'], 'switches': bool(cell) and cell['provider'] not in providers})
+    return {'valid': True, 'levels': result}
 
 def _engine_file(plugin):
     return Path(plugin['proxy_receipts']).expanduser().parent / 'settings.json'
@@ -310,6 +327,7 @@ def settings(start_worker=True):
             'plugin': _item({k: plugin[k] for k in ('enabled', 'providers', 'log_selection')}),
             'engine': _item(engine_values, engine_supported, None if engine_supported else 'Le moteur OMR est absent.', models=_models('openai-codex', used('engine', engine_values), 'engine', p), scores=omr_panel_stats.scores(p, 'engine', days=30), pending=is_pending, busy=busy(plugin) if engine_supported else False),
             'picker': _item(picker_values, provider is not None, None if provider is not None else 'Le fournisseur OMR est absent.')}
+        result['chat']['grid'] = _grid(plugin, chat_values['levels'])
         for name, item in result.items():
             item['can_undo'] = name in undo and undo[name] != item['values']
         if is_pending and start_worker:

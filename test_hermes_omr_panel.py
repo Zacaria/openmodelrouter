@@ -26,10 +26,11 @@ class SettingsTests(unittest.TestCase):
         self.decide = self.dir / 'decide.json'
         self.engine = self.dir / 'engine'
         self.engine.mkdir()
+        self.grid = self.dir / 'routing-grid.json'
         self.data = {'receipts': 'receipts.jsonl', 'decision': {'type': 's1d1', 'weights': '/private/weights', 'bands': [[0.2, 'small'], [0.625, 'medium']], 'high_route': 'large'}, 'routes': {'small': {'model': 'claude-small', 'effort': 'low'}, 'medium': {'model': 'claude-medium'}, 'large': {'model': 'claude-large', 'effort': 'high'}}, 'default_route': 'medium'}
         self.decide.write_text(json.dumps(self.data))
         self.decide.chmod(0o640)
-        self.config = {'plugins': {'entries': {'omr-decide': {'settings': {'decide_config': str(self.decide), 'proxy_receipts': str(self.engine / 'receipts.jsonl')}}}}, 'providers': {'omr': {'base_url': 'http://127.0.0.1:8766/v1', 'api_key': 'secret-api', 'key_cmd': 'secret-command'}}}
+        self.config = {'plugins': {'entries': {'omr-decide': {'settings': {'decide_config': str(self.decide), 'proxy_receipts': str(self.engine / 'receipts.jsonl'), 'grid': str(self.grid)}}}}, 'providers': {'omr': {'base_url': 'http://127.0.0.1:8766/v1', 'api_key': 'secret-api', 'key_cmd': 'secret-command'}}}
         parent = types.ModuleType('hermes_cli'); parent.__path__ = []
         config = types.ModuleType('hermes_cli.config')
         config.load_config_readonly = lambda: copy.deepcopy(self.config)
@@ -68,6 +69,48 @@ class SettingsTests(unittest.TestCase):
         for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
             self.assertNotIn(secret, raw)
         self.assertEqual(state['picker']['values'], {'default_mode': 'economy'})
+
+    def write_grid(self):
+        claude = 'claude-subscription-directsdk-experimental'
+        self.grid.write_text(json.dumps({'other': {
+            'easy': {'model': 'claude-small[1m]', 'provider': claude, 'effort': None},
+            'medium': {'model': 'gpt-x', 'provider': 'openai-codex', 'effort': 'high'},
+            'hard': {'model': 'claude-large', 'provider': claude, 'effort': 'max'}}}))
+
+    def test_no_grid(self):
+        self.assertIsNone(self.state()['chat']['grid'])
+
+    def test_grid_levels_follow_the_chat_levels(self):
+        # Route names are the grid's: haiku, sonnet, opus. 'extra' is not one of them.
+        data = copy.deepcopy(self.data)
+        data['decision'] = {'type': 's1d1', 'bands': [[0.2, 'haiku'], [0.4, 'extra'], [0.625, 'sonnet']], 'high_route': 'opus'}
+        data['routes'] = {'haiku': {'model': 'claude-small'}, 'extra': {'model': 'claude-medium[1m]', 'effort': 'low'}, 'sonnet': {'model': 'claude-medium'}, 'opus': {'model': 'claude-large'}}
+        self.decide.write_text(json.dumps(data))
+        before = self.state()['chat']
+        self.write_grid()
+        after = self.state()['chat']
+        claude = 'claude-subscription-directsdk-experimental'
+        row = lambda *v: dict(zip(('name', 'model', 'provider', 'effort', 'switches'), v))
+        self.assertEqual(after['grid'], {'valid': True, 'levels': [
+            row('haiku', 'claude-small', claude, None, False), row('extra', 'claude-medium', claude, 'low', False),
+            row('sonnet', 'gpt-x', 'openai-codex', 'high', True), row('opus', 'claude-large', claude, 'max', False)]})
+        self.assertEqual((after['values'], after['revision']), (before['values'], before['revision']))
+        self.config['plugins']['entries']['omr-decide']['settings']['providers'] = claude + ', openai-codex'
+        self.assertFalse(any(x['switches'] for x in self.state()['chat']['grid']['levels']))
+
+    def test_invalid_grid(self):
+        self.grid.write_text('{"other": {}}')
+        self.assertEqual(self.state()['chat']['grid'], {'valid': False, 'levels': []})
+
+    def test_thresholds_save_with_grid(self):
+        self.write_grid()
+        current = self.state()['chat']; values = copy.deepcopy(current['values']); values['thresholds'] = [0.3, 0.7]
+        original = self.grid.read_bytes()
+        with mock.patch.object(panel.shutil, 'which', return_value=None):
+            result = panel.save('chat', current['revision'], values)
+        self.assertEqual(result['settings']['values'], values)
+        self.assertTrue(result['settings']['grid']['valid'])
+        self.assertEqual(self.grid.read_bytes(), original)
 
     def test_chat_save_preserves_unrelated_fields_and_mode(self):
         current = self.state()['chat']; values = copy.deepcopy(current['values'])
@@ -192,6 +235,8 @@ except ImportError:
 
 @unittest.skipUnless(fastapi, 'FastAPI unavailable')
 class RoutesTests(unittest.TestCase):
+    write_grid = SettingsTests.write_grid
+
     def setUp(self):
         SettingsTests.setUp(self)
         spec = importlib.util.spec_from_file_location('panel_api_test', DASH / 'plugin_api.py')
@@ -208,6 +253,11 @@ class RoutesTests(unittest.TestCase):
         response = self.client.get('/settings')
         self.assertEqual(response.status_code, 200)
         for secret in (str(self.dir), '/private/weights', 'secret-api', 'secret-command'):
+            self.assertNotIn(secret, response.text)
+        self.write_grid()
+        response = self.client.get('/settings')
+        self.assertTrue(response.json()['chat']['grid']['valid'])
+        for secret in (str(self.dir), 'routing-grid'):
             self.assertNotIn(secret, response.text)
         raw = self.client.get('/services').text
         self.assertNotIn(str(self.dir), raw); self.assertNotIn('secret-api', raw)

@@ -17,6 +17,12 @@ const scopes = {
     "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
     "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
   },
+  "chatLevelsGrid": {
+    "name": "Modèle et effort des chats",
+    "on": "Le modèle, le fournisseur et l’effort des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
+    "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    "when": "Dès que la grille change dans Routage, au prochain message. La réponse en cours garde son modèle."
+  },
   "chatThresholds": {
     "name": "Seuils des chats",
     "on": "Le niveau Facile, Moyen ou Difficile donné à chaque message, dans les chats ouverts sur Opus.",
