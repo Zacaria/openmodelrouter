@@ -330,6 +330,106 @@
       h('p', null, 'Un repli est un message de chat pour lequel OMR n’a pas répondu : le chat a gardé son modèle.'),
       h('p', null, since ? 'Les tokens des chats sont mesurés depuis le ' + shortDate(since) + '.' : 'Les tokens des chats ne sont pas encore mesurés.'));
   }
+const scopes = {
+  "chatEnabled": {
+    "name": "Choix du modèle des chats",
+    "on": "Les chats ouverts sur Opus : application, web, terminal et messageries. Éteint, chacun garde son modèle.",
+    "off": "Les cartes Kanban, les tâches planifiées, les agents délégués et les chats ouverts sur un autre modèle.",
+    "when": "Dès le clic, au prochain message de chaque chat."
+  },
+  "chatPreference": {
+    "name": "Préférence de routage",
+    "on": "Les deux seuils des chats ouverts sur Opus. Éco les monte, Qualité les baisse.",
+    "off": "Les modes Éco, Équilibré et Qualité des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
+  },
+  "chatLevels": {
+    "name": "Modèle et effort des chats",
+    "on": "Le modèle et l’effort de réflexion des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
+    "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
+  },
+  "chatThresholds": {
+    "name": "Seuils des chats",
+    "on": "Le niveau Facile, Moyen ou Difficile donné à chaque message, dans les chats ouverts sur Opus.",
+    "off": "Les seuils des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
+  },
+  "engineLevels": {
+    "name": "Modèles OMR par niveau",
+    "on": "Toutes les demandes omr/… : chats, tâches, agents délégués et cartes Kanban, y compris celles que le routage des cartes envoie en omr/economy. Facile sert en Éco, Moyen en Éco et Équilibré, Difficile dans les trois modes.",
+    "off": "Les chats ouverts sur Claude et l’application OMR Desktop, qui a ses propres réglages.",
+    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
+  },
+  "engineThresholds": {
+    "name": "Seuils des modèles OMR",
+    "on": "Le niveau de chaque nouvelle demande omr/…, cartes Kanban comprises. Le premier seuil compte en Éco, le second en Éco et Équilibré.",
+    "off": "Le mode Qualité, toujours sur Difficile, les suites d’outil, qui gardent leur modèle, et les chats ouverts sur Claude.",
+    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
+  },
+  "engineEffort": {
+    "name": "Effort des modèles OMR",
+    "on": "L’effort de réflexion des demandes omr/…, dans les trois modes, cartes Kanban comprises.",
+    "off": "Le choix du modèle et l’effort des chats ouverts sur Opus.",
+    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
+  },
+  "picker": {
+    "name": "Mode par défaut",
+    "on": "Le mode affiché en premier quand vous choisissez OMR dans Hermes, et celui utilisé si aucun mode n’est précisé.",
+    "off": "Les chats déjà ouverts, les cartes Kanban et les tâches qui indiquent leur mode.",
+    "when": "Après « Enregistrer », au prochain choix de modèle. Rien ne redémarre."
+  },
+  "providers": {
+    "name": "Fournisseurs",
+    "on": "Les chats ouverts sur Opus chez l’un de ces fournisseurs. OMR ne change le modèle que pour eux.",
+    "off": "Les chats passant par un autre fournisseur, qui gardent leur modèle, et les modèles OMR.",
+    "when": "Après « Enregistrer », au prochain appel du modèle. Rien ne redémarre."
+  },
+  "log": {
+    "name": "Journal",
+    "on": "Une ligne dans le journal de Hermes quand le modèle ou l’effort change dans un chat, sans le texte des messages.",
+    "off": "Le choix du modèle, les chiffres et décisions de cette page, et les avertissements en cas d’échec.",
+    "when": "Après « Enregistrer », au prochain changement de modèle."
+  }
+};
+
+function Scope({id, children}) {
+  const data = scopes[id], tooltipId = useId(), root = useRef(null), tip = useRef(null);
+  const timer = useRef(null), pointerFocus = useRef(false), pinned = useRef(false);
+  const [open, setOpen] = useState(false), [above, setAbove] = useState(false);
+  const close = () => { clearTimeout(timer.current); pinned.current = false; setOpen(false); };
+  const show = () => { clearTimeout(timer.current); window.dispatchEvent(new CustomEvent('omr-scope-open', {detail: tooltipId})); setOpen(true); };
+  useEffect(() => {
+    const other = e => { if (e.detail !== tooltipId) close(); };
+    const outside = e => { if (!root.current?.contains(e.target)) close(); };
+    const escape = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', escape);
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('omr-scope-open', other);
+    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', escape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
+  }, [tooltipId]);
+  SDK.React.useLayoutEffect(() => {
+    if (!open || !root.current || !tip.current) return;
+    const r = root.current.getBoundingClientRect(), height = tip.current.offsetHeight;
+    setAbove(window.innerHeight - r.bottom < height && r.top > window.innerHeight - r.bottom);
+  }, [open]);
+  return h('div', {className:'omr-scope', ref:root,
+    onPointerEnter:e=>{if(e.pointerType==='mouse'){clearTimeout(timer.current);}},
+    onPointerLeave:e=>{if(e.pointerType==='mouse' && !pinned.current) timer.current=setTimeout(()=>setOpen(false),150);}},
+    children,
+    h('button', {type:'button', className:'omr-scope-button', 'aria-label':'Périmètre : '+data.name,
+      'aria-describedby':tooltipId, 'aria-expanded':open,
+      onPointerEnter:e=>{if(e.pointerType==='mouse') show();},
+      onPointerDown:()=>{pointerFocus.current=true;},
+      onFocus:()=>{if(!pointerFocus.current) show();},
+      onBlur:()=>{pointerFocus.current=false; close();},
+      onClick:()=>{pointerFocus.current=false; if(pinned.current) close(); else {pinned.current=true; show();}},
+      onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation(); close();}}},
+      h('span', {'aria-hidden':true}, 'i')),
+    h('div', {id:tooltipId, role:'tooltip', ref:tip, hidden:!open, className:'omr-scope-tooltip'+(above?' omr-scope-above':'')},
+      h('dl', null, ...[['Agit sur',data.on],['N’agit pas sur',data.off],['Prend effet',data.when]].map(([label,text])=>h('div',{key:label},h('dt',null,label),h('dd',null,text)))))
+  );
+}
 const SetNames = ["Facile", "Moyen", "Difficile"];
 const SetEfforts = {
   "": "Celui du chat",
@@ -352,6 +452,20 @@ const SetIndex = (score, t) => {
   const i = t.findIndex((x) => score < x);
   return i < 0 ? t.length : i;
 };
+
+const SetSubtitles = {
+  chat: "Pour les chats ouverts sur Opus.",
+  engine: "Pour les demandes omr/… : cartes Kanban envoyées en omr/economy et chats où un modèle OMR est choisi.",
+};
+function SetSubtitle({ name, levels }) {
+  const models = [...new Set(levels.map((level) => level.model))];
+  const list = new Intl.ListFormat("fr", { type: "conjunction" }).format(models);
+  return h(
+    "p",
+    { className: "omr-set-subtitle" },
+    SetSubtitles[name] + (models.length > 1 ? " OMR y choisit entre " + list + "." : " OMR y utilise " + list + ".")
+  );
+}
 
 function SetSwitch({ label, checked, onChange, disabled }) {
   return h(
@@ -431,7 +545,7 @@ function SetNumber({ value, bounds, label, onCommit, onInvalid }) {
       )
   );
 }
-function SetEditor({ section, values, onChange, onInvalid }) {
+function SetEditor({ section, values, onChange, onInvalid, scope }) {
   const chart = useRef(null);
   const thresholds = values.thresholds;
   const scores = section.scores || [];
@@ -452,7 +566,7 @@ function SetEditor({ section, values, onChange, onInvalid }) {
   return h(
     "div",
     { className: "omr-set-editor" },
-    h("h3", null, "Seuils de difficulté"),
+    h(Scope, {id: scope}, h("h3", null, "Seuils de difficulté")),
     h(
       "div",
       { className: "omr-set-chart-wrap" },
@@ -827,13 +941,14 @@ function Settings({ data, reload }) {
       return h(
         "section",
         { className: "omr-box omr-set-section", key: name },
-        h("h2", null, title),
+        name === "picker" ? h(Scope, {id:"picker"}, h("h2", null, title)) : h("h2", null, title),
+        routing && h(SetSubtitle, { name, levels: section.values.levels }),
         name === "chat" &&
           sections.plugin?.supported &&
           h(
             "div",
             { className: "omr-set-block" },
-            h(SetSwitch, {
+            h(Scope, {id:"chatEnabled"}, h(SetSwitch, {
               label: "OMR choisit le modèle de mes chats",
               checked: sections.plugin.values.enabled,
               disabled: busy.plugin,
@@ -844,7 +959,7 @@ function Settings({ data, reload }) {
                   { ...sections.plugin.values, enabled },
                   true
                 ),
-            }),
+            })),
             h(
               "p",
               { className: "omr-set-muted" },
@@ -855,7 +970,7 @@ function Settings({ data, reload }) {
           h(
             "div",
             { className: "omr-set-block" },
-            h("h3", null, "Préférence de routage"),
+            h(Scope, {id:"chatPreference"}, h("h3", null, "Préférence de routage")),
             h(
               "div",
               { className: "omr-segments" },
@@ -936,6 +1051,7 @@ function Settings({ data, reload }) {
           h(
             SDK.React.Fragment,
             null,
+            h(Scope, {id:name === "chat" ? "chatLevels" : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
             h(SetLevels, {
               section,
               values,
@@ -943,6 +1059,7 @@ function Settings({ data, reload }) {
               onChange: (v) => edit(name, v),
             }),
             h(SetEditor, {
+              scope: name === "chat" ? "chatThresholds" : "engineThresholds",
               key: resetKeys[name] || 0,
               section,
               values,
@@ -958,9 +1075,9 @@ function Settings({ data, reload }) {
           ),
         name === "engine" &&
           h(
-            "fieldset",
-            { className: "omr-set-fieldset" },
-            h("legend", null, "Effort de réflexion"),
+            "div",
+            { className: "omr-set-fieldset", role:"radiogroup", "aria-labelledby":"omr-engine-effort" },
+            h(Scope, {id:"engineEffort"}, h("h3", {id:"omr-engine-effort"}, "Effort de réflexion")),
             ...[
               ["harness", "Celui demandé par l’agent"],
               ["decider", "Choisi par OMR selon la difficulté"],
@@ -1008,27 +1125,14 @@ function Settings({ data, reload }) {
           h(
             "div",
             { className: "omr-set-block" },
-            h(
-              "label",
-              null,
-              "Fournisseurs",
-              h("input", {
-                value: values.providers,
-                onChange: (e) =>
-                  edit(name, { ...values, providers: e.target.value }),
-              }),
-              h(
-                "span",
-                { className: "omr-set-muted" },
-                "Identifiants séparés par des virgules"
-              )
-            ),
-            h(SetSwitch, {
+            h(Scope, {id:"providers"}, h("label", {htmlFor:"omr-providers"}, "Fournisseurs")),
+            h("input", {id:"omr-providers", value:values.providers, onChange:e=>edit(name, {...values, providers:e.target.value})}),
+            h("span", {className:"omr-set-muted"}, "Identifiants séparés par des virgules"),
+            h(Scope, {id:"log"}, h(SetSwitch, {
               label: "Noter les changements de modèle dans le journal",
               checked: values.log_selection,
-              onChange: (log_selection) =>
-                edit(name, { ...values, log_selection }),
-            })
+              onChange: (log_selection) => edit(name, { ...values, log_selection }),
+            }))
           ),
         errors[name] &&
           h(

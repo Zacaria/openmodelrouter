@@ -108,6 +108,23 @@ Lists the systemd user units named `omr*`. `responding` is a loopback probe of t
 
 `scores` are the difficulty scores of the last 30 days, so the page previews a threshold without a request. Level *i* applies below `thresholds[i]`; the last level applies above the last threshold.
 
+### Scope of each setting
+
+Under their titles, « Routage des chats » and « Modèles OMR » say which requests they serve and name the models of their saved levels, read from `values.levels`, never written in the page.
+
+Every setting has an (i) with three lines: what it acts on, what it leaves alone, when it takes effect. The text is in `src/scopes.js`; change it with the behaviour.
+
+| Setting | Acts on | Leaves alone | Takes effect |
+|---|---|---|---|
+| `plugin.enabled` | chats opened on Opus (app, web, terminal, messaging) | Kanban cards, scheduled tasks, delegated agents, chats on another model | next message |
+| `chat` thresholds, presets, levels | the same chats | the same, and the OMR modes | next message, after the service restart |
+| `engine` levels | every `omr/…` request, Kanban cards and tasks included. Level 1 serves `economy` only, level 2 `economy` and `balanced`, level 3 all three | chats on Claude, OMR Desktop | engine restart, once no `omr/…` request has run for a minute |
+| `engine` thresholds | the level of a new `omr/…` request. The first one only counts in `economy`, the second in `economy` and `balanced` | `quality`, tool follow-ups | same |
+| `engine` effort | the effort sent to the OMR models, in the three modes | the choice of the model, chats on Opus | same |
+| `picker` | the mode listed first in the Hermes model picker, and the one used when none is named | open chats, cards and tasks that name their mode | next model choice |
+| `plugin.providers` | chats opened on Opus through one of these providers | other providers, OMR models | next model call |
+| `plugin.log_selection` | one line in the Hermes log when a chat changes model or effort | the choice, this page's figures, failure warnings | next change |
+
 ### `POST /settings/{section}`
 
 Body `{"revision": "…", "values": {…}}` with the complete `values` of the section. Answer: `{"section": "chat", "settings": <the section as in GET>, "applied": true}`.

@@ -9,10 +9,10 @@ const files={'/':'tests-ui/harness.html','/index.js':'dashboard/dist/index.js','
 let browser;
 
 /** Open the page on invented data. `respond(method, name, url, body)` may return {status, json} for one API call. */
-export async function open({width=1280,theme='light',query='?days=7',respond=()=>undefined}={}) {
+export async function open({width=1280,theme='light',query='?days=7',respond=()=>undefined,hasTouch=false}={}) {
   mkdirSync(output,{recursive:true});
   browser??=await (await import(process.env.PLAYWRIGHT_MODULE)).chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width,height:900},locale:'fr-FR'}), errors=[], requests=[];
+  const page=await browser.newPage({viewport:{width,height:900},locale:'fr-FR',hasTouch}), errors=[], requests=[];
   page.setDefaultTimeout(30000);
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('http://omr.test/**',async route=>{

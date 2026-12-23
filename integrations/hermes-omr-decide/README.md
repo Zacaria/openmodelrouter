@@ -14,7 +14,7 @@ The plugin adds an **OMR** page to the Hermes dashboard (`/omr`) and to the Desk
 
 - **Vue d'ensemble**: requests, API-equivalent cost and gap with Opus, decision latency, errors and fallbacks, tokens and cache, models, efforts, modes, reasons, services.
 - **Décisions**: every choice, filterable, without any prompt.
-- **Réglages**: turn chat routing on or off, model and effort per level, difficulty thresholds previewed on past decisions, the models behind `omr/economy|balanced|quality`, the default mode, and undo.
+- **Réglages**: turn chat routing on or off, model and effort per level, difficulty thresholds previewed on past decisions, the models behind `omr/economy|balanced|quality`, the default mode, and undo. An (i) next to each setting says what it acts on, what it leaves alone and when it takes effect.
 
 A missing measure reads « non mesuré », never 0. Saving restarts only `omr-decide.service` or `omr-hermes.service`; the second one waits until no OMR request is running. Data sources, API and rules: `PANEL.md`. Token use of routed chats goes to `usage.jsonl` next to `decide.json` (metadata only).
 

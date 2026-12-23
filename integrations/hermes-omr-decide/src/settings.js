@@ -21,6 +21,20 @@ const SetIndex = (score, t) => {
   return i < 0 ? t.length : i;
 };
 
+const SetSubtitles = {
+  chat: "Pour les chats ouverts sur Opus.",
+  engine: "Pour les demandes omr/… : cartes Kanban envoyées en omr/economy et chats où un modèle OMR est choisi.",
+};
+function SetSubtitle({ name, levels }) {
+  const models = [...new Set(levels.map((level) => level.model))];
+  const list = new Intl.ListFormat("fr", { type: "conjunction" }).format(models);
+  return h(
+    "p",
+    { className: "omr-set-subtitle" },
+    SetSubtitles[name] + (models.length > 1 ? " OMR y choisit entre " + list + "." : " OMR y utilise " + list + ".")
+  );
+}
+
 function SetSwitch({ label, checked, onChange, disabled }) {
   return h(
     "button",
@@ -99,7 +113,7 @@ function SetNumber({ value, bounds, label, onCommit, onInvalid }) {
       )
   );
 }
-function SetEditor({ section, values, onChange, onInvalid }) {
+function SetEditor({ section, values, onChange, onInvalid, scope }) {
   const chart = useRef(null);
   const thresholds = values.thresholds;
   const scores = section.scores || [];
@@ -120,7 +134,7 @@ function SetEditor({ section, values, onChange, onInvalid }) {
   return h(
     "div",
     { className: "omr-set-editor" },
-    h("h3", null, "Seuils de difficulté"),
+    h(Scope, {id: scope}, h("h3", null, "Seuils de difficulté")),
     h(
       "div",
       { className: "omr-set-chart-wrap" },
@@ -495,13 +509,14 @@ function Settings({ data, reload }) {
       return h(
         "section",
         { className: "omr-box omr-set-section", key: name },
-        h("h2", null, title),
+        name === "picker" ? h(Scope, {id:"picker"}, h("h2", null, title)) : h("h2", null, title),
+        routing && h(SetSubtitle, { name, levels: section.values.levels }),
         name === "chat" &&
           sections.plugin?.supported &&
           h(
             "div",
             { className: "omr-set-block" },
-            h(SetSwitch, {
+            h(Scope, {id:"chatEnabled"}, h(SetSwitch, {
               label: "OMR choisit le modèle de mes chats",
               checked: sections.plugin.values.enabled,
               disabled: busy.plugin,
@@ -512,7 +527,7 @@ function Settings({ data, reload }) {
                   { ...sections.plugin.values, enabled },
                   true
                 ),
-            }),
+            })),
             h(
               "p",
               { className: "omr-set-muted" },
@@ -523,7 +538,7 @@ function Settings({ data, reload }) {
           h(
             "div",
             { className: "omr-set-block" },
-            h("h3", null, "Préférence de routage"),
+            h(Scope, {id:"chatPreference"}, h("h3", null, "Préférence de routage")),
             h(
               "div",
               { className: "omr-segments" },
@@ -604,6 +619,7 @@ function Settings({ data, reload }) {
           h(
             SDK.React.Fragment,
             null,
+            h(Scope, {id:name === "chat" ? "chatLevels" : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
             h(SetLevels, {
               section,
               values,
@@ -611,6 +627,7 @@ function Settings({ data, reload }) {
               onChange: (v) => edit(name, v),
             }),
             h(SetEditor, {
+              scope: name === "chat" ? "chatThresholds" : "engineThresholds",
               key: resetKeys[name] || 0,
               section,
               values,
@@ -626,9 +643,9 @@ function Settings({ data, reload }) {
           ),
         name === "engine" &&
           h(
-            "fieldset",
-            { className: "omr-set-fieldset" },
-            h("legend", null, "Effort de réflexion"),
+            "div",
+            { className: "omr-set-fieldset", role:"radiogroup", "aria-labelledby":"omr-engine-effort" },
+            h(Scope, {id:"engineEffort"}, h("h3", {id:"omr-engine-effort"}, "Effort de réflexion")),
             ...[
               ["harness", "Celui demandé par l’agent"],
               ["decider", "Choisi par OMR selon la difficulté"],
@@ -676,27 +693,14 @@ function Settings({ data, reload }) {
           h(
             "div",
             { className: "omr-set-block" },
-            h(
-              "label",
-              null,
-              "Fournisseurs",
-              h("input", {
-                value: values.providers,
-                onChange: (e) =>
-                  edit(name, { ...values, providers: e.target.value }),
-              }),
-              h(
-                "span",
-                { className: "omr-set-muted" },
-                "Identifiants séparés par des virgules"
-              )
-            ),
-            h(SetSwitch, {
+            h(Scope, {id:"providers"}, h("label", {htmlFor:"omr-providers"}, "Fournisseurs")),
+            h("input", {id:"omr-providers", value:values.providers, onChange:e=>edit(name, {...values, providers:e.target.value})}),
+            h("span", {className:"omr-set-muted"}, "Identifiants séparés par des virgules"),
+            h(Scope, {id:"log"}, h(SetSwitch, {
               label: "Noter les changements de modèle dans le journal",
               checked: values.log_selection,
-              onChange: (log_selection) =>
-                edit(name, { ...values, log_selection }),
-            })
+              onChange: (log_selection) => edit(name, { ...values, log_selection }),
+            }))
           ),
         errors[name] &&
           h(

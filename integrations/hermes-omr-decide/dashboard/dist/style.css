@@ -215,10 +215,10 @@
 /* Settings */
 .omr-set { display: grid; gap: 12px; }
 .omr-set .omr-box { margin: 0; }
+.omr-root .omr-set-subtitle { max-width: 75ch; margin: -6px 0 14px; }
 .omr-set-muted { color: var(--omr-soft); font-size: 13px; }
 .omr-set-block, .omr-set-editor, .omr-set-fieldset { margin: 18px 0; }
 .omr-set-block:first-of-type { margin-top: 0; }
-.omr-set-block > label { max-width: 520px; }
 .omr-set-custom { display: flex; align-items: center; padding: 8px 14px; border-radius: 7px; background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }
 .omr-root .omr-set-switch { display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; font-weight: 600; text-align: left; }
 .omr-set-track { display: inline-flex; flex: none; width: 44px; height: 26px; padding: 3px; border-radius: 20px; background: var(--omr-soft); }
@@ -246,7 +246,6 @@
 .omr-set-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .omr-set-number { flex: 0 1 220px; }
 .omr-set-fieldset { padding: 0; border: 0; }
-.omr-set-fieldset legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
 .omr-root .omr-set-radio { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
 .omr-set-radio input { width: 20px; height: 20px; accent-color: var(--omr-accent); }
 .omr-set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
@@ -258,3 +257,20 @@
   .omr-set-level, .omr-set-level-engine { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .omr-set-number { flex: 1 1 130px; }
 }
+.omr-scope { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.omr-scope h2, .omr-scope h3 { margin: 0; }
+.omr-scope:has(> h2) { margin-bottom: 12px; }
+.omr-scope:has(> h3) { margin-bottom: 8px; }
+.omr-set-section > * + .omr-scope { margin-top: 18px; }
+.omr-scope + .omr-set-levels { margin-top: 0; }
+.omr-root button.omr-scope-button { flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; margin: -10px 0; padding: 0; border: 0; background: transparent; color: var(--omr-soft); display: inline-flex; align-items: center; justify-content: center; }
+.omr-root button.omr-scope-button:hover, .omr-root button.omr-scope-button[aria-expanded=true] { color: var(--omr-accent); background: transparent; }
+.omr-scope-button span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 700; }
+.omr-scope-tooltip { position: absolute; z-index: 4; top: 100%; left: 0; width: min(440px, 100%); max-height: min(80vh, 600px); overflow: auto; padding: 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); color: var(--omr-text); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; }
+.omr-scope-tooltip[hidden] { display: none; }
+.omr-scope-tooltip.omr-scope-above { top: auto; bottom: 100%; }
+.omr-scope-tooltip dl, .omr-scope-tooltip dd { margin: 0; }
+.omr-scope-tooltip dl { display: grid; gap: 8px; }
+.omr-scope-tooltip dt { font-weight: 700; }
+.omr-set-block > input { display: block; max-width: 520px; }
+.omr-set-block > .omr-set-muted { display: block; }
