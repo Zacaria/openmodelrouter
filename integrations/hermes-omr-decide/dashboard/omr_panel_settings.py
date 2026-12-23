@@ -273,7 +273,7 @@ def busy(plugin):
     return False
 
 def _wait_worker():
-    """Restart the engine once idle: a restart in the middle of a turn would fail its next tool call."""
+    """Restart the engine once idle: a restart cuts the request being served."""
     while True:
         time.sleep(5)
         with LOCK:

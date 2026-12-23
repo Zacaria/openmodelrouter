@@ -76,6 +76,7 @@ For each mode it runs two real `hermes chat` turns (read a file with the `file` 
 
 Limits:
 
+- **Session routes.** The state directory also holds `sessions.json`: hashed session ID, route, effort and level, with no conversation content. Entries less than 7 days old are loaded at restart. A restart keeps running sessions on their route; if the model was removed or changed, continuation is refused.
 - **Token read at start.** The engine reads `~/.codex/auth.json` at start and again when the copied token expires; it never rotates the refresh token. If that file is expired too, requests fail with `subscription_expired`: run `codex login`.
 - **Models and thresholds can be changed.** An optional `settings.json` in the state directory replaces the three models, their prices, the two score cuts and the reasoning mode; the engine reads it at start. The OMR page of `integrations/hermes-omr-decide` writes it.
 - **Reasoning effort does not filter models.** `harness` forwards the client effort unchanged. In `decider` mode s1d1 maps its complexity score to minimal/low/medium/high using `desktop_managed.EFFORT_TIERS`; the pi catalog clamps it to the chosen Codex model's supported efforts. Deciders without an effort output forward the agent's effort (`effort_source: harness`). Select with `tools/hermes_omr.py serve --reasoning-effort harness|decider`.

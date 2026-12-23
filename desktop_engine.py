@@ -702,6 +702,48 @@ def unique_object(pairs):
 
 
 class Runtime:
+    def load_sessions(self):
+        try:
+            entries = json.loads((self.directory / "sessions.json").read_text())
+        except (OSError, ValueError, UnicodeError, RecursionError):
+            return {}
+        if not isinstance(entries, list):
+            return {}
+        valid = []
+        now = time.time()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            session, profile = entry.get("session"), entry.get("profile")
+            route, effort, level, at = (entry.get(k) for k in ("route", "effort", "level", "at"))
+            if (not isinstance(session, str) or len(session) != 64
+                or any(c not in "0123456789abcdef" for c in session)
+                or not isinstance(profile, str) or profile not in PROFILES
+                or not isinstance(route, list) or len(route) != 7
+                or any(not isinstance(route[i], str) for i in (0, 1, 2, 3, 4, 6))
+                or (route[5] is not None and not isinstance(route[5], str))
+                or (effort is not None and not isinstance(effort, str))
+                or (level is not None and (type(level) is not int or level not in (1, 2, 3)))
+                or type(at) not in (int, float)
+                or not now - 7 * 86400 < at <= now or not math.isfinite(at)):
+                continue
+            valid.append((at, session, profile, route, effort, level))
+        valid.sort(key=lambda item: item[0], reverse=True)
+        sessions = {}
+        for at, session, profile, route, effort, level in valid:
+            key = (session, profile)
+            if key not in sessions and len(sessions) < 1024:
+                sessions[key] = {"route": tuple(route), "effort": effort, "level": level, "at": at}
+        return sessions
+
+    def save_sessions(self):
+        entries = [dict(session=session, profile=profile, **entry)
+                   for (session, profile), entry in self.sessions.items()]
+        try:
+            atomic_json_bytes(self.directory / "sessions.json", json.dumps(entries).encode())
+        except OSError:
+            pass
+
     def __init__(self, directory, gateway_key):
         self.fusion_policy = desktop_fusion.load_policy()
         self.directory = Path(directory)
@@ -729,7 +771,7 @@ class Runtime:
         self.history = []
         self.rows = []
         self.classifier: Callable[..., dict[str, Any]] | None = None
-        self.sessions = {}
+        self.sessions = self.load_sessions()
         self.port: int | None = None
         self.active = 0
         self.receipt_storage = "ready"
@@ -1138,7 +1180,7 @@ class Runtime:
                     and (not has_image or m.get("image") is True)
                 ]
                 row["candidates"] = [m["id"] for _, _, m in routes]
-                key = (session, profile)
+                key = (hashlib.sha256(session.encode()).hexdigest(), profile) if session else None
                 previous = self.sessions.get(key) if session else None
                 current = next(
                     (
@@ -1304,9 +1346,15 @@ class Runtime:
                     if key not in self.sessions and len(self.sessions) >= 2048:
                         raise ValueError("session_capacity")
                     assert match is not None
-                    self.sessions[key] = {
+                    entry = {
                         "route": route_identity(*(current if delegated else match), protocol), "effort": decided, "level": effective
                     }
+                    now = time.time()
+                    if (not previous or any(previous.get(k) != v for k, v in entry.items())
+                            or now - previous["at"] > 3600):
+                        entry["at"] = now
+                        self.sessions[key] = entry
+                        self.save_sessions()
             if match is None:
                 raise ValueError("model_unavailable")
             c, m = copy.deepcopy(match)
