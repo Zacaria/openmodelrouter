@@ -55,7 +55,11 @@ class PluginTests(unittest.TestCase):
                 self.send_response(200); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
         self.server = HTTPServer(('127.0.0.1', 0), Stub)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.ctx = Context(f'http://127.0.0.1:{self.server.server_port}/v1/decide'); self.plugin.register(self.ctx)
+        self.ctx = Context(f'http://127.0.0.1:{self.server.server_port}/v1/decide')
+        # Never the real journal of the machine running the tests.
+        journal = tempfile.TemporaryDirectory(); self.addCleanup(journal.cleanup)
+        self.ctx.settings['decide_config'] = str(Path(journal.name) / 'decide.json')
+        self.plugin.register(self.ctx)
         self.turns = 0
 
     def tearDown(self): self.server.shutdown(); self.server.server_close()
@@ -73,6 +77,38 @@ class PluginTests(unittest.TestCase):
         if result and model.endswith('[1m]'):
             self.assertTrue(result['request']['model'].endswith('[1m]'))  # long chats keep their context window
         return result and result['request']['model'].removesuffix('[1m]')
+
+    def test_live_disable_and_journal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.ctx.settings['decide_config'] = str(Path(tmp) / 'decide.json')
+            self.ctx.settings['enabled'] = False
+            self.assertIsNone(self.turn(HARD))
+            self.assertEqual(self.seen, [])
+            self.assertEqual(self.ctx.events[-1][2], {'model': None, 'effort': None})
+            self.ctx.settings['enabled'] = True
+            self.assertEqual(self.turn(HARD), 'claude-opus')
+            self.ctx.hooks['post_api_request'](session_id='session', turn_id=str(self.turns),
+                usage={'input_tokens': 2, 'output_tokens': 3, 'cache_read_tokens': 4, 'cache_write_tokens': 5})
+            rows = [json.loads(line) for line in (Path(tmp) / 'usage.jsonl').read_text().splitlines()]
+            self.assertEqual(rows[0]['model'], 'claude-opus')
+            self.assertEqual(rows[0]['session'], self.seen[0][1])
+            self.assertNotIn(HARD, json.dumps(rows))
+            self.assertEqual((Path(tmp) / 'usage.jsonl').stat().st_mode & 0o777, 0o600)
+
+    def test_journal_fallback_and_live_provider(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.ctx.settings['decide_config'] = str(Path(tmp) / 'decide.json')
+            self.ctx.settings['providers'] = 'another-provider'
+            self.assertIsNone(self.turn(HARD))
+            self.assertFalse((Path(tmp) / 'usage.jsonl').exists())
+            self.ctx.settings['providers'] = 'claude-subscription-directsdk-experimental'
+            with mock.patch.object(self.plugin.json, 'load', side_effect=ValueError('bad')):
+                with self.assertLogs(self.plugin.__name__, level=logging.WARNING):
+                    self.assertIsNone(self.turn(HARD))
+            row = json.loads((Path(tmp) / 'usage.jsonl').read_text())
+            self.assertEqual(row['kind'], 'fallback')
+            self.assertEqual(row['session'], self.seen[-1][1])
+            self.assertNotIn(HARD, json.dumps(row))
 
     def test_selection_events_per_turn_and_scoped(self):
         self.turn(HARD, requests=3)

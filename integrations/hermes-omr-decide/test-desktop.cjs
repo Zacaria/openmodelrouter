@@ -8,6 +8,9 @@ let focused = 's1', handler, contribution
 const listeners = new Set()
 const context = {
   CHAT_OVERLAY_AREA: 'chat.overlay',
+  ROUTES_AREA: 'routes', SIDEBAR_NAV_AREA: 'nav',
+  React: {createElement: (...args) => args},
+  document: {head: {appendChild() {}}, createElement: () => ({dataset: {}, remove() {}})},
   useChatOverlay: () => ({ sessionId: focused, composer: { top: 100, left: 0, width: 400 } }),
   useSyncExternalStore: (subscribe, snapshot) => snapshot(),
   jsx: (type, props) => ({ type, props }),
@@ -16,6 +19,8 @@ vm.runInNewContext(source, context)
 context.plugin.register({
   onEvent: (name, fn) => { assert.equal(name, 'plugin.omr-decide.selection'); handler = fn },
   register: item => { contribution = item },
+  registerMany: items => { assert.equal(items.find(x => x.id === 'page').data.path, '/omr'); assert.equal(items.find(x => x.id === 'nav').data.label, 'OMR') },
+  onDispose: () => {}, rest: () => {},
 })
 assert.equal(contribution.area, 'chat.overlay')
 const draw = () => contribution.render()?.props.children || ''

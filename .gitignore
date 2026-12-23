@@ -7,6 +7,8 @@ __pycache__/
 GOAL-SESSION.json
 .vercel/
 dist/
+# Served as is by Hermes; scripts/build.py generates it.
+!/integrations/hermes-omr-decide/dashboard/dist/
 build/
 *.egg-info/
 /omr-receipts.jsonl

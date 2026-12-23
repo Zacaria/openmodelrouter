@@ -1,5 +1,6 @@
 """Select a model locally; Hermes still calls the subscription provider directly."""
 import hashlib
+from datetime import datetime, timezone
 import json
 import logging
 import os
@@ -30,13 +31,25 @@ def register(ctx):
     parsed = urlsplit(url)
     if parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', '::1', 'localhost') or parsed.username or parsed.password:
         raise ValueError('OMR decide URL must be loopback HTTP')
-    providers = {p.strip() for p in ctx.get_config('providers', DEFAULT_PROVIDERS).split(',') if p.strip()}
     proxy_url = ctx.get_config('proxy_url', 'http://127.0.0.1:8766/v1').rstrip('/')
     proxy_receipts = os.path.expanduser(ctx.get_config('proxy_receipts', '~/.local/share/omr/hermes-engine/receipts.jsonl'))
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     turns, previous, displayed = OrderedDict(), OrderedDict(), OrderedDict()
-    log_selection = ctx.get_config('log_selection', True) is not False
     lock = threading.Lock()
+
+    def journal(kind, session_id, **fields):
+        try:
+            config = os.path.expanduser(ctx.get_config('decide_config', '~/.local/share/omr/decide/decide.json'))
+            directory = os.path.dirname(config)
+            if not os.path.isdir(directory): return
+            row = {'kind': kind, 'ts': datetime.now(timezone.utc).isoformat(timespec='milliseconds'),
+                   'session': str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + session_id)) if session_id else None, **fields}
+            data = (json.dumps(row, ensure_ascii=False) + '\n').encode()
+            fd = os.open(os.path.join(directory, 'usage.jsonl'), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            try: os.write(fd, data)
+            finally: os.close(fd)
+        except Exception:
+            pass  # The journal must never affect routing.
 
     def remember(store, key, value):
         store[key] = value; store.move_to_end(key)
@@ -58,13 +71,18 @@ def register(ctx):
                 emitter(session_id, 'selection', payload)
         except Exception:
             pass  # A display failure must never affect routing.
-        if log_selection and changed and model:
+        if ctx.get_config('log_selection', True) is not False and changed and model:
             logging.getLogger(__name__).info('OMR selected %s', model if effort is None else f'{model}; effort {effort}')
 
     def on_turn(session_id='', turn_id='', user_message=None, platform='', model='', is_first_turn=False, **_):
         """Runs once per turn with the text as typed, before memory and plugin context are added."""
         if platform in NOT_CHAT_PLATFORMS or ctx.session_source() not in CHAT_SOURCES or os.environ.get('HERMES_KANBAN_TASK'): return
         if ctx.fork_origin() or ctx.in_delegated_child(): return  # background review, side question, delegated agent
+        if ctx.get_config('enabled', True) is False:
+            with lock:
+                turns.pop((session_id, turn_id), None)
+                publish(session_id, None, None)
+            return
         if isinstance(model, str) and model.startswith('omr/'):
             with lock: remember(turns, (session_id, turn_id), {'proxy': True})
             return
@@ -109,11 +127,14 @@ def register(ctx):
                             turn['receipt_session'] = hashlib.sha256(session.encode()).hexdigest()[:16]
                 except Exception: pass
                 return None
+            providers = {p.strip() for p in ctx.get_config('providers', DEFAULT_PROVIDERS).split(',') if p.strip()}
             if provider not in providers: return None
             if 'result' not in turn:
                 turn['result'] = None  # a failure also holds for the whole turn: no model change halfway
                 try: turn['result'] = decide(session_id, turn)
-                except Exception: logging.getLogger(__name__).warning('OMR decision unavailable; using session model')
+                except Exception:
+                    journal('fallback', session_id)
+                    logging.getLogger(__name__).warning('OMR decision unavailable; using session model')
                 result = turn['result']
                 selected = result['model'].removesuffix('[1m]') if result else None
                 effort = result.get('effort') if result else None
@@ -123,6 +144,7 @@ def register(ctx):
                     if isinstance(reasoning, dict) and reasoning.get('enabled') is not False:
                         effort = reasoning.get('effort')
                         if effort not in EFFORTS: effort = None
+                turn['applied_effort'] = effort
                 publish(session_id, selected, effort)
             result = turn['result']
         if result is None: return None
@@ -138,11 +160,16 @@ def register(ctx):
             new['extra_body'] = extra
         return {'request': new, 'source': 'omr-decide', 'reason': f"{result.get('route', '')} {result.get('rule', '')}"}
 
-    def post_request(session_id='', turn_id='', started_at=None, **_):
+    def post_request(session_id='', turn_id='', started_at=None, usage=None, **_):
         try:
             with lock:
                 turn = turns.get((session_id, turn_id))
                 receipt_session = turn.get('receipt_session') if turn else None
+                result = turn.get('result') if turn else None
+                if result is not None and isinstance(usage, dict):
+                    journal('usage', session_id, route=result.get('route'), model=result['model'].removesuffix('[1m]'),
+                            effort=turn.get('applied_effort'), **{k: usage.get(k) for k in
+                            ('input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens')})
             if not receipt_session or not isinstance(started_at, (int, float)): return
             deadline = time.monotonic() + 0.5
             while True:

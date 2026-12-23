@@ -266,6 +266,7 @@ def kill_worker(process):
 class ManagedModel:
     def __init__(self, root):
         self.root = Path(root)
+        self.score_cuts = SCORE_CUTS
         self.directory = self.root / "models" / CHECKPOINT
         self.lock = threading.RLock()
         self.inference_lock = threading.Lock()
@@ -547,12 +548,16 @@ class ManagedModel:
                     raise ValueError("managed_not_running")
             if stopped.is_set() or time.monotonic() >= deadline:
                 raise ValueError("decision_cancelled")
-            return self._read(
+            result = self._read(
                 process,
                 deadline,
                 stopped,
                 payload=json.dumps({"prompt": text}).encode() + b"\n",
             )
+            if "score" in result:
+                score = result["score"]
+                result["required_quality"] = 1 if score < self.score_cuts[0] else 2 if score < self.score_cuts[1] else 3
+            return result
         except Exception as error:
             with self.lock:
                 # stop/start may already have reaped this generation. Never

@@ -1,0 +1,1181 @@
+{
+  "date": "2026-12-22",
+  "claude_version": "2.1.354 (Claude Code)",
+  "prices_usd_per_million": {
+    "claude-opus-5-6": [
+      4,
+      5,
+      8,
+      0.2,
+      20
+    ],
+    "claude-sonnet-5-6": [
+      2,
+      2.5,
+      4,
+      0.1,
+      10
+    ],
+    "claude-haiku-5-5": [
+      0.1,
+      0.125,
+      0.2,
+      0.01,
+      0.5
+    ]
+  },
+  "haiku_over_100000_prices": [
+    0.5,
+    0.625,
+    1.0,
+    0.05,
+    2.5
+  ],
+  "quota_percent": {
+    "first": 88,
+    "last": 92
+  },
+  "aborted_trials": [],
+  "excluded_cells": [],
+  "by_group": {
+    "all": {
+      "haiku": {
+        "trials": 15,
+        "solved": 10,
+        "tasks_solved_every_series": 10,
+        "usd": 0.12763632,
+        "mean_usd": 0.008509088,
+        "usd_per_solved": 0.012763632,
+        "seconds": 2068.7,
+        "mean_seconds": 137.91333333333333,
+        "requests": 167,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 334,
+          "cache_write": 230879,
+          "cache_read": 2635462,
+          "output": 110145
+        },
+        "requests_by_model": {
+          "claude-haiku-5-5 medium": 167
+        }
+      },
+      "opus": {
+        "trials": 15,
+        "solved": 14,
+        "tasks_solved_every_series": 14,
+        "usd": 3.7031196,
+        "mean_usd": 0.24687464,
+        "usd_per_solved": 0.26450854285714287,
+        "seconds": 4458.0,
+        "mean_seconds": 297.2,
+        "requests": 71,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 142,
+          "cache_write": 279480,
+          "cache_read": 1197558,
+          "output": 61360
+        },
+        "requests_by_model": {
+          "claude-opus-5-6 medium": 71
+        }
+      },
+      "omr": {
+        "trials": 15,
+        "solved": 14,
+        "tasks_solved_every_series": 14,
+        "usd": 1.8850619,
+        "mean_usd": 0.12567079333333334,
+        "usd_per_solved": 0.13464727857142858,
+        "seconds": 5764.0,
+        "mean_seconds": 384.26666666666665,
+        "requests": 87,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 176,
+          "cache_write": 280859,
+          "cache_read": 1646939,
+          "output": 59658
+        },
+        "requests_by_model": {
+          "claude-sonnet-5-6 medium": 87
+        }
+      }
+    },
+    "easy": {
+      "haiku": {
+        "trials": 7,
+        "solved": 7,
+        "tasks_solved_every_series": 7,
+        "usd": 0.040949309999999996,
+        "mean_usd": 0.005849901428571428,
+        "usd_per_solved": 0.005849901428571428,
+        "seconds": 609.5,
+        "mean_seconds": 87.07142857142857,
+        "requests": 68,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 136,
+          "cache_write": 76177,
+          "cache_read": 860381,
+          "output": 34193
+        },
+        "requests_by_model": {
+          "claude-haiku-5-5 medium": 68
+        }
+      },
+      "opus": {
+        "trials": 7,
+        "solved": 7,
+        "tasks_solved_every_series": 7,
+        "usd": 1.0093328,
+        "mean_usd": 0.1441904,
+        "usd_per_solved": 0.1441904,
+        "seconds": 834.3,
+        "mean_seconds": 119.18571428571428,
+        "requests": 28,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 56,
+          "cache_write": 78239,
+          "cache_read": 304084,
+          "output": 16119
+        },
+        "requests_by_model": {
+          "claude-opus-5-6 medium": 28
+        }
+      },
+      "omr": {
+        "trials": 7,
+        "solved": 7,
+        "tasks_solved_every_series": 7,
+        "usd": 0.4762191,
+        "mean_usd": 0.0680313,
+        "usd_per_solved": 0.0680313,
+        "seconds": 737.0,
+        "mean_seconds": 105.28571428571429,
+        "requests": 31,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 62,
+          "cache_write": 72865,
+          "cache_read": 324851,
+          "output": 15215
+        },
+        "requests_by_model": {
+          "claude-sonnet-5-6 medium": 31
+        }
+      }
+    },
+    "sol-only": {
+      "haiku": {
+        "trials": 8,
+        "solved": 3,
+        "tasks_solved_every_series": 3,
+        "usd": 0.08668701000000001,
+        "mean_usd": 0.010835876250000001,
+        "usd_per_solved": 0.028895670000000002,
+        "seconds": 1459.2,
+        "mean_seconds": 182.4,
+        "requests": 99,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 198,
+          "cache_write": 154702,
+          "cache_read": 1775081,
+          "output": 75952
+        },
+        "requests_by_model": {
+          "claude-haiku-5-5 medium": 99
+        }
+      },
+      "opus": {
+        "trials": 8,
+        "solved": 7,
+        "tasks_solved_every_series": 7,
+        "usd": 2.6937868000000003,
+        "mean_usd": 0.33672335000000003,
+        "usd_per_solved": 0.38482668571428574,
+        "seconds": 3623.7000000000003,
+        "mean_seconds": 452.96250000000003,
+        "requests": 43,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 86,
+          "cache_write": 201241,
+          "cache_read": 893474,
+          "output": 45241
+        },
+        "requests_by_model": {
+          "claude-opus-5-6 medium": 43
+        }
+      },
+      "omr": {
+        "trials": 8,
+        "solved": 7,
+        "tasks_solved_every_series": 7,
+        "usd": 1.4088428,
+        "mean_usd": 0.17610535,
+        "usd_per_solved": 0.20126325714285714,
+        "seconds": 5027.0,
+        "mean_seconds": 628.375,
+        "requests": 56,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 114,
+          "cache_write": 207994,
+          "cache_read": 1322088,
+          "output": 44443
+        },
+        "requests_by_model": {
+          "claude-sonnet-5-6 medium": 56
+        }
+      }
+    }
+  },
+  "tasks": {
+    "django__django-11740": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00622683,
+          "seconds": 45.5,
+          "turns": 9,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 9
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.137969,
+          "seconds": 40.3,
+          "turns": 4,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.05494500000000001,
+          "seconds": 27.9,
+          "turns": 3,
+          "score": 0.461,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "django__django-11880": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00254534,
+          "seconds": 39.8,
+          "turns": 8,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.12469580000000001,
+          "seconds": 190.2,
+          "turns": 4,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0410003,
+          "seconds": 147.9,
+          "turns": 6,
+          "score": 0.542,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "django__django-12325": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.01162984,
+          "seconds": 104.0,
+          "turns": 16,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 16
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.25194279999999997,
+          "seconds": 1768.2,
+          "turns": 7,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.190531,
+          "seconds": 2685.9,
+          "turns": 4,
+          "score": 0.519,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 12
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "django__django-13837": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00911861,
+          "seconds": 78.6,
+          "turns": 18,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 18
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.20598039999999998,
+          "seconds": 107.4,
+          "turns": 6,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.081471,
+          "seconds": 38.1,
+          "turns": 5,
+          "score": 0.531,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "django__django-14011": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00938077,
+          "seconds": 61.5,
+          "turns": 11,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 11
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.3720978,
+          "seconds": 94.6,
+          "turns": 8,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.1245651,
+          "seconds": 49.7,
+          "turns": 3,
+          "score": 0.5,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "django__django-14631": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.009503,
+          "seconds": 240.1,
+          "turns": 17,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 13
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.2120166,
+          "seconds": 135.2,
+          "turns": 6,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.11717150000000001,
+          "seconds": 122.4,
+          "turns": 6,
+          "score": 0.528,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "matplotlib__matplotlib-23314": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0031535000000000005,
+          "seconds": 66.9,
+          "turns": 9,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 7
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0738734,
+          "seconds": 62.0,
+          "turns": 3,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0479431,
+          "seconds": 69.1,
+          "turns": 5,
+          "score": 0.431,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "matplotlib__matplotlib-24870": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.00341332,
+          "seconds": 43.5,
+          "turns": 7,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.1903722,
+          "seconds": 89.9,
+          "turns": 5,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.08140220000000001,
+          "seconds": 51.5,
+          "turns": 4,
+          "score": 0.507,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "pytest-dev__pytest-10081": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00279219,
+          "seconds": 23.9,
+          "turns": 5,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 5
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.11115960000000001,
+          "seconds": 26.7,
+          "turns": 3,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0357457,
+          "seconds": 24.2,
+          "turns": 3,
+          "score": 0.457,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sphinx-doc__sphinx-9461": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.0137218,
+          "seconds": 92.7,
+          "turns": 15,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 15
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.39071520000000004,
+          "seconds": 155.5,
+          "turns": 7,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.19041970000000003,
+          "seconds": 90.8,
+          "turns": 8,
+          "score": 0.414,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 7
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sphinx-doc__sphinx-9673": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.005770760000000001,
+          "seconds": 85.8,
+          "turns": 13,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 12
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.1475638,
+          "seconds": 28.5,
+          "turns": 3,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.043074699999999994,
+          "seconds": 24.4,
+          "turns": 4,
+          "score": 0.426,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sympy__sympy-12489": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.007629740000000001,
+          "seconds": 194.7,
+          "turns": 12,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 10
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.319529,
+          "seconds": 311.3,
+          "turns": 5,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.18069269999999998,
+          "seconds": 305.3,
+          "turns": 7,
+          "score": 0.558,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 7
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sympy__sympy-13878": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.02823628,
+          "seconds": 838.8,
+          "turns": 30,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 19
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.797371,
+          "seconds": 1009.2,
+          "turns": 18,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 11
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.42946339999999994,
+          "seconds": 1766.8,
+          "turns": 17,
+          "score": 0.501,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 13
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sympy__sympy-17630": {
+      "group": "sol-only",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.006904500000000001,
+          "seconds": 38.2,
+          "turns": 10,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 10
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.22419500000000003,
+          "seconds": 166.5,
+          "turns": 5,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": false,
+          "usd": 0.16869400000000004,
+          "seconds": 52.6,
+          "turns": 6,
+          "score": 0.483,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 6
+          },
+          "agent": "exit 0"
+        }
+      ]
+    },
+    "sympy__sympy-20154": {
+      "group": "easy",
+      "haiku": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.00760984,
+          "seconds": 114.7,
+          "turns": 14,
+          "score": null,
+          "requests_by_model": {
+            "claude-haiku-5-5 medium": 10
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "opus": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.143638,
+          "seconds": 272.5,
+          "turns": 4,
+          "score": null,
+          "requests_by_model": {
+            "claude-opus-5-6 medium": 3
+          },
+          "agent": "exit 0"
+        }
+      ],
+      "omr": [
+        {
+          "series": 1,
+          "passed": true,
+          "usd": 0.0979425,
+          "seconds": 307.4,
+          "turns": 4,
+          "score": 0.451,
+          "requests_by_model": {
+            "claude-sonnet-5-6 medium": 4
+          },
+          "agent": "exit 0"
+        }
+      ]
+    }
+  },
+  "tasks_haiku_failed": [
+    "django__django-12325",
+    "matplotlib__matplotlib-24870",
+    "sphinx-doc__sphinx-9461",
+    "sympy__sympy-12489",
+    "sympy__sympy-17630"
+  ],
+  "haiku_failed_subset_selected_after_observation": true,
+  "haiku_failed_subset": {
+    "all": {
+      "haiku": {
+        "trials": 5,
+        "solved": 0,
+        "tasks_solved_every_series": 0,
+        "usd": 0.0432992,
+        "mean_usd": 0.00865984,
+        "usd_per_solved": null,
+        "seconds": 473.1,
+        "mean_seconds": 94.62,
+        "requests": 57,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 114,
+          "cache_write": 80481,
+          "cache_read": 820910,
+          "output": 37965
+        },
+        "requests_by_model": {
+          "claude-haiku-5-5 medium": 57
+        }
+      },
+      "opus": {
+        "trials": 5,
+        "solved": 5,
+        "tasks_solved_every_series": 5,
+        "usd": 1.3767542000000002,
+        "mean_usd": 0.27535084000000004,
+        "usd_per_solved": 0.27535084000000004,
+        "seconds": 2491.4,
+        "mean_seconds": 498.28000000000003,
+        "requests": 24,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 48,
+          "cache_write": 106915,
+          "cache_read": 349311,
+          "output": 22569
+        },
+        "requests_by_model": {
+          "claude-opus-5-6 medium": 24
+        }
+      },
+      "omr": {
+        "trials": 5,
+        "solved": 4,
+        "tasks_solved_every_series": 4,
+        "usd": 0.8117396000000001,
+        "mean_usd": 0.16234792000000003,
+        "usd_per_solved": 0.20293490000000003,
+        "seconds": 3186.1,
+        "mean_seconds": 637.22,
+        "requests": 36,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 74,
+          "cache_write": 120727,
+          "cache_read": 633536,
+          "output": 26533
+        },
+        "requests_by_model": {
+          "claude-sonnet-5-6 medium": 36
+        }
+      }
+    },
+    "easy": {
+      "haiku": {
+        "trials": 0,
+        "solved": 0,
+        "tasks_solved_every_series": 0,
+        "usd": 0,
+        "mean_usd": null,
+        "usd_per_solved": null,
+        "seconds": 0,
+        "mean_seconds": null,
+        "requests": 0,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 0,
+          "cache_write": 0,
+          "cache_read": 0,
+          "output": 0
+        },
+        "requests_by_model": {}
+      },
+      "opus": {
+        "trials": 0,
+        "solved": 0,
+        "tasks_solved_every_series": 0,
+        "usd": 0,
+        "mean_usd": null,
+        "usd_per_solved": null,
+        "seconds": 0,
+        "mean_seconds": null,
+        "requests": 0,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 0,
+          "cache_write": 0,
+          "cache_read": 0,
+          "output": 0
+        },
+        "requests_by_model": {}
+      },
+      "omr": {
+        "trials": 0,
+        "solved": 0,
+        "tasks_solved_every_series": 0,
+        "usd": 0,
+        "mean_usd": null,
+        "usd_per_solved": null,
+        "seconds": 0,
+        "mean_seconds": null,
+        "requests": 0,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 0,
+          "cache_write": 0,
+          "cache_read": 0,
+          "output": 0
+        },
+        "requests_by_model": {}
+      }
+    },
+    "sol-only": {
+      "haiku": {
+        "trials": 5,
+        "solved": 0,
+        "tasks_solved_every_series": 0,
+        "usd": 0.0432992,
+        "mean_usd": 0.00865984,
+        "usd_per_solved": null,
+        "seconds": 473.1,
+        "mean_seconds": 94.62,
+        "requests": 57,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 114,
+          "cache_write": 80481,
+          "cache_read": 820910,
+          "output": 37965
+        },
+        "requests_by_model": {
+          "claude-haiku-5-5 medium": 57
+        }
+      },
+      "opus": {
+        "trials": 5,
+        "solved": 5,
+        "tasks_solved_every_series": 5,
+        "usd": 1.3767542000000002,
+        "mean_usd": 0.27535084000000004,
+        "usd_per_solved": 0.27535084000000004,
+        "seconds": 2491.4,
+        "mean_seconds": 498.28000000000003,
+        "requests": 24,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 48,
+          "cache_write": 106915,
+          "cache_read": 349311,
+          "output": 22569
+        },
+        "requests_by_model": {
+          "claude-opus-5-6 medium": 24
+        }
+      },
+      "omr": {
+        "trials": 5,
+        "solved": 4,
+        "tasks_solved_every_series": 4,
+        "usd": 0.8117396000000001,
+        "mean_usd": 0.16234792000000003,
+        "usd_per_solved": 0.20293490000000003,
+        "seconds": 3186.1,
+        "mean_seconds": 637.22,
+        "requests": 36,
+        "failed_requests": 0,
+        "tokens": {
+          "input": 74,
+          "cache_write": 120727,
+          "cache_read": 633536,
+          "output": 26533
+        },
+        "requests_by_model": {
+          "claude-sonnet-5-6 medium": 36
+        }
+      }
+    }
+  },
+  "haiku_then_opus": {
+    "all": {
+      "trials": 15,
+      "solved": 15,
+      "tasks_solved_every_series": 15,
+      "usd": 1.50439052,
+      "mean_usd": 0.10029270133333333,
+      "usd_per_solved": 0.10029270133333333,
+      "seconds": 4560.1,
+      "mean_seconds": 304.0066666666667,
+      "requests": 191,
+      "failed_requests": 0,
+      "tokens": {
+        "input": 382,
+        "cache_write": 337794,
+        "cache_read": 2984773,
+        "output": 132714
+      },
+      "requests_by_model": {
+        "claude-haiku-5-5 medium": 167,
+        "claude-opus-5-6 medium": 24
+      }
+    },
+    "easy": {
+      "trials": 7,
+      "solved": 7,
+      "tasks_solved_every_series": 7,
+      "usd": 0.040949309999999996,
+      "mean_usd": 0.005849901428571428,
+      "usd_per_solved": 0.005849901428571428,
+      "seconds": 609.5,
+      "mean_seconds": 87.07142857142857,
+      "requests": 68,
+      "failed_requests": 0,
+      "tokens": {
+        "input": 136,
+        "cache_write": 76177,
+        "cache_read": 860381,
+        "output": 34193
+      },
+      "requests_by_model": {
+        "claude-haiku-5-5 medium": 68
+      }
+    },
+    "sol-only": {
+      "trials": 8,
+      "solved": 8,
+      "tasks_solved_every_series": 8,
+      "usd": 1.46344121,
+      "mean_usd": 0.18293015125,
+      "usd_per_solved": 0.18293015125,
+      "seconds": 3950.6,
+      "mean_seconds": 493.825,
+      "requests": 123,
+      "failed_requests": 0,
+      "tokens": {
+        "input": 246,
+        "cache_write": 261617,
+        "cache_read": 2124392,
+        "output": 98521
+      },
+      "requests_by_model": {
+        "claude-haiku-5-5 medium": 99,
+        "claude-opus-5-6 medium": 24
+      }
+    },
+    "method": "computed, not run; requires a check that knows failure"
+  }
+}

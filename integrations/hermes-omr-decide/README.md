@@ -8,7 +8,23 @@ In Desktop, the label sits above the composer. It shows `claude-opus-5-6 · high
 
 The label changes when a new selection arrives. Identical turns add nothing to the chat. A hand-picked non-Opus model clears it on the next turn. If a proxy receipt is missing, the previous label stays. The label is transient and scoped to the chat. After a UI reload it returns on the next routed turn. Hermes offers no between-turns spot that avoids writing the chat history, so the label uses the composer overlay.
 
-Selection changes are logged at INFO (if enabled), not displayed as chat text. Set `plugins.entries.omr-decide.settings.log_selection: false` to disable those log lines; failure warnings remain. Set `proxy_url` to the proxy base URL (default `http://127.0.0.1:8766/v1`) and `proxy_receipts` to its local receipts file (default `~/.local/share/omr/hermes-engine/receipts.jsonl`).
+## OMR page
+
+The plugin adds an **OMR** page to the Hermes dashboard (`/omr`) and to the Desktop sidebar, in French, with the host theme:
+
+- **Vue d'ensemble**: requests, API-equivalent cost and gap with Opus, decision latency, errors and fallbacks, tokens and cache, models, efforts, modes, reasons, services.
+- **Décisions**: every choice, filterable, without any prompt.
+- **Réglages**: turn chat routing on or off, model and effort per level, difficulty thresholds previewed on past decisions, the models behind `omr/economy|balanced|quality`, the default mode, and undo.
+
+A missing measure reads « non mesuré », never 0. Saving restarts only `omr-decide.service` or `omr-hermes.service`; the second one waits until no OMR request is running. Data sources, API and rules: `PANEL.md`. Token use of routed chats goes to `usage.jsonl` next to `decide.json` (metadata only).
+
+Hermes loads the page's API at its first request after the install. When it answers 404 instead, the page says so and a Hermes restart loads it.
+
+The interface is written in `src/` (plus `desktop/label.js` for the chat label). `python3 scripts/build.py` generates `dashboard/dist/` and `desktop/plugin.js`; `--check` fails when they are out of date. Browser tests: `node tests-ui/<name>.mjs`, with the four variables named at the top of `tests-ui/lib.mjs`.
+
+## Settings
+
+Selection changes are logged at INFO (if enabled), not displayed as chat text. Set `plugins.entries.omr-decide.settings.log_selection: false` to disable those log lines; failure warnings remain. `enabled: false` leaves every chat on its own model; `decide_config` names the gateway config the page edits (default `~/.local/share/omr/decide/decide.json`). Set `proxy_url` to the proxy base URL (default `http://127.0.0.1:8766/v1`) and `proxy_receipts` to its local receipts file (default `~/.local/share/omr/hermes-engine/receipts.jsonl`).
 
 Install with `cp -r integrations/hermes-omr-decide ~/.hermes/plugins/omr-decide` and add `omr-decide` to the profile's `plugins.enabled`. In Desktop, rescan under Capabilities → Plugins and enable the desktop half separately. Desktop loads a local copy: if connected to a remote gateway, install the desktop half on the Desktop machine too. Remove it from `plugins.enabled` to disable the agent half. Optionally set `plugins.entries.omr-decide.settings.url` to a loopback HTTP endpoint; `providers` is a comma-separated list of provider IDs.
 

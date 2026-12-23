@@ -376,6 +376,17 @@ class DeciderModesTest(unittest.TestCase):
 
 
 class ManagedModelTest(unittest.TestCase):
+    def test_custom_score_cuts_change_classification(self):
+        import desktop_managed as managed
+        with tempfile.TemporaryDirectory() as d:
+            manager = managed.ManagedModel(Path(d))
+            manager.status, manager.process = 'ready', object()
+            manager.score_cuts = (0.6, 0.8)
+            with patch.object(manager, '_read', return_value={'score': 0.4, 'required_quality': 2}):
+                result = manager.classify({'messages': [{'role': 'user', 'content': 'fixture'}]},
+                                          [], threading.Event(), time.monotonic() + 2)
+            self.assertEqual(result['required_quality'], 1)
+
     def fixture(self, d):
         from desktop_managed import ManagedModel, download_files
 

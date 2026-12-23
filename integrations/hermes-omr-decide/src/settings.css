@@ -1,0 +1,47 @@
+
+/* Settings */
+.omr-set { display: grid; gap: 12px; }
+.omr-set .omr-box { margin: 0; }
+.omr-set-muted { color: var(--omr-soft); font-size: 13px; }
+.omr-set-block, .omr-set-editor, .omr-set-fieldset { margin: 18px 0; }
+.omr-set-block:first-of-type { margin-top: 0; }
+.omr-set-block > label { max-width: 520px; }
+.omr-set-custom { display: flex; align-items: center; padding: 8px 14px; border-radius: 7px; background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }
+.omr-root .omr-set-switch { display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; font-weight: 600; text-align: left; }
+.omr-set-track { display: inline-flex; flex: none; width: 44px; height: 26px; padding: 3px; border-radius: 20px; background: var(--omr-soft); }
+.omr-set-track span { width: 20px; height: 20px; border-radius: 50%; background: var(--omr-card); transition: transform .15s ease; }
+.omr-set-switch[aria-checked=true] .omr-set-track { background: var(--omr-accent); }
+.omr-set-switch[aria-checked=true] .omr-set-track span { transform: translateX(18px); }
+.omr-set-levels { margin: 18px 0; border-block: 1px solid var(--omr-line); }
+.omr-set-level { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr); align-items: center; gap: 16px; padding: 12px 0; }
+.omr-set-level + .omr-set-level { border-top: 1px solid var(--omr-line); }
+.omr-set-level-engine { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
+.omr-set-level-title { display: flex; flex-direction: column; gap: 1px; }
+.omr-set-share small { display: block; }
+.omr-set-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; }
+.omr-set-color-0 { background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card)); }
+.omr-set-color-1 { background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card)); }
+.omr-set-color-2 { background: var(--omr-text); }
+.omr-set-chart-wrap { padding: 8px 22px 0; }
+.omr-set-chart { position: relative; display: flex; align-items: flex-end; height: 130px; border-bottom: 1px solid var(--omr-soft); }
+.omr-set-bin { display: flex; flex: 1; padding-right: 2px; }
+.omr-set-bin span { flex-basis: 0; }
+.omr-set-handle { position: absolute; z-index: 1; top: -8px; bottom: -6px; display: flex; justify-content: center; width: 44px; transform: translateX(-50%); cursor: ew-resize; touch-action: none; }
+.omr-set-handle span { position: relative; width: 2px; background: var(--omr-text); }
+.omr-set-handle span::before { content: ""; position: absolute; top: 0; left: -8px; width: 18px; height: 18px; border: 2px solid var(--omr-card); border-radius: 50%; background: var(--omr-text); box-shadow: 0 0 0 1px var(--omr-text); }
+.omr-set-axis { display: flex; justify-content: space-between; padding-top: 6px; color: var(--omr-soft); font-size: 12px; }
+.omr-set-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.omr-set-number { flex: 0 1 220px; }
+.omr-set-fieldset { padding: 0; border: 0; }
+.omr-set-fieldset legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.omr-root .omr-set-radio { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+.omr-set-radio input { width: 20px; height: 20px; accent-color: var(--omr-accent); }
+.omr-set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.omr-root .omr-set-primary:not(:disabled) { border-color: var(--omr-text); background-color: var(--omr-text); color: var(--omr-card); font-weight: 600; }
+.omr-set-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 10px; border-left: 4px solid var(--omr-text); font-weight: 600; }
+.omr-set-pending { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; }
+.omr-set-toast { position: sticky; z-index: 5; top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); }
+@container omr (max-width: 640px) {
+  .omr-set-level, .omr-set-level-engine { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .omr-set-number { flex: 1 1 130px; }
+}

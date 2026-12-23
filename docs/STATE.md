@@ -11,6 +11,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - **Routage mixte abonnement + local** : avec `omr/economy`, le décideur s1d1 envoie les messages simples au modèle local et les difficiles à l'abonnement, dans la même session Codex ; les appels d'outil restent sur leur modèle (`docs/codex-desktop.md`).
 - **Agents vérifiés** : Codex, Claude Code, Hermes, OpenCode et Goose passent les trois modes dans Harbor (`docs/harbor.md`). Aider ne résout pas la tâche d'essai ; gemini-cli n'est pas supporté (API Google seulement).
 - **Hermes** : les trois modes dans son sélecteur de modèles, vérifiables avec `python3 -B tools/hermes_omr.py check` (`USE-WITH-HERMES.md`).
+- **Page OMR dans Hermes** : le plugin `integrations/hermes-omr-decide` ajoute une page au dashboard et à l'app Desktop (demandes, coût face à Opus, latence, erreurs, décisions) et règle les modèles, les efforts et les seuils, avec annulation. Sources et API : `integrations/hermes-omr-decide/PANEL.md`.
 - **Coût en $** : `omr_langfuse.py` exporte les reçus vers Langfuse et compare au prix d'un modèle de référence (`LANGFUSE.md`).
 - **Cache Codex via le moteur** : la session du client est relayée jusqu'au backend Codex ; médiane 97 % du contexte relu en cache par tour, comme en direct (`docs/native-codex-responses.md`).
 
@@ -18,6 +19,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - 11 vraies demandes de développement, 2 séries : `gpt-6.1-sol` seul 2,57 $ par série, OMR 0,54 $, même qualité mesurée.
 - Conversations de 7 messages sur SWE-bench (16 tâches × 2) : Sol partout 31/32 pour 8,78 $, OMR 27/32 pour 1,79 $, Terra partout 26/32 pour 2,90 $.
 - Modèles Claude (20 tâches courtes × 2, Claude Code) : Opus partout 2,42 $ par série, OMR 1,19 $, tout résolu. OMR a toujours pris Sonnet ; Haiku partout résout aussi tout, pour 0,08 $.
+- Modèles Claude sur 15 tâches SWE-bench, faciles et difficiles (1 série) : Haiku partout 10/15 pour 0,13 $, OMR 14/15 pour 1,89 $, Opus partout 14/15 pour 3,70 $. OMR a encore toujours pris Sonnet ; Haiku puis Opus en cas d'échec ferait 15/15 pour 1,50 $ (calculé, pas lancé).
 - Terminal-Bench 2.0 (30 tâches) : OMR ne fait pas mieux que Terra fixe.
 - Longues tâches Terminal-Bench (10 × 2) : défaut 9/20 pour 1,51 $, Fusion Standard 6/20 pour 1,75 $, High 15/20 pour 5,67 $ (1 essai Single, 2 Cascade, 17 Critique), Max 16/20 pour 10,45 $, Sol seul 14/20 pour 5,28 $, Terra seul 8/20 pour 1,37 $. Pour ce type de tâche, choisir Sol directement.
 - Mesurés puis laissés désactivés, parce qu'aucun ne bat le défaut : délégation des tours d'outil (`tool_delegation`), routage sur la conversation (`conversation_messages`), niveaux Fusion (`effort_tier`), coupe des anciens résultats d'outils (`OMR_TRIM_TOOL_OUTPUTS`), cascade avec juge (banc seulement).
@@ -27,6 +29,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 2. Rejouer le routage mixte abonnement + local dans l'app Mac (vérifié sur Linux).
 3. Rendre OMR meilleur qu'un modèle intermédiaire fixe sur les tâches difficiles.
 4. Avec Claude Code, noter la demande sans les `<system-reminder>` que le client ajoute au premier message : ils poussent les tâches faciles de Haiku vers Sonnet.
+5. Mesurer les cas havesome-sdd avec Claude en éco, équilibré et qualité, puis publier sur le site : protocole dans `docs/savings.md`, lanceur `tools/savings/sdd_bench.py`.
 
 ## 5. Règles gardées
 Boucle locale uniquement, aucun prompt ni identifiant dans les reçus, identifiants non relayés par défaut, refus explicite plutôt que bascule silencieuse.
