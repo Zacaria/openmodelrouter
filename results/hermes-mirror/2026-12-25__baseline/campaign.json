@@ -104,6 +104,21 @@
         "seconds": "176.8",
         "usd": "0.5944"
       }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `baseline` (Opus seul) | 3/3 (36/36) | 57 | 41 | 1 236 | 2 793 109 | 185 319 | 93 358 | 542,4 s | 2,3525 $ | référence |",
+      "where": {
+        "arm": "baseline"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "3",
+        "requests": "57",
+        "seconds": "542.4",
+        "usd": "2.3525"
+      }
     }
   ]
 }

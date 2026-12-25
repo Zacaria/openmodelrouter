@@ -154,7 +154,7 @@ def publish(out_dir, results_dir, arm=None, effort='medium'):
     turn_keys = ('turn', 'kind', 'passed', 'requests', 'tools', *TOKENS, 'peak_context_tokens', 'usd', 'duration_s')
     rows = []
     for name, conv, series, summary in runs(out_dir, arm):
-        models = [{**model, 'effort': model['effort'] or effort} for model in summary['models']]
+        models = [{**model, 'effort': model['effort'] or (effort if model['role'] == 'agent' else None)} for model in summary['models']]
         details = {k: summary[k] for k in ('turns', 'turns_passed', 'fix_passed', 'tools', 'peak_context_tokens', 'cache_hit_ratio')}
         details['per_turn'] = [{k: t[k] for k in turn_keys} for t in summary['per_turn']]
         rows.append(results.trial(id=f'{name}/{conv}/{series}', task=conv, group=specs()[conv]['group'],

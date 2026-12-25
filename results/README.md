@@ -84,6 +84,7 @@ Les tâches changent d'une campagne à l'autre : ce tableau décrit les données
 | Campagne | Ce qui est comparé | Bras | Essais (comptés) |
 |---|---|---|---:|
 | [2026-12-25 · baseline](hermes-mirror/2026-12-25__baseline/) | 3 conversations longues synthétiques de 12 tours : bras témoin Opus seul | `baseline` | 3 (3) |
+| [2026-12-25 · omr-v2](hermes-mirror/2026-12-25__omr-v2/) | OMR v2 natif Hermes (tampon pré-injection + délégation Haiku) sur les 3 conversations longues | `omr-v2`, `omr-v2-delegate` | 6 (6) |
 
 ### SWE-bench en conversation de 7 messages
 

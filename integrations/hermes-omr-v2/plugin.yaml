@@ -1,0 +1,20 @@
+name: omr-v2
+version: 0.1.0
+api_version: 1
+kind: standalone
+description: Buffer verbose tool results and route delegated tasks.
+provides_hooks: [transform_tool_result]
+provides_tools: [omr_buffer_query]
+config_schema:
+  buffer_enabled:
+    type: boolean
+    default: true
+  delegation_enabled:
+    type: boolean
+    default: true
+  threshold_chars:
+    type: integer
+    default: 2500
+  delegation_policy:
+    type: string
+    default: balanced

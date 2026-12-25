@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-mirror",
+  "campaign": "omr-v2",
+  "date": "2026-12-25",
+  "title": "OMR v2 dans le miroir Docker Hermes : tampon pré-injection et délégation Haiku",
+  "question": "Le prototype OMR v2 (tampon pré-injection SQLite FTS5 + délégation native vers Haiku) réduit-il le coût, les écritures en cache et le pic de contexte sur les 3 conversations longues sans dégrader la réussite ?",
+  "verdict": "Oui : les deux bras OMR v2 gardent 3/3 conversations (36/36 tours) tout en réduisant le pic de contexte d'environ deux tiers (30 011–31 167 contre 93 358 tokens) et le coût API estimé de plus de moitié (1,1328 $ en mode balanced, 1,0682 $ en mode proactive contre 2,3525 $ pour le bras témoin).",
+  "method": "Même protocole et même image Docker que la campagne témoin (`bench/hermes-mirror/`, image `omr-hermes-mirror:latest`, `claude-opus-5-6[1m]` effort `medium`, 3 conversations de 12 tours sur `colis`), avec le plugin `integrations/hermes-omr-v2/` injecté via `--overlay` (`overlay.py --mode full`, politiques `balanced` et `proactive`). Vérification par motifs attendus et tests unitaires cachés en mémoire ; métriques collectées par `bench-usage` sans texte.",
+  "limits": [
+    "Une seule série sur 3 conversations synthétiques Python : les écarts sur les sorties verbeuses sont nets, mais le bénéfice complet de la délégation demande aussi des dépôts réels plus vastes.",
+    "Les coûts sont estimés aux tarifs publics de l'API Claude (cache 1 h et 5 min selon `cache_write_by_ttl`) ; l'exécution réelle utilise un abonnement Claude.",
+    "En mode `balanced` (`omr-v2`), Opus n'a pas appelé `delegate_task` sur ce dépôt de 6 fichiers ; en mode `proactive` (`omr-v2-delegate`), il a délégué 2 fois sur `tarifs` (7 appels `claude-haiku-5-5` pour 0,0054 $) et 0 fois sur `routage` et `journal`.",
+    "La lecture du fichier de débordement (`full_output_path`) a été ajoutée entre le bras `omr-v2` et le bras `omr-v2-delegate` après l'observation de la troncature 50 Ko de `scan-stream` sur `journal`."
+  ],
+  "missing": [
+    "Effort du sous-agent Haiku non relevé par `post_api_request` sur les 7 requêtes de `omr-v2-delegate/tarifs/1` (`effort: null`, route `scout` configurée à `low`)."
+  ],
+  "task_set": {
+    "count": 3,
+    "source": "bench/hermes-mirror/conversations.json (dépôt synthétique colis)",
+    "selection": "Les 3 scénarios longs de 12 tours (`tarifs`, `routage`, `journal`) comparés au bras témoin `results/hermes-mirror/2026-12-25__baseline/`."
+  },
+  "arms": {
+    "omr-v2": "Plugin natif OMR v2 en mode `full` (`delegation_policy: balanced`) : tampon pré-injection SQLite FTS5 (seuil 2 500 caractères, 8 000 pour `read_file`) et `OmrV2DelegationProvider` (`scout`/`fast` Haiku 5.5, `deep` Sonnet 5.6).",
+    "omr-v2-delegate": "Plugin natif OMR v2 en mode `full` (`delegation_policy: proactive`) : même tampon pré-injection (avec lecture complète de `full_output_path`) et consigne système encourageant la délégation systématique des lectures/diagnostics vers `scout` (Haiku 5.5)."
+  },
+  "versions": {
+    "client": "Hermes Agent v1.0.8 (image officielle)",
+    "gateway": null,
+    "harness": "bench/hermes-mirror/bench.py",
+    "decider": "omr_v2/delegation.py (heuristique locale déterministe)"
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {
+      "input": 4.0,
+      "cache_read": 0.2,
+      "cache_write": 8.0,
+      "output": 20.0,
+      "note": "cache_write : écriture en cache d'une heure (5,0 $/M en 5 min si rapporté par `cache_write_by_ttl`)."
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": 0.125,
+      "output": 0.5,
+      "note": "cache_write : écriture en cache de 5 minutes (0,20 $/M en 1 h si rapporté par `cache_write_by_ttl`). Au-delà de 100 000 tokens d'entrée : entrée 0,50, écriture 5 min 0,625, cache lu 0,05, sortie 2,50."
+    }
+  },
+  "cost_source": "Tokens et durée de cache rapportés par Hermes (`post_api_request` / `post_auxiliary_call`), valorisés aux tarifs publics de l'API Claude.",
+  "quota": null,
+  "details_fields": {
+    "turns": "Nombre total de tours exécutés dans la conversation.",
+    "turns_passed": "Nombre de tours ayant réussi leurs contrôles.",
+    "fix_passed": "Vrai si le tour de correctif passe les tests unitaires cachés.",
+    "tools": "Nombre total d'appels d'outils sur la conversation.",
+    "peak_context_tokens": "Pic de tokens de contexte (entrée + cache lu + cache écrit) atteint sur un appel de la conversation.",
+    "cache_hit_ratio": "Part de l'entrée totale relue depuis le cache sur l'ensemble de la conversation.",
+    "per_turn": "Métriques par tour (numéro, type, réussite, requêtes, outils, tokens d'entrée/cache/sortie, pic de contexte, coût USD, durée)."
+  },
+  "published": [
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `omr-v2` (tampon + délégation `balanced`) | 3/3 (36/36) | 67 | 46 | 1 256 | 1 332 107 | 67 578 | 30 011 | 557,6 s | 1,1328 $ | -51,8 % |",
+      "where": {
+        "arm": "omr-v2"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "3",
+        "requests": "67",
+        "seconds": "557.6",
+        "usd": "1.1328"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `omr-v2-delegate` (tampon + délégation `proactive`) | 3/3 (36/36) | 69 | 42 | 1 968 | 1 354 008 | 79 504 | 31 167 | 579,1 s | 1,0682 $ | -54,6 % |",
+      "where": {
+        "arm": "omr-v2-delegate"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "3",
+        "requests": "69",
+        "seconds": "579.1",
+        "usd": "1.0682"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `tarifs` | `omr-v2` | 12/12 | 21 (21 / 0) | 411 051 | 27 789 | 27 793 | 180,6 s | 0,3972 $ |",
+      "where": {
+        "arm": "omr-v2",
+        "task": "tarifs"
+      },
+      "view": "final",
+      "values": {
+        "requests": "21",
+        "seconds": "180.6",
+        "usd": "0.3972"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `tarifs` | `omr-v2-delegate` | 12/12 | 27 (20 / 7) | 488 382 | 41 241 | 29 322 | 217,5 s | 0,3866 $ |",
+      "where": {
+        "arm": "omr-v2-delegate",
+        "task": "tarifs"
+      },
+      "view": "final",
+      "values": {
+        "requests": "27",
+        "requests:claude-opus-5-6": "20",
+        "requests:claude-haiku-5-5": "7",
+        "seconds": "217.5",
+        "usd": "0.3866"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `routage` | `omr-v2` | 12/12 | 21 (21 / 0) | 402 273 | 18 225 | 26 672 | 180,4 s | 0,3321 $ |",
+      "where": {
+        "arm": "omr-v2",
+        "task": "routage"
+      },
+      "view": "final",
+      "values": {
+        "requests": "21",
+        "seconds": "180.4",
+        "usd": "0.3321"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `routage` | `omr-v2-delegate` | 12/12 | 18 (18 / 0) | 363 653 | 15 543 | 26 134 | 168,5 s | 0,2797 $ |",
+      "where": {
+        "arm": "omr-v2-delegate",
+        "task": "routage"
+      },
+      "view": "final",
+      "values": {
+        "requests": "18",
+        "seconds": "168.5",
+        "usd": "0.2797"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `journal` | `omr-v2` | 12/12 | 25 (25 / 0) | 518 783 | 21 564 | 30 011 | 196,6 s | 0,4035 $ |",
+      "where": {
+        "arm": "omr-v2",
+        "task": "journal"
+      },
+      "view": "final",
+      "values": {
+        "requests": "25",
+        "seconds": "196.6",
+        "usd": "0.4035"
+      }
+    },
+    {
+      "doc": "docs/omr-v2-hermes.md",
+      "text": "| `journal` | `omr-v2-delegate` | 12/12 | 24 (24 / 0) | 501 973 | 22 720 | 31 167 | 193,1 s | 0,4019 $ |",
+      "where": {
+        "arm": "omr-v2-delegate",
+        "task": "journal"
+      },
+      "view": "final",
+      "values": {
+        "requests": "24",
+        "seconds": "193.1",
+        "usd": "0.4019"
+      }
+    }
+  ]
+}
