@@ -22,6 +22,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - Modèles Claude sur 15 tâches SWE-bench, faciles et difficiles (1 série) : Haiku partout 10/15 pour 0,13 $, OMR 14/15 pour 1,89 $, Opus partout 14/15 pour 3,70 $. OMR a encore toujours pris Sonnet ; Haiku puis Opus en cas d'échec ferait 15/15 pour 1,50 $ (calculé, pas lancé).
 - Terminal-Bench 2.0 (30 tâches) : OMR ne fait pas mieux que Terra fixe.
 - Longues tâches Terminal-Bench (10 × 2) : défaut 9/20 pour 1,51 $, Fusion Standard 6/20 pour 1,75 $, High 15/20 pour 5,67 $ (1 essai Single, 2 Cascade, 17 Critique), Max 16/20 pour 10,45 $, Sol seul 14/20 pour 5,28 $, Terra seul 8/20 pour 1,37 $. Pour ce type de tâche, choisir Sol directement.
+- Niveau de réflexion choisi à chaque message dans les discussions (`docs/effort-par-message.md`) : ne pas activer. La réflexion pèse 2,3 % du coût et changer de niveau fait réécrire l'historique en cache.
 - Mesurés puis laissés désactivés, parce qu'aucun ne bat le défaut : délégation des tours d'outil (`tool_delegation`), routage sur la conversation (`conversation_messages`), niveaux Fusion (`effort_tier`), coupe des anciens résultats d'outils (`OMR_TRIM_TOOL_OUTPUTS`), cascade avec juge (banc seulement).
 
 ## 4. Reste à faire
