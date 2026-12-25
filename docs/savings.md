@@ -1,4 +1,20 @@
-# Combien le routage économise — mesures du 18/11 au 23/12/2026
+# Combien le routage économise — mesures du 18/11 au 25/12/2026
+
+## Claude Code : déléguer la lecture à Haiku (25/12)
+
+**Sur ces 15 tâches, Sonnet avec Haiku résout les mêmes 14 tâches que Sonnet seul, pour 2,1021 $ contre 2,0965 $. Opus avec Haiku résout les 15 pour 4,8851 $.** La délégation n'apporte donc ni réussite ni économie face à Sonnet seul dans cette série. Ces trois bras utilisent Claude Code directement, **sans passerelle OMR**.
+
+| Bras | Résolues | Coût total estimé | Coût par modèle | Délégations reader | Requêtes enfant Haiku | Durée médiane | Durée moyenne |
+|---|---|---|---|---|---|---|---|
+| Opus 5.6 → Haiku 5.5 | 15/15 | 4,885085105 $ | Opus 4,7860228 $ ; Haiku 0,099062305 $ | 30 | 138 | 146,2 s | 351,2 s |
+| Sonnet 5.6 → Haiku 5.5 | 14/15 | 2,10211763 $ | Sonnet 1,9926392 $ ; Haiku 0,10947843 $ | 30 | 160 | 163,1 s | 170,5 s |
+| Sonnet 5.6 seul | 14/15 | 2,096481 $ | Sonnet 2,096481 $ | 0 | 0 | 55,0 s | 145,5 s |
+
+Chaque bras a fait un essai sur chacune des 15 mêmes tâches SWE-bench Verified ; aucune cellule incomplète exclue. Les deux bras Sonnet échouent sur `django__django-12325`, qu'Opus résout. Sonnet avec Haiku coûte 0,00563663 $ de plus que Sonnet seul. La mesure OMR du 22/12 sur les mêmes tâches avait aussi résolu 14/15 pour 1,8851 $ (environ 1,89 $), mais c'est une série antérieure distincte, pas un bras apparié de ce banc : elle ne démontre pas un effet de la délégation.
+
+**Méthode et limites.** L'agent principal travaille en effort `medium` ; dans les bras avec délégation, il demande au reader Haiku d'enquêter et de vérifier, puis doit modifier lui-même les sources. Les 30 délégations observées dans chacun de ces bras sont des readers ; aucune utilisation d'outil hors Read, Glob, Grep et Bash n'a été observée chez eux. Cela ne prouve pas qu'ils sont restés en lecture seule : les écritures de sources par Bash et les effets de bord des tests ne sont pas attribuables avec cette télémétrie. Deux pilotes initiaux sur `pytest-dev__pytest-10081` imposaient des consignes Bash plus strictes ; ils sont séparés et exclus des résultats. Les coûts sont estimés aux prix API par modèle et type de cache, pas une facture : les essais utilisent un abonnement Claude. Les durées sont celles des agents, hors vérification finale, et indicatives. Une seule série, sur un échantillon de tâches Python sélectionnées comme décrit plus bas ; les résultats peuvent changer au prochain essai.
+
+Le correctif est jugé par les tests SWE-bench dans un conteneur neuf. Résultats agrégés et détail numérique par tâche : `tools/savings/results-claude-delegation-2026-12-25.json`. Rapport : `python3 -B tools/savings/claude_delegation.py report DOSSIER_PRIVE SORTIE.json` ; les flux et correctifs bruts restent privés.
 
 ## Cartes builder Hermes faciles et moyennes : OMR ou Claude direct (23/12)
 

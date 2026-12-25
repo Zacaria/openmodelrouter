@@ -118,7 +118,7 @@ def verdict(image, tests, patch, timeout=3000):
     return None, error, round(time.monotonic() - start, 1)
 
 
-def trial(root, task, group, image, arm, series, port, timeout, wrapper):
+def trial(root, task, group, image, arm, series, port, timeout, wrapper, direct=None):
     session = str(uuid.uuid4())
     workroot = root / 'work' / session
     work, tmp = workroot / 'testbed', workroot / 'tmp'
@@ -134,15 +134,16 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper):
         docker('run', '-d', '--rm', '--name', name, '--network', 'none', '-u', f'{os.getuid()}:{os.getgid()}',
                '--memory', '4g', '--cpus', '2', '-v', f'{work}:/testbed', '-v', f'{work}:{work}',
                '-v', f'{tmp}:{tmp}', '--tmpfs', '/tmp:exec', image, 'sleep', 'infinity', timeout=120)
-        env = c.child_env(port, session)
+        env = direct.direct_env() if direct else c.child_env(port, session)
         env.update(OMR_BENCH_CONTAINER=name, CLAUDE_CODE_SHELL_PREFIX=str(wrapper),
                    CLAUDE_CODE_DISABLE_IN_PROCESS_SHELL_READS='1', TMPDIR=str(tmp), CLAUDE_CODE_TMPDIR=str(tmp))
         started = datetime.datetime.now(datetime.timezone.utc).isoformat()
         t0 = time.monotonic()
-        proc = subprocess.Popen(['claude', '-p', prompt, '--model', 'open-model-router', '--safe-mode',
+        cmd = direct.claude_command(arm, prompt) if direct else ['claude', '-p', prompt, '--model', 'open-model-router', '--safe-mode',
                                  '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json',
                                  '--permission-mode', 'acceptEdits', '--tools', 'Bash,Read,Edit,Write,Glob,Grep',
-                                 '--allowedTools', 'Bash'], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                 '--allowedTools', 'Bash']
+        proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
         try:
             stdout, _ = proc.communicate(timeout=timeout)
@@ -152,11 +153,14 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper):
             stdout, _ = proc.communicate()
             agent = 'timeout'
         seconds = round(time.monotonic() - t0, 1)
+        if direct:
+            (root / 'streams').mkdir(exist_ok=True, mode=0o700)
+            (root / 'streams' / (session + '.jsonl')).write_bytes(stdout)
         try:
-            data = json.loads(stdout)
+            data = direct.telemetry([json.loads(line) for line in stdout.splitlines() if line.strip()], arm) if direct else json.loads(stdout)
             if not isinstance(data, dict):
                 data = {}
-        except ValueError:
+        except (ValueError, KeyError, TypeError):
             data = {}
         usage = data.get('modelUsage') or {}
         row = dict(task=task.name, group=group, arm=arm, series=series, session=session, agent=agent,
@@ -165,8 +169,11 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper):
                    cache_write_5m=sum(v.get('cacheCreationEphemeral5mInputTokens', 0) or 0 for v in usage.values()))
         collect(work, base, patch)
         row['patch_bytes'] = patch.stat().st_size
-        receipts = [r for r in c.read_rows(root / f'receipts-{arm}.jsonl') if r.get('session') == session]
-        if not receipts or (data.get('is_error') and data.get('api_error_status') is not None):
+        receipts = [r for r in c.read_rows(root / f'receipts-{arm}.jsonl') if r.get('session') == session] if not direct else []
+        if direct and data:
+            row.update({k: data[k] for k in ('reader_check', 'usd', 'usd_by_model', 'requests_by_model', 'child_requests', 'delegations', 'reader_delegations', 'tokens_by_model')})
+            row['reader_deviations'] = data.get('reader_deviations', 0)
+        if (direct and (not data or agent != 'exit 0')) or (not direct and (not receipts or (data.get('is_error') and data.get('api_error_status') is not None))):
             row.update(passed=None, verdict_error='api error or missing receipt')
         else:
             row['passed'], row['verdict_error'], row['verify_seconds'] = verdict(image, task / 'tests', patch)
@@ -176,7 +183,7 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper):
         shutil.rmtree(workroot, ignore_errors=True)
 
 
-def run(args):
+def run(args, direct=None):
     root = args.runs.resolve()
     root.mkdir(parents=True, exist_ok=True)
     (root / 'patches').mkdir(exist_ok=True)
@@ -191,7 +198,7 @@ def run(args):
                 raise ValueError('Invalid task list')
             tasks.append((name, group))
     arms = tuple(args.arms.split(','))
-    if not tasks or len(set(arms)) != len(arms) or any(a not in ARMS for a in arms):
+    if not tasks or len(set(arms)) != len(arms) or any(a not in (direct.ARMS if direct else ARMS) for a in arms):
         raise ValueError('Invalid tasks or arms')
     done = completed(c.read_rows(root / 'runs.jsonl'))
     gateways = {}
@@ -215,8 +222,9 @@ def run(args):
             return 'Subscription quota threshold reached'
         return None
     try:
-        for arm in arms:
-            gateways[arm] = c.start_gateway(arm, root, args.weights.resolve(), effort='medium' if arm == 'haiku' else None)
+        if not direct:
+            for arm in arms:
+                gateways[arm] = c.start_gateway(arm, root, args.weights.resolve(), effort='medium' if arm == 'haiku' else None)
         with ThreadPoolExecutor(max_workers=args.parallel) as pool:
             for i, (name, group) in enumerate(tasks):
                 jobs = []
@@ -250,11 +258,11 @@ def run(args):
                             if stop:
                                 break
                             series, arm = jobs.pop(0)
-                            proc, port = gateways[arm]
-                            if proc.poll() is not None:
+                            proc, port = gateways[arm] if not direct else (None, None)
+                            if proc and proc.poll() is not None:
                                 stop = f'{arm} gateway exited'
                                 break
-                            future = pool.submit(trial, root, task, group, image, arm, series, port, args.timeout, wrapper)
+                            future = pool.submit(trial, root, task, group, image, arm, series, port, args.timeout, wrapper, direct)
                             pending.add(future)
                             submitted[future] = dict(task=name, group=group, arm=arm, series=series)
                         if not pending:
