@@ -162,6 +162,41 @@ try {
       await page.goto(url(lang), { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator("html").getAttribute("lang"), lang);
+      assert.equal(await page.locator("#savings .tbench-chart").count(), 3);
+      assert.equal(
+        await page.locator("#savings details:not([open])").count(),
+        2,
+      );
+      const chartGeometry = await page
+        .locator("#savings .tbench-solved")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const box = node.getBoundingClientRect();
+            const track = node.closest(".tbench-track").getBoundingClientRect();
+            return {
+              left: box.left,
+              right: box.right,
+              trackLeft: track.left,
+              trackRight: track.right,
+            };
+          }),
+        );
+      for (const box of chartGeometry) {
+        assert.ok(
+          box.left >= box.trackLeft && box.right <= box.trackRight,
+          `${lang}/${width} chart value clipped: ${JSON.stringify(box)}`,
+        );
+      }
+      const summary = page.locator("#savings summary").first();
+      await summary.focus();
+      assert.equal(
+        await summary.evaluate((el) => el.matches(":focus-visible")),
+        true,
+      );
+      await summary.press("Enter");
+      assert.equal(await page.locator("#savings details[open]").count(), 1);
+      await summary.press("Enter");
+      assert.equal(await page.locator("#savings details[open]").count(), 0);
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

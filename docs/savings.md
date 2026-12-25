@@ -1,4 +1,38 @@
-# Combien le routage économise — mesures du 18/11 au 22/12/2026
+# Combien le routage économise — mesures du 18/11 au 23/12/2026
+
+## Cartes builder Hermes faciles et moyennes : OMR ou Claude direct (23/12)
+
+**Sur 10 cartes réelles rejouées, Claude direct en réussit 10 et OMR 9. OMR coûte 65 % de moins au prix de l'API et n'utilise pas de quota Claude.** Un seul essai par carte et par bras : une carte d'écart ne départage pas les deux routes.
+
+| Bras | Réussies du premier coup | **Réussies** | Reprises | Durée totale | Durée médiane | Coût Claude | Coût GPT | Coût total |
+|---|---|---|---|---|---|---|---|---|
+| Claude direct (Haiku ou Sonnet, code délégué à Terra) | 9 | **10** | 1 | 73,5 min | 4,9 min | 4,37 $ | 0,66 $ | 5,03 $ |
+| `omr/economy` (même profil, même délégation) | 8 | **9** | 2 | 60,0 min | 4,0 min | 0 $ | 1,74 $ | 1,74 $ |
+
+| Niveau | Claude direct | OMR |
+|---|---|---|
+| Faciles, classées Haiku (3) | 3 réussies, 1,37 $ | 2 réussies, 0,76 $ |
+| Moyennes, classées Sonnet (7) | 7 réussies, 3,65 $ | 7 réussies, 0,98 $ |
+
+- **OMR n'a rien départagé.** Il a pris `gpt-6.1-terra` en effort `high` pour chaque demande de chaque carte. Ce bras mesure donc « Terra partout », pas l'intérêt d'un choix par demande.
+- **La carte ratée par OMR** (`controls`) change le sens d'un champ déjà testé. L'agent a adapté le test existant sans le dire, et n'a pas corrigé après relecture. L'effet pour un utilisateur serait faible.
+- **Quota** : la semaine Claude est passée de 8 à 9,4 % pendant le banc, tous usages du compte confondus. Le bras direct pèse donc au plus 1,4 point. Le quota Codex de la semaine était déjà à 100 % : le bras OMR a tourné sur des crédits.
+
+### Méthode
+
+- Cartes terminées, réécrites avec les noms et formats que les tests vérifient. L'agent part du commit précédent, dans un bac à sable sans les autres dépôts, les tableaux ni les accès de déploiement. Il ne voit pas les tests du vrai correctif.
+- Une carte est réussie si tous ces tests passent et si aucun ancien test ne casse. Un échec donne droit à une reprise, avec les tests ratés en commentaire.
+- Les deux bras d'une carte tournent en même temps, sauf `draft`, dont les tests occupent un port fixe : ses deux bras passent l'un après l'autre.
+- Coût : estimation de Hermes pour Claude, prix publics avec cache pour GPT.
+
+### Limites et corrections
+
+- 10 cartes, un seul essai, cartes de 1 à 20 minutes. Les cartes longues ne sont pas mesurées.
+- `prreview` est retirée après coup : la carte réécrite contredisait un test caché. Les deux bras avaient raté ce seul test.
+- `capacity`, bras OMR, est comptée réussie après relecture : le test caché simulait une valeur à un endroit que le code d'OMR ne lisait pas. Avec la valeur simulée aux deux endroits, 105 tests sur 105 passent. Sans cette correction, OMR est à 8 sur 10.
+- Un premier essai de `draft` est écarté et rejoué : les deux bras se disputaient le même port. Une douzième carte a été retirée avant tout essai, car son test de référence échouait.
+
+Lanceur : `tools/savings/hermes_cards.py`. Résultats agrégés : `tools/savings/hermes-cards-20261223.json`.
 
 ## Cas havesome-sdd avec Claude : éco, équilibré, qualité (protocole fixé le 22/12, pas encore mesuré)
 

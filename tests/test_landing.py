@@ -50,12 +50,13 @@ class Page(HTMLParser):
 
 
 class LandingContract(unittest.TestCase):
-    def assert_no_remote_loads(self, page, guides=0):
+    def assert_no_remote_loads(self, page, guides=0, savings=0):
         for asset in page.assets:
             self.assertTrue(not asset or (asset.startswith("/") and not asset.startswith("//")), asset)
-        self.assertEqual(page.remote, [
+        self.assertCountEqual(page.remote, [
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "header-github", False, True),
             *[("a", "href", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "", False, False)] * guides,
+            *[("a", "href", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md", "text-link", False, False)] * savings,
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "source-materials github-unavailable", True, False),
         ])
 
@@ -103,7 +104,7 @@ class LandingContract(unittest.TestCase):
                 self.assertEqual(images[f"/assets/app/{name}.webp"].get("loading"), "lazy")
             self.assertIn('id="release-data"', html)
             self.assertIn('id="ui-copy"', html)
-            self.assert_no_remote_loads(page, guides=2)
+            self.assert_no_remote_loads(page, guides=2, savings=1)
             expected = "Arrêtez de choisir un modèle. OMR choisit à chaque requête." if lang == "fr" else "Stop picking models. OMR picks per request."
             self.assertIn(expected, " ".join(" ".join(page.text).split()))
 
@@ -146,6 +147,37 @@ class LandingContract(unittest.TestCase):
             for old in ("1.4084", "1,4084", "0.2819", "0,2819", "79%", "79 %", "savings-method"):
                 self.assertNotIn(old, section)
 
+    def test_claude_benchmark_data_matches_sources(self):
+        specs = (
+            ("claude-swebench-2026-12-22.json", "results-claude-hard-2026-12-22.json", ("opus", "omr", "haiku")),
+            ("claude-direct-omr-2026-12-23.json", "hermes-cards-20261223.json", ("direct", "omr")),
+        )
+        for target, original, arms in specs:
+            with self.subTest(target=target):
+                path = SITE / "assets/savings" / target
+                self.assertTrue(path.is_file(), f"Missing benchmark data: {target}")
+                result = json.loads(path.read_text())
+                source = json.loads((ROOT / "tools/savings" / original).read_text())
+                cases = source["tasks"] if "tasks" in source else source["cases"]
+                self.assertEqual(result["task_count"], len(cases))
+                self.assertEqual(set(result["arms"]), set(arms))
+                for name in arms:
+                    arm = result["arms"][name]
+                    self.assertEqual(len(arm["tasks"]), len(cases))
+                    self.assertEqual({entry["task"] for entry in arm["tasks"]}, set(cases))
+                    for entry in arm["tasks"]:
+                        case = cases[entry["task"]][name]
+                        if isinstance(case, list):
+                            case = case[0]
+                            self.assertEqual(entry["solved"], case["passed"])
+                            self.assertEqual(entry["usd"], case["usd"])
+                        else:
+                            self.assertEqual(entry["solved"], bool(case["success"]))
+                            self.assertAlmostEqual(entry["usd"], case["claude_usd"] + case["codex_usd"])
+                    totals = source["by_group"]["all"][name] if "by_group" in source else source["arms"][name]
+                    self.assertEqual(arm["solved"], totals.get("solved", totals.get("success")))
+                    self.assertAlmostEqual(arm["usd"], totals["usd"] if "usd" in totals else totals["claude_usd"] + totals["codex_usd"])
+
     def test_built_locales_resources_and_exact_download_bytes(self):
         if "--built" not in sys.argv: self.skipTest("build output checked by npm test --built")
         for lang, file in (("en", "index.html"), ("en", "en/index.html"), ("fr", "fr/index.html")):
@@ -154,7 +186,7 @@ class LandingContract(unittest.TestCase):
             self.assertEqual(page.lang, lang)
             self.assertEqual(len(page.ids), len(set(page.ids)))
             self.assertIn('tabindex="-1"', html)
-            self.assert_no_remote_loads(page, guides=2)
+            self.assert_no_remote_loads(page, guides=2, savings=1)
             self.assertNotIn("<!--release-data-->", html)
             self.assertNotIn("<!--packages-->", html)
             self.assertNotIn("<!--tbench", html)
@@ -164,7 +196,8 @@ class LandingContract(unittest.TestCase):
             saved = round((sol - omr) / sol * 100)
             text = " ".join(" ".join(page.text).split())
             expected = (f"${sol:.2f}", f"${omr:.2f}", "17/30 solved", "16/30 solved", f"{saved}%") if lang == "en" else (f"{sol:.2f}".replace(".", ",") + " $", f"{omr:.2f}".replace(".", ",") + " $", "17/30 résolues", "16/30 résolues", f"{saved} %")
-            for value in expected:
+            claude_expected = ("$3.70", "$1.89", "$0.13", "14/15 solved", "10/15 solved", "49%", "$5.03", "$1.74", "10/10 passed", "9/10 passed", "65%") if lang == "en" else ("3,70 $", "1,89 $", "0,13 $", "14/15 résolues", "10/15 résolues", "49 %", "5,03 $", "1,74 $", "10/10 réussies", "9/10 réussies", "65 %")
+            for value in (*expected, *claude_expected):
                 self.assertIn(value, text)
             for asset in page.assets:
                 if not asset: continue
@@ -174,10 +207,10 @@ class LandingContract(unittest.TestCase):
                 if link.startswith("/downloads/"):
                     self.assertRegex(link, r"^/downloads/[0-9A-Za-z.-]+/omr-[0-9A-Za-z.-]+\.(?:dmg|exe|msi|deb|AppImage)(?:\.sha256)?$")
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
-                elif link == "/assets/savings/terminal-bench-2.0-2026-11-18.json":
+                elif link in ("/assets/savings/terminal-bench-2.0-2026-11-18.json", "/assets/savings/claude-swebench-2026-12-22.json", "/assets/savings/claude-direct-omr-2026-12-23.json"):
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
                 else:
-                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md") or (link.startswith("#") and link[1:] in page.ids), link)
+                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md") or (link.startswith("#") and link[1:] in page.ids), link)
             release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.S)
             if release_match is None: self.fail("Missing built release data")
             release = json.loads(release_match[1])

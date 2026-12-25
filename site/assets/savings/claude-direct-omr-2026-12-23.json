@@ -1,0 +1,121 @@
+{
+  "benchmark": "Real development tasks",
+  "date": "2026-12-23",
+  "task_count": 10,
+  "arms": {
+    "direct": {
+      "model": "claude-haiku-5-5 / claude-sonnet-5-6 / gpt-6.1-terra",
+      "solved": 10,
+      "usd": 5.03,
+      "tasks": [
+        {
+          "task": "archived",
+          "solved": true,
+          "usd": 0.34
+        },
+        {
+          "task": "capacity",
+          "solved": true,
+          "usd": 1.12
+        },
+        {
+          "task": "controls",
+          "solved": true,
+          "usd": 0.36
+        },
+        {
+          "task": "defaultcode",
+          "solved": true,
+          "usd": 0.28
+        },
+        {
+          "task": "draft",
+          "solved": true,
+          "usd": 0.18
+        },
+        {
+          "task": "evalalert",
+          "solved": true,
+          "usd": 0.43
+        },
+        {
+          "task": "fallback",
+          "solved": true,
+          "usd": 0.47
+        },
+        {
+          "task": "gateway",
+          "solved": true,
+          "usd": 0.5
+        },
+        {
+          "task": "images",
+          "solved": true,
+          "usd": 0.83
+        },
+        {
+          "task": "ranges",
+          "solved": true,
+          "usd": 0.5
+        }
+      ]
+    },
+    "omr": {
+      "model": "gpt-6.1-terra",
+      "solved": 9,
+      "usd": 1.74,
+      "tasks": [
+        {
+          "task": "archived",
+          "solved": true,
+          "usd": 0.08
+        },
+        {
+          "task": "capacity",
+          "solved": true,
+          "usd": 0.3
+        },
+        {
+          "task": "controls",
+          "solved": false,
+          "usd": 0.4
+        },
+        {
+          "task": "defaultcode",
+          "solved": true,
+          "usd": 0.09
+        },
+        {
+          "task": "draft",
+          "solved": true,
+          "usd": 0.17
+        },
+        {
+          "task": "evalalert",
+          "solved": true,
+          "usd": 0.11
+        },
+        {
+          "task": "fallback",
+          "solved": true,
+          "usd": 0.13
+        },
+        {
+          "task": "gateway",
+          "solved": true,
+          "usd": 0.16
+        },
+        {
+          "task": "images",
+          "solved": true,
+          "usd": 0.19
+        },
+        {
+          "task": "ranges",
+          "solved": true,
+          "usd": 0.11
+        }
+      ]
+    }
+  }
+}

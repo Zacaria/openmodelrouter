@@ -32,7 +32,7 @@
         <nav aria-label="Main navigation" class="desktop-nav">
           <a href="#route">How it works</a><a href="#claude">Claude Code</a
           ><a href="#effort">Effort</a><a href="#recu">Receipts</a
-          ><a href="#savings">Terminal-Bench</a
+          ><a href="#savings">Benchmarks</a
           ><a href="#fonctionnement">Get started</a><a href="#faq">FAQ</a>
         </nav>
         <div class="header-right">
@@ -93,7 +93,7 @@
       >
         <a href="#route">How it works</a><a href="#claude">Claude Code</a
         ><a href="#effort">Effort</a><a href="#recu">Receipts</a
-        ><a href="#savings">Terminal-Bench</a
+        ><a href="#savings">Benchmarks</a
         ><a href="#fonctionnement">Get started</a><a href="#faq">FAQ</a
         ><a href="#disponibilite">Download</a>
       </nav>
@@ -409,6 +409,105 @@ claude --model omr/economy</code></pre>
                 >Results for each task (JSON)</a
               >
             </p>
+          </div>
+        </div>
+        <div class="wrap savings-layout savings-block">
+          <div>
+            <p class="eyebrow">Claude models</p>
+            <h2>SWE-bench <em>Verified</em></h2>
+            <p class="savings-lead"><!--swe-lead--></p>
+          </div>
+          <div class="savings-body">
+            <ul
+              class="tbench-chart"
+              aria-label="Cost per setup on SWE-bench Verified"
+            >
+              <!--swe-chart-->
+            </ul>
+            <p class="tbench-method">
+              15 real tickets from Python projects run through Claude Code on 22
+              December 2026, 1 attempt per task, through the OMR command-line
+              gateway. Cost is the tokens used, priced at API rates. OMR picked
+              Sonnet 5.6 for all 15 tasks.
+              <a
+                class="text-link"
+                href="/assets/savings/claude-swebench-2026-12-22.json"
+                >Results for each task (JSON)</a
+              >
+            </p>
+            <details class="savings-details">
+              <summary>What does 14/15 mean?</summary>
+              <p>
+                Each task is a real ticket from Django, matplotlib, pytest,
+                Sphinx or SymPy: the agent gets the ticket text and the code,
+                without the tests.
+              </p>
+              <p>
+                A task is solved when the dataset’s hidden tests pass on its
+                patch.
+              </p>
+              <p>
+                7 tasks are easy and 8 are hard: this score does not carry over
+                to all of SWE-bench.
+              </p>
+              <p>
+                With one attempt per task, a gap of one or two tasks can flip on
+                the next run.
+              </p>
+              <p>
+                Haiku first, then Opus on failure, would give 15/15 for $1.50.
+                This is computed from these runs, not run, and assumes you know
+                that Haiku failed.
+              </p>
+            </details>
+          </div>
+        </div>
+        <div class="wrap savings-layout savings-block">
+          <div>
+            <p class="eyebrow">Claude direct vs OMR</p>
+            <h2>10 <em>real</em> tasks</h2>
+            <p class="savings-lead"><!--direct-lead--></p>
+          </div>
+          <div class="savings-body">
+            <ul
+              class="tbench-chart"
+              aria-label="Cost per setup on 10 real tasks"
+            >
+              <!--direct-chart-->
+            </ul>
+            <p class="tbench-method">
+              10 development tasks taken from our projects, replayed on 23
+              December 2026 and judged by tests the agent cannot see. 1 run per
+              task, with one retry on failure. Claude direct: Haiku or Sonnet,
+              with code delegated to GPT-6.1 Terra. OMR picked GPT-6.1 Terra for
+              every request. Cost at API rates.
+              <a
+                class="text-link"
+                href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md"
+                >Full method</a
+              >
+              <a
+                class="text-link"
+                href="/assets/savings/claude-direct-omr-2026-12-23.json"
+                >Results for each task (JSON)</a
+              >
+            </p>
+            <details class="savings-details">
+              <summary>What does 9/10 mean?</summary>
+              <p>
+                A task passes when the hidden tests pass and no existing test
+                breaks.
+              </p>
+              <p>On the first try: 9 tasks for Claude direct, 8 for OMR.</p>
+              <p>
+                One of OMR’s passes was counted after fixing a hidden test;
+                without it, OMR is at 8.
+              </p>
+              <p>
+                Tasks take 1 to 20 minutes; longer ones are not measured. A
+                one-task gap does not separate the two.
+              </p>
+            </details>
           </div>
         </div>
       </section>

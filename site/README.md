@@ -2,7 +2,7 @@
 
 Site statique EN/FR servi sur https://open-model-router.vercel.app/. `src/templates/en.html` et `fr.html` sont les gabarits éditables, `src/ready.css` le style, `src/ready.mjs` (publié sous `landing.mjs`) les téléchargements, le menu et la copie du checksum, `language-routing.js` la préférence de langue. `scripts/render-ready.ts` injecte les métadonnées des paquets. Aucun framework client, backend, compte, analytics ni police distante. Seuls liens externes : le dépôt GitHub public.
 
-Palette sombre, Space Grotesk, DM Sans et IBM Plex Mono servies localement (`THIRD-PARTY-NOTICES.md`). Les captures `assets/app/*.webp` montrent le frontend Desktop réel construit depuis les sources de Desktop 0.3.6, avec des données synthétiques injectées par un banc local ; elles ne montrent ni compte ni conversation réels. `status` montre État, `effort` Profils & règles, `inspector` et `receipt` l'Inspecteur. Le comparatif Terminal-Bench lit `assets/savings/terminal-bench-2.0-2026-11-18.json`.
+Palette sombre, Space Grotesk, DM Sans et IBM Plex Mono servies localement (`THIRD-PARTY-NOTICES.md`). Les captures `assets/app/*.webp` montrent le frontend Desktop réel construit depuis les sources de Desktop 0.3.6, avec des données synthétiques injectées par un banc local ; elles ne montrent ni compte ni conversation réels. `status` montre État, `effort` Profils & règles, `inspector` et `receipt` l'Inspecteur. Les comparatifs lisent les trois fichiers JSON dans `assets/savings/` : Terminal-Bench, SWE-bench Claude et Claude direct contre OMR.
 
 ## Vérifier localement
 
