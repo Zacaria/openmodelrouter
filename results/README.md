@@ -79,6 +79,12 @@ Les tâches changent d'une campagne à l'autre : ce tableau décrit les données
 | [2026-12-25 · cache-rewrites](hermes-chats/2026-12-25__cache-rewrites/) | Pourquoi les discussions réécrivent autant leur cache | `pause`, `compaction`, `elagage`, `changement-modele`, `premiere-requete`, `redemarrage`, `gros-ajout`, `inexplique` | agrégats |
 | [2026-12-25 · effort-per-message](hermes-chats/2026-12-25__effort-per-message/) | Choisir le niveau de réflexion à chaque message : essai hors ligne | `observe`, `trois-niveaux`, `low-seulement` | agrégats |
 
+### Miroir Docker Hermes (conversations longues)
+
+| Campagne | Ce qui est comparé | Bras | Essais (comptés) |
+|---|---|---|---:|
+| [2026-12-25 · baseline](hermes-mirror/2026-12-25__baseline/) | 3 conversations longues synthétiques de 12 tours : bras témoin Opus seul | `baseline` | 3 (3) |
+
 ### SWE-bench en conversation de 7 messages
 
 | Campagne | Ce qui est comparé | Bras | Essais (comptés) |

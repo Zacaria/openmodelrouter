@@ -1,0 +1,3 @@
+name: bench-usage
+version: 1.0.0
+description: Appends the token usage of every model call to /out/calls.jsonl. No text.

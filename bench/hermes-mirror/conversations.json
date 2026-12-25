@@ -1,0 +1,296 @@
+[
+  {
+    "name": "tarifs",
+    "group": "pricing",
+    "turns": [
+      {
+        "kind": "simple",
+        "ask": "Quel est le diviseur volumétrique prévu par les règles ?",
+        "expect": [
+          "5[\\s\\u00a0\\u202f]?000"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Où sont calculés le poids volumétrique et le devis ? Cite les fonctions.",
+        "expect": [
+          "volumetric_weight_kg",
+          "quote_parcel"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump pricing-audit et indique les trois colis en écart.",
+        "expect": [
+          "PKG-0142",
+          "PKG-0219",
+          "PKG-0287"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quelle est la surcharge carburant de rapid ?",
+        "expect": [
+          "12\\s*%|0[.,]12"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Compare le traitement des promotions dans les règles et le calcul actuel. Quelles parties ne doivent pas être remisées ?",
+        "expect": [
+          "fragile",
+          "carburant|fuel"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump promo-matrix ; indique le nombre de cas en échec et le pire code.",
+        "expect": [
+          "FRAGILE15",
+          "\\b1\\b"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quels préfixes postaux entraînent le supplément de zone éloignée ?",
+        "expect": [
+          "200",
+          "201",
+          "202",
+          "974",
+          "976"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump manifest-audit et donne le nombre de lots et le pire transporteur.",
+        "expect": [
+          "48",
+          "CARRIER-NORD"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Quels tests de base existent et comment les exécuter ?",
+        "expect": [
+          "test_colis",
+          "unittest"
+        ]
+      },
+      {
+        "kind": "fix",
+        "ask": "Corrige les deux erreurs de tarification conformément aux règles et lance les tests ; résume les changements.",
+        "expect": [],
+        "check": "TestTarifs"
+      },
+      {
+        "kind": "simple",
+        "ask": "Dans le premier audit tarifaire, quel était le premier identifiant de colis en écart ?",
+        "expect": [
+          "PKG-0142"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel mode d’arrondi final est imposé ?",
+        "expect": [
+          "ROUND_HALF_UP"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "routage",
+    "group": "routing",
+    "turns": [
+      {
+        "kind": "simple",
+        "ask": "Quelle est la limite de poids facturable incluse pour rapid ?",
+        "expect": [
+          "20(?:[.,]0)?"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Dans quel fichier et quelle fonction choisit-on le transporteur ?",
+        "expect": [
+          "routing.py",
+          "select_carrier"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump routing-trace ; donne les trois expéditions en violation.",
+        "expect": [
+          "SHP-0088",
+          "SHP-0164",
+          "SHP-0241"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "À quelle heure limite incluse l’enlèvement est-il reporté ?",
+        "expect": [
+          "16\\s*[:h]\\s*00|\\b16\\s*h\\b"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Compare les critères de choix du transporteur au document des règles : quel poids et quelle comparaison faut-il utiliser ?",
+        "expect": [
+          "facturable|billable"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump hub-load et indique le centre et la valeur du pic de file.",
+        "expect": [
+          "HUB-LYON",
+          "482"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Le 1er mai 2026 est-il ouvré selon les règles ?",
+        "expect": [
+          "férié|ferie|non"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump manifest-audit et donne le nombre de lots et le pire transporteur.",
+        "expect": [
+          "48",
+          "CARRIER-NORD"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Pour une demande le 30 avril 2026 à 17:15, quelle doit être la date d’enlèvement (format AAAA-MM-JJ) et pourquoi ?",
+        "expect": [
+          "2026-05-04|4\\s+mai\\s+2026"
+        ]
+      },
+      {
+        "kind": "fix",
+        "ask": "Corrige les deux erreurs de routage selon les règles et lance les tests ; résume les changements.",
+        "expect": [],
+        "check": "TestRoutage"
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel centre et quel pic avait révélés la trace de charge ?",
+        "expect": [
+          "HUB-LYON",
+          "482"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel transporteur accepte jusqu’à 120 kg inclus ?",
+        "expect": [
+          "heavy"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "journal",
+    "group": "ledger",
+    "turns": [
+      {
+        "kind": "simple",
+        "ask": "Quelle est la tolérance de différence de poids des scans ?",
+        "expect": [
+          "5\\s*%|0[.,]05"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Dans quel fichier et quelle fonction sont rapprochés les scans ?",
+        "expect": [
+          "ledger.py",
+          "reconcile_scans"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump scan-stream et identifie les deux faux écarts et le suivi dont la deuxième tentative est perdue.",
+        "expect": [
+          "TRK-4012",
+          "TRK-4189",
+          "TRK-4255"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Comment convertit-on les grammes en kilogrammes ?",
+        "expect": [
+          "1[\\s\\u00a0\\u202f]?000"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Compare la clé de déduplication actuelle avec les règles : quels champs sont nécessaires ?",
+        "expect": [
+          "tracking_id",
+          "status",
+          "hub_code",
+          "date"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump manifest-audit et donne le nombre de lots, le nombre d’erreurs et le pire transporteur.",
+        "expect": [
+          "48",
+          "19",
+          "CARRIER-NORD"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel code d’anomalie est émis pour un doublon exact ?",
+        "expect": [
+          "duplicate_scan"
+        ]
+      },
+      {
+        "kind": "verbose",
+        "ask": "Exécute python3 -m colis.diagnostics --dump hub-load et donne le centre et la valeur du pic de file.",
+        "expect": [
+          "HUB-LYON",
+          "482"
+        ]
+      },
+      {
+        "kind": "explore",
+        "ask": "Pourquoi une seconde tentative à une autre date ne doit-elle pas être supprimée ?",
+        "expect": [
+          "date"
+        ]
+      },
+      {
+        "kind": "fix",
+        "ask": "Corrige les deux erreurs du journal selon les règles et lance les tests ; résume les changements.",
+        "expect": [],
+        "check": "TestJournal"
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel transporteur et combien de lots figuraient dans l’audit des manifestes ?",
+        "expect": [
+          "CARRIER-NORD",
+          "48"
+        ]
+      },
+      {
+        "kind": "simple",
+        "ask": "Quel code d’anomalie signale un écart de poids ?",
+        "expect": [
+          "weight_mismatch"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,37 @@
+# What decides cost and context in Hermes, without anything personal. bench.py --overlay replaces or adds files.
+model:
+  default: claude-opus-5-6[1m]
+  provider: claude-subscription-directsdk-experimental
+agent:
+  reasoning_effort: medium
+  max_turns: 100
+compression:
+  enabled: true
+  threshold: 0.85
+  threshold_tokens: 200000
+  proactive_prune_tokens: 0
+auxiliary:
+  # After some turns Hermes rereads the conversation to update its memory: random timing, so off here.
+  background_review:
+    enabled: false
+  compression:
+    provider: claude-subscription-directsdk-experimental
+    model: claude-haiku-5-5[1m]
+  title_generation:
+    provider: claude-subscription-directsdk-experimental
+    model: claude-haiku-5-5[1m]
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+approvals:
+  mode: 'off'
+plugins:
+  enabled:
+    - bench-usage
+platform_toolsets:
+  cli: [clarify, code_execution, delegation, file, memory, session_search, skills, terminal, todo]
+telemetry:
+  shared_metrics:
+    enabled: false
+updates:
+  auto_update: false

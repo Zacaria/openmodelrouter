@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-mirror",
+  "campaign": "baseline",
+  "date": "2026-12-25",
+  "title": "Conversations longues dans le miroir Docker Hermes : bras témoin Opus",
+  "question": "Quels sont le taux de réussite, le profil de cache, le pic de contexte et le coût API estimé d'Hermes seul sur 3 conversations longues multi-tâches avant toute optimisation OMR v2 ?",
+  "verdict": "En mode témoin (`claude-opus-5-6`, effort `medium`), Hermes réussit les 3 conversations (36/36 tours, 3/3 correctifs) en 542,4 s et 57 requêtes pour 2,3525 $ au tarif API, avec un pic de contexte entre 56 327 et 93 358 tokens dominé par les sorties verbeuses.",
+  "method": "Conteneur Docker jetable par conversation (`bench/hermes-mirror/`, image `nousresearch/hermes-agent:v1.0.8` + plugin `claude-subscription-directsdk-experimental`, `HERMES_HOME` isolé en `/tmp/hermes`). Même session reprise tour par tour (`hermes chat --resume`) sur 12 tours synthétiques par scénario (`simple`, `explore`, `verbose`, `fix`). Vérification par motifs attendus et tests unitaires cachés injectés en mémoire ; compteurs de tokens collectés par le hook `bench-usage` sans enregistrer de texte.",
+  "limits": [
+    "Une seule série sur 3 conversations synthétiques Python : mesure de référence avant l'ajout des bras OMR v2.",
+    "Les coûts sont estimés aux tarifs publics de l'API Claude (cache 1 h et 5 min selon `cache_write_by_ttl`) ; l'exécution réelle utilise un abonnement Claude.",
+    "Un premier passage de `journal` a échoué sur une borne flottante IEEE-754 du test caché (`abs(2.1 - 2) / 2 > 0.05`) ; le test a été corrigé sur une borne binaire exacte avant publication puis `journal` a été relancé."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 3,
+    "source": "bench/hermes-mirror/conversations.json (dépôt synthétique colis)",
+    "selection": "Les 3 scénarios longs de 12 tours (`tarifs`, `routage`, `journal`) couvrant questions simples, exploration, traces verbeuses >= 20 Ko, correctif vérifié par tests cachés et rappel."
+  },
+  "arms": {
+    "baseline": "Hermes isolé sur `claude-opus-5-6[1m]` (effort `medium`), sans OMR."
+  },
+  "versions": {
+    "client": "Hermes Agent v1.0.8 (image officielle)",
+    "gateway": null,
+    "harness": "bench/hermes-mirror/bench.py",
+    "decider": null
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {
+      "input": 4.0,
+      "cache_read": 0.2,
+      "cache_write": 8.0,
+      "output": 20.0,
+      "note": "cache_write : écriture en cache d'une heure (5,0 $/M en 5 min si rapporté par `cache_write_by_ttl`)."
+    }
+  },
+  "cost_source": "Tokens et durée de cache rapportés par Hermes (`post_api_request` / `post_auxiliary_call`), valorisés aux tarifs publics de l'API Claude.",
+  "quota": null,
+  "details_fields": {
+    "turns": "Nombre total de tours exécutés dans la conversation.",
+    "turns_passed": "Nombre de tours ayant réussi leurs contrôles.",
+    "fix_passed": "Vrai si le tour de correctif passe les tests unitaires cachés.",
+    "tools": "Nombre total d'appels d'outils sur la conversation.",
+    "peak_context_tokens": "Pic de tokens de contexte (entrée + cache lu + cache écrit) atteint sur un appel de la conversation.",
+    "cache_hit_ratio": "Part de l'entrée totale relue depuis le cache sur l'ensemble de la conversation.",
+    "per_turn": "Métriques par tour (numéro, type, réussite, requêtes, outils, tokens d'entrée/cache/sortie, pic de contexte, coût USD, durée)."
+  },
+  "published": [
+    {
+      "doc": "bench/hermes-mirror/README.md",
+      "text": "| **Total (baseline)** | **3/3 (36/36)** | **57** | **41** | **1 236** | **2 793 109** | **185 319** | **93 358** | **542,4 s** | **2,3525 $** |",
+      "where": {
+        "arm": "baseline"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "3",
+        "requests": "57",
+        "seconds": "542.4",
+        "usd": "2.3525"
+      }
+    },
+    {
+      "doc": "bench/hermes-mirror/README.md",
+      "text": "| `tarifs` | 12/12 | 19 | 14 | 412 | 886 619 | 60 901 | 73 138 | 186,6 s | 0,7791 $ |",
+      "where": {
+        "arm": "baseline",
+        "task": "tarifs"
+      },
+      "view": "final",
+      "values": {
+        "requests": "19",
+        "seconds": "186.6",
+        "usd": "0.7791"
+      }
+    },
+    {
+      "doc": "bench/hermes-mirror/README.md",
+      "text": "| `routage` | 12/12 | 20 | 15 | 414 | 1 167 133 | 80 881 | 93 358 | 179,0 s | 0,9790 $ |",
+      "where": {
+        "arm": "baseline",
+        "task": "routage"
+      },
+      "view": "final",
+      "values": {
+        "requests": "20",
+        "seconds": "179.0",
+        "usd": "0.9790"
+      }
+    },
+    {
+      "doc": "bench/hermes-mirror/README.md",
+      "text": "| `journal` | 12/12 | 18 | 12 | 410 | 739 357 | 43 537 | 56 327 | 176,8 s | 0,5944 $ |",
+      "where": {
+        "arm": "baseline",
+        "task": "journal"
+      },
+      "view": "final",
+      "values": {
+        "requests": "18",
+        "seconds": "176.8",
+        "usd": "0.5944"
+      }
+    }
+  ]
+}
