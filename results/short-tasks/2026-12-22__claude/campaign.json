@@ -1,0 +1,998 @@
+{
+  "schema": 1,
+  "benchmark": "short-tasks",
+  "campaign": "claude",
+  "date": "2026-12-22",
+  "title": "Modèles Claude sur 20 tâches courtes : Opus partout, OMR ou Haiku",
+  "question": "Avec Claude Code, OMR coûte-t-il moins qu’Opus partout sans tâche ratée, et fait-il mieux qu’un petit modèle fixe ?",
+  "verdict": "OMR coûte 50,9 % de moins qu’Opus sans tâche ratée, mais il a choisi Sonnet partout et Haiku seul résout tout aussi, 14 fois moins cher.",
+  "method": "Claude Code appelle `omr.py serve` qui relaie vers l’API Anthropic avec la connexion claude.ai, sur une VM Linux (tools/savings/claude_run.py). Jeu de validation, mêmes `check.sh` que la mesure GPT, 2 séries par bras. Les bras Opus et OMR s’enchaînent tâche par tâche en alternant l’ordre ; le contrôle Haiku a tourné après.",
+  "limits": [
+    "Petites tâches : elles ne départagent pas les modèles.",
+    "Le bras Haiku a été ajouté après avoir vu les résultats : son coût est comparable, sa durée moins.",
+    "Les rappels `<system-reminder>` de Claude Code poussent les scores dans la bande de Sonnet : Haiku n’a jamais été choisi par OMR, Opus non plus.",
+    "Durées indicatives : VM chargée.",
+    "Coût estimé au prix public de l’API ; les essais utilisent un abonnement."
+  ],
+  "missing": [
+    "Deux essais coupés par une limite de temps de l’outil de lancement ont été repris de zéro : rien n’en reste, ni ligne ni tokens.",
+    "Quota d’abonnement consommé : non mesuré."
+  ],
+  "task_set": {
+    "count": 20,
+    "source": "Tâches écrites pour ce test (tools/savings/tasks/validation/).",
+    "selection": "Les 20 tâches de validation (21–40) de la mesure GPT du 18/11."
+  },
+  "arms": {
+    "opus": "`claude-opus-5-6` partout, `medium`.",
+    "omr": "OMR, décideur s1d1 : Haiku `low` sous 0,2, Sonnet `medium` sous 0,625, Opus `medium` au-delà.",
+    "haiku": "`claude-haiku-5-5` partout, `low` (contrôle)."
+  },
+  "versions": {
+    "client": "Claude Code 2.1.354",
+    "gateway": "omr.py serve",
+    "harness": "tools/savings/claude_run.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {
+      "input": 4,
+      "cache_read": 0.2,
+      "cache_write": 8,
+      "output": 20,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "cache_read": 0.1,
+      "cache_write": 4,
+      "output": 10,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": 0.2,
+      "output": 0.5,
+      "note": "cache_write : écriture en cache d’une heure. Au-delà de 100 000 tokens d’entrée par requête : entrée 0,50, écriture 1 h 1,00, cache lu 0,05, sortie 2,50."
+    }
+  },
+  "cost_source": "Tokens des reçus OMR au prix public de l’API (tools/savings/claude_run.py).",
+  "quota": null,
+  "details_fields": {
+    "decider_score": "Score de complexité donné par le décideur d’OMR à la première requête ; `null` quand le bras fixe le modèle.",
+    "turns": "Tours de l’agent ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 20, 20 | 81",
+      "where": {
+        "arm": "opus",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests": "81"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 20, 20 | 81, 85 | 0,21 M, 0,21 M | 1,63 M, 1,73 M | 18 568, 19 618 | 2,3861 $, 2,4448 $ | **2,4154 $** | 257 s |",
+      "where": {
+        "arm": "opus",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "2.3861"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 20, 20 | 81, 85 | 0,21 M, 0,21 M | 1,63 M, 1,73 M | 18 568, 19 618 | 2,3861 $, 2,4448 $ | **2,4154 $** | 257 s |",
+      "where": {
+        "arm": "opus",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "requests": "85",
+        "usd": "2.4448"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 20, 20 | 81, 85 | 0,21 M, 0,21 M | 1,63 M, 1,73 M | 18 568, 19 618 | 2,3861 $, 2,4448 $ | **2,4154 $** | 257 s |",
+      "where": {
+        "arm": "opus"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "2.4154"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 20, 20 | 89",
+      "where": {
+        "arm": "omr",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests": "89"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 20, 20 | 89, 95 | 0,21 M, 0,21 M | 1,82 M, 1,96 M | 14 278, 16 625 | 1,1593 $, 1,2111 $ | **1,1852 $** | 233 s |",
+      "where": {
+        "arm": "omr",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "1.1593"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 20, 20 | 89, 95 | 0,21 M, 0,21 M | 1,82 M, 1,96 M | 14 278, 16 625 | 1,1593 $, 1,2111 $ | **1,1852 $** | 233 s |",
+      "where": {
+        "arm": "omr",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "requests": "95",
+        "usd": "1.2111"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 20, 20 | 89, 95 | 0,21 M, 0,21 M | 1,82 M, 1,96 M | 14 278, 16 625 | 1,1593 $, 1,2111 $ | **1,1852 $** | 233 s |",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "1.1852"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Contrôle : `claude-haiku-5-5` partout (`low`) | 20, 20 | 107",
+      "where": {
+        "arm": "haiku",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests": "107"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Contrôle : `claude-haiku-5-5` partout (`low`) | 20, 20 | 107, 116 | 0,22 M, 0,22 M | 2,25 M, 2,51 M | 33 064, 36 212 | 0,0833 $, 0,0865 $ | **0,0849 $** | 307 s |",
+      "where": {
+        "arm": "haiku",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.0833"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Contrôle : `claude-haiku-5-5` partout (`low`) | 20, 20 | 107, 116 | 0,22 M, 0,22 M | 2,25 M, 2,51 M | 33 064, 36 212 | 0,0833 $, 0,0865 $ | **0,0849 $** | 307 s |",
+      "where": {
+        "arm": "haiku",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "requests": "116",
+        "usd": "0.0865"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Contrôle : `claude-haiku-5-5` partout (`low`) | 20, 20 | 107, 116 | 0,22 M, 0,22 M | 2,25 M, 2,51 M | 33 064, 36 212 | 0,0833 $, 0,0865 $ | **0,0849 $** | 307 s |",
+      "where": {
+        "arm": "haiku"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0849"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `21-release-value` | 0,0864 | 0,0447 | 0,0024 | 6,6 | 5,8 | 5,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "21-release-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0864",
+        "seconds_mean": "6.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `21-release-value` | 0,0864 | 0,0447 | 0,0024 | 6,6 | 5,8 | 5,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "21-release-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0447",
+        "seconds_mean": "5.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `21-release-value` | 0,0864 | 0,0447 | 0,0024 | 6,6 | 5,8 | 5,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "21-release-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0024",
+        "seconds_mean": "5.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `22-batch-default` | 0,1262 | 0,0559 | 0,0041 | 11,8 | 8,5 | 12,7 |",
+      "where": {
+        "arm": "opus",
+        "task": "22-batch-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1262",
+        "seconds_mean": "11.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `22-batch-default` | 0,1262 | 0,0559 | 0,0041 | 11,8 | 8,5 | 12,7 |",
+      "where": {
+        "arm": "omr",
+        "task": "22-batch-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0559",
+        "seconds_mean": "8.5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `22-batch-default` | 0,1262 | 0,0559 | 0,0041 | 11,8 | 8,5 | 12,7 |",
+      "where": {
+        "arm": "haiku",
+        "task": "22-batch-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0041",
+        "seconds_mean": "12.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `23-clamp-value` | 0,1066 | 0,0562 | 0,0037 | 9,2 | 9,5 | 12,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "23-clamp-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1066",
+        "seconds_mean": "9.2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `23-clamp-value` | 0,1066 | 0,0562 | 0,0037 | 9,2 | 9,5 | 12,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "23-clamp-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0562",
+        "seconds_mean": "9.5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `23-clamp-value` | 0,1066 | 0,0562 | 0,0037 | 9,2 | 9,5 | 12,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "23-clamp-value"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "12.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `24-reverse-flag` | 0,1066 | 0,0577 | 0,0051 | 9,9 | 11,4 | 19,7 |",
+      "where": {
+        "arm": "opus",
+        "task": "24-reverse-flag"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1066",
+        "seconds_mean": "9.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `24-reverse-flag` | 0,1066 | 0,0577 | 0,0051 | 9,9 | 11,4 | 19,7 |",
+      "where": {
+        "arm": "omr",
+        "task": "24-reverse-flag"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0577",
+        "seconds_mean": "11.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `24-reverse-flag` | 0,1066 | 0,0577 | 0,0051 | 9,9 | 11,4 | 19,7 |",
+      "where": {
+        "arm": "haiku",
+        "task": "24-reverse-flag"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0051",
+        "seconds_mean": "19.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `25-empty-title` | 0,1074 | 0,0526 | 0,0037 | 8,6 | 8,2 | 10,6 |",
+      "where": {
+        "arm": "opus",
+        "task": "25-empty-title"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1074",
+        "seconds_mean": "8.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `25-empty-title` | 0,1074 | 0,0526 | 0,0037 | 8,6 | 8,2 | 10,6 |",
+      "where": {
+        "arm": "omr",
+        "task": "25-empty-title"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0526",
+        "seconds_mean": "8.2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `25-empty-title` | 0,1074 | 0,0526 | 0,0037 | 8,6 | 8,2 | 10,6 |",
+      "where": {
+        "arm": "haiku",
+        "task": "25-empty-title"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "10.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `26-safe-extension` | 0,1169 | 0,0666 | 0,0039 | 11,1 | 14,9 | 12,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "26-safe-extension"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1169",
+        "seconds_mean": "11.1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `26-safe-extension` | 0,1169 | 0,0666 | 0,0039 | 11,1 | 14,9 | 12,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "26-safe-extension"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0666",
+        "seconds_mean": "14.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `26-safe-extension` | 0,1169 | 0,0666 | 0,0039 | 11,1 | 14,9 | 12,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "26-safe-extension"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0039",
+        "seconds_mean": "12.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `27-header-default` | 0,1152 | 0,0566 | 0,0041 | 10,1 | 10,4 | 12,9 |",
+      "where": {
+        "arm": "opus",
+        "task": "27-header-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1152",
+        "seconds_mean": "10.1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `27-header-default` | 0,1152 | 0,0566 | 0,0041 | 10,1 | 10,4 | 12,9 |",
+      "where": {
+        "arm": "omr",
+        "task": "27-header-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0566",
+        "seconds_mean": "10.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `27-header-default` | 0,1152 | 0,0566 | 0,0041 | 10,1 | 10,4 | 12,9 |",
+      "where": {
+        "arm": "haiku",
+        "task": "27-header-default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0041",
+        "seconds_mean": "12.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `28-group-events` | 0,1149 | 0,0647 | 0,0037 | 9,4 | 13,7 | 11,2 |",
+      "where": {
+        "arm": "opus",
+        "task": "28-group-events"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1149",
+        "seconds_mean": "9.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `28-group-events` | 0,1149 | 0,0647 | 0,0037 | 9,4 | 13,7 | 11,2 |",
+      "where": {
+        "arm": "omr",
+        "task": "28-group-events"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0647",
+        "seconds_mean": "13.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `28-group-events` | 0,1149 | 0,0647 | 0,0037 | 9,4 | 13,7 | 11,2 |",
+      "where": {
+        "arm": "haiku",
+        "task": "28-group-events"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "11.2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `29-duration-format` | 0,1143 | 0,0540 | 0,0039 | 9,7 | 8,7 | 12,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "29-duration-format"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1143",
+        "seconds_mean": "9.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `29-duration-format` | 0,1143 | 0,0540 | 0,0039 | 9,7 | 8,7 | 12,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "29-duration-format"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0540",
+        "seconds_mean": "8.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `29-duration-format` | 0,1143 | 0,0540 | 0,0039 | 9,7 | 8,7 | 12,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "29-duration-format"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0039",
+        "seconds_mean": "12.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `30-weighted-average` | 0,1139 | 0,0591 | 0,0037 | 9,6 | 9,4 | 13,9 |",
+      "where": {
+        "arm": "opus",
+        "task": "30-weighted-average"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1139",
+        "seconds_mean": "9.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `30-weighted-average` | 0,1139 | 0,0591 | 0,0037 | 9,6 | 9,4 | 13,9 |",
+      "where": {
+        "arm": "omr",
+        "task": "30-weighted-average"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0591",
+        "seconds_mean": "9.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `30-weighted-average` | 0,1139 | 0,0591 | 0,0037 | 9,6 | 9,4 | 13,9 |",
+      "where": {
+        "arm": "haiku",
+        "task": "30-weighted-average"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "13.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `31-env-settings` | 0,1433 | 0,0668 | 0,0045 | 17,7 | 15,0 | 14,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "31-env-settings"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1433",
+        "seconds_mean": "17.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `31-env-settings` | 0,1433 | 0,0668 | 0,0045 | 17,7 | 15,0 | 14,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "31-env-settings"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0668",
+        "seconds_mean": "15.0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `31-env-settings` | 0,1433 | 0,0668 | 0,0045 | 17,7 | 15,0 | 14,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "31-env-settings"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0045",
+        "seconds_mean": "14.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `32-js-unique` | 0,1157 | 0,0559 | 0,0037 | 9,9 | 9,6 | 11,3 |",
+      "where": {
+        "arm": "opus",
+        "task": "32-js-unique"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1157",
+        "seconds_mean": "9.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `32-js-unique` | 0,1157 | 0,0559 | 0,0037 | 9,9 | 9,6 | 11,3 |",
+      "where": {
+        "arm": "omr",
+        "task": "32-js-unique"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0559",
+        "seconds_mean": "9.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `32-js-unique` | 0,1157 | 0,0559 | 0,0037 | 9,9 | 9,6 | 11,3 |",
+      "where": {
+        "arm": "haiku",
+        "task": "32-js-unique"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "11.3"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `33-shell-backup` | 0,1616 | 0,0618 | 0,0050 | 24,6 | 12,4 | 18,6 |",
+      "where": {
+        "arm": "opus",
+        "task": "33-shell-backup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1616",
+        "seconds_mean": "24.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `33-shell-backup` | 0,1616 | 0,0618 | 0,0050 | 24,6 | 12,4 | 18,6 |",
+      "where": {
+        "arm": "omr",
+        "task": "33-shell-backup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0618",
+        "seconds_mean": "12.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `33-shell-backup` | 0,1616 | 0,0618 | 0,0050 | 24,6 | 12,4 | 18,6 |",
+      "where": {
+        "arm": "haiku",
+        "task": "33-shell-backup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0050",
+        "seconds_mean": "18.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `34-js-query` | 0,1210 | 0,0585 | 0,0040 | 11,9 | 10,8 | 14,6 |",
+      "where": {
+        "arm": "opus",
+        "task": "34-js-query"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1210",
+        "seconds_mean": "11.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `34-js-query` | 0,1210 | 0,0585 | 0,0040 | 11,9 | 10,8 | 14,6 |",
+      "where": {
+        "arm": "omr",
+        "task": "34-js-query"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0585",
+        "seconds_mean": "10.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `34-js-query` | 0,1210 | 0,0585 | 0,0040 | 11,9 | 10,8 | 14,6 |",
+      "where": {
+        "arm": "haiku",
+        "task": "34-js-query"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0040",
+        "seconds_mean": "14.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `35-csv-records` | 0,1155 | 0,0569 | 0,0040 | 10,9 | 9,9 | 14,4 |",
+      "where": {
+        "arm": "opus",
+        "task": "35-csv-records"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1155",
+        "seconds_mean": "10.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `35-csv-records` | 0,1155 | 0,0569 | 0,0040 | 10,9 | 9,9 | 14,4 |",
+      "where": {
+        "arm": "omr",
+        "task": "35-csv-records"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0569",
+        "seconds_mean": "9.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `35-csv-records` | 0,1155 | 0,0569 | 0,0040 | 10,9 | 9,9 | 14,4 |",
+      "where": {
+        "arm": "haiku",
+        "task": "35-csv-records"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0040",
+        "seconds_mean": "14.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `36-sqlite-balances` | 0,1023 | 0,0582 | 0,0037 | 8,7 | 10,2 | 12,3 |",
+      "where": {
+        "arm": "opus",
+        "task": "36-sqlite-balances"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1023",
+        "seconds_mean": "8.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `36-sqlite-balances` | 0,1023 | 0,0582 | 0,0037 | 8,7 | 10,2 | 12,3 |",
+      "where": {
+        "arm": "omr",
+        "task": "36-sqlite-balances"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0582",
+        "seconds_mean": "10.2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `36-sqlite-balances` | 0,1023 | 0,0582 | 0,0037 | 8,7 | 10,2 | 12,3 |",
+      "where": {
+        "arm": "haiku",
+        "task": "36-sqlite-balances"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0037",
+        "seconds_mean": "12.3"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `37-single-flight` | 0,1366 | 0,0622 | 0,0061 | 19,9 | 11,6 | 27,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "37-single-flight"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1366",
+        "seconds_mean": "19.9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `37-single-flight` | 0,1366 | 0,0622 | 0,0061 | 19,9 | 11,6 | 27,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "37-single-flight"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0622",
+        "seconds_mean": "11.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `37-single-flight` | 0,1366 | 0,0622 | 0,0061 | 19,9 | 11,6 | 27,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "37-single-flight"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0061",
+        "seconds_mean": "27.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `38-rust-dedup` | 0,1198 | 0,0717 | 0,0045 | 12,8 | 21,1 | 24,4 |",
+      "where": {
+        "arm": "opus",
+        "task": "38-rust-dedup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1198",
+        "seconds_mean": "12.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `38-rust-dedup` | 0,1198 | 0,0717 | 0,0045 | 12,8 | 21,1 | 24,4 |",
+      "where": {
+        "arm": "omr",
+        "task": "38-rust-dedup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0717",
+        "seconds_mean": "21.1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `38-rust-dedup` | 0,1198 | 0,0717 | 0,0045 | 12,8 | 21,1 | 24,4 |",
+      "where": {
+        "arm": "haiku",
+        "task": "38-rust-dedup"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0045",
+        "seconds_mean": "24.4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `39-cpp-blocking-queue` | 0,1677 | 0,0620 | 0,0071 | 29,6 | 17,0 | 30,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "39-cpp-blocking-queue"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1677",
+        "seconds_mean": "29.6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `39-cpp-blocking-queue` | 0,1677 | 0,0620 | 0,0071 | 29,6 | 17,0 | 30,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "39-cpp-blocking-queue"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0620",
+        "seconds_mean": "17.0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `39-cpp-blocking-queue` | 0,1677 | 0,0620 | 0,0071 | 29,6 | 17,0 | 30,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "39-cpp-blocking-queue"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0071",
+        "seconds_mean": "30.8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `40-http-health` | 0,1237 | 0,0632 | 0,0039 | 15,2 | 14,7 | 12,8 |",
+      "where": {
+        "arm": "opus",
+        "task": "40-http-health"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.1237",
+        "seconds_mean": "15.2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `40-http-health` | 0,1237 | 0,0632 | 0,0039 | 15,2 | 14,7 | 12,8 |",
+      "where": {
+        "arm": "omr",
+        "task": "40-http-health"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0632",
+        "seconds_mean": "14.7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `40-http-health` | 0,1237 | 0,0632 | 0,0039 | 15,2 | 14,7 | 12,8 |",
+      "where": {
+        "arm": "haiku",
+        "task": "40-http-health"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0039",
+        "seconds_mean": "12.8"
+      }
+    }
+  ]
+}

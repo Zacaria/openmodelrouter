@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-cards",
+  "campaign": "claude-vs-omr",
+  "date": "2026-12-23",
+  "title": "Cartes builder faciles et moyennes : OMR ou Claude direct",
+  "question": "Sur des cartes builder réelles, OMR fait-il aussi bien que Claude direct choisi selon la classe de la carte ?",
+  "verdict": "Claude direct réussit 10 cartes sur 10 et OMR 9, pour 1,74 $ contre 5,03 $ au prix de l’API ; une carte d’écart ne départage pas les routes.",
+  "method": "Cartes terminées, réécrites avec les noms et formats que les tests vérifient. L’agent part du commit précédent, dans un bac à sable, sans voir les tests du vrai correctif. Réussite : ces tests passent et aucun ancien test ne casse ; un échec donne une reprise avec les tests ratés en commentaire. Les deux bras d’une carte tournent en même temps, sauf draft (port fixe).",
+  "limits": [
+    "10 cartes, un seul essai par bras, cartes de 1 à 20 minutes ; les cartes longues ne sont pas mesurées.",
+    "OMR a pris gpt-6.1-terra en effort high pour chaque demande : ce bras mesure « Terra partout ».",
+    "capacity, bras OMR, est comptée réussie après relecture : le test caché simulait une valeur à un endroit que le code ne lisait pas.",
+    "Dans le bras omr, les appels délégués à Terra hors OMR et les appels passés par OMR sont réunis dans une seule entrée de modèle.",
+    "Coût Claude estimé par Hermes, coût GPT aux prix publics avec cache."
+  ],
+  "missing": [
+    "Jetons par modèle non enregistrés pour les 24 essais (seul le total de sortie par essai est connu).",
+    "Niveau de réflexion non relevé par entrée de modèle."
+  ],
+  "task_set": {
+    "count": 11,
+    "source": "cartes builder réelles terminées",
+    "selection": "cartes faciles (classées Haiku) et moyennes (classées Sonnet) ; 10 comparées, 1 retirée après coup ; une douzième retirée avant tout essai car son test de référence échouait"
+  },
+  "arms": {
+    "direct": "Profil builder sur Claude Haiku ou Sonnet selon la carte, code délégué à Terra.",
+    "omr": "Même profil et même délégation sur omr/economy."
+  },
+  "versions": {
+    "client": null,
+    "passerelle": null,
+    "harnais": null,
+    "decideur": null
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0
+    }
+  },
+  "cost_source": "Claude : estimation de Hermes. GPT : jetons aux prix publics avec cache. Total enregistré par essai.",
+  "quota": {
+    "provider": "claude",
+    "before_percent": 8,
+    "after_percent": 9.4,
+    "window": "semaine",
+    "note": "Tous usages du compte confondus. Le quota Codex de la semaine était déjà à 100 % : le bras OMR a tourné sur des crédits."
+  },
+  "details_fields": {
+    "claude_usd": "Coût Claude de l’essai.",
+    "codex_usd": "Coût GPT de l’essai.",
+    "output_tokens": "Jetons de sortie, tous modèles confondus.",
+    "first_pass": "Réussie sans reprise.",
+    "reprises": "Nombre de reprises après échec.",
+    "attempt_seconds": "Durée de chaque tentative.",
+    "omr_calls": "Appels du client vers OMR.",
+    "rejudged": "Verdict corrigé après relecture manuelle."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| Claude direct (Haiku ou Sonnet, code délégué à Terra) | 9 | **10** | 1 | 73,5 min | 4,9 min | 4,37 $ | 0,66 $ | 5,03 $ |",
+      "where": {
+        "arm": "direct"
+      },
+      "view": "final",
+      "values": {
+        "solved": "10",
+        "minutes": "73.5",
+        "minutes_median": "4.9",
+        "usd": "5.03",
+        "usd:gpt-6.1-terra": "0.66"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Claude direct (Haiku ou Sonnet, code délégué à Terra) | 9 | **10** | 1 | 73,5 min | 4,9 min | 4,37 $ | 0,66 $ | 5,03 $ |",
+      "where": {
+        "arm": "direct",
+        "details.first_pass": true
+      },
+      "view": "final",
+      "values": {
+        "trials": "9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Claude direct (Haiku ou Sonnet, code délégué à Terra) | 9 | **10** | 1 | 73,5 min | 4,9 min | 4,37 $ | 0,66 $ | 5,03 $ |",
+      "where": {
+        "arm": "direct",
+        "details.reprises": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `omr/economy` (même profil, même délégation) | 8 | **9** | 2 | 60,0 min | 4,0 min | 0 $ | 1,74 $ | 1,74 $ |",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "9",
+        "minutes": "60.0",
+        "minutes_median": "4.0",
+        "usd": "1.74",
+        "usd:gpt-6.1-terra": "1.74"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `omr/economy` (même profil, même délégation) | 8 | **9** | 2 | 60,0 min | 4,0 min | 0 $ | 1,74 $ | 1,74 $ |",
+      "where": {
+        "arm": "omr",
+        "details.first_pass": true
+      },
+      "view": "final",
+      "values": {
+        "trials": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `omr/economy` (même profil, même délégation) | 8 | **9** | 2 | 60,0 min | 4,0 min | 0 $ | 1,74 $ | 1,74 $ |",
+      "where": {
+        "arm": "omr",
+        "details.reprises": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Faciles, classées Haiku (3) | 3 réussies, 1,37 $ | 2 réussies, 0,76 $ |",
+      "where": {
+        "arm": "direct",
+        "group": "facile"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "3",
+        "usd": "1.37"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Faciles, classées Haiku (3) | 3 réussies, 1,37 $ | 2 réussies, 0,76 $ |",
+      "where": {
+        "arm": "omr",
+        "group": "facile"
+      },
+      "view": "final",
+      "values": {
+        "trials": "3",
+        "solved": "2",
+        "usd": "0.76"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Moyennes, classées Sonnet (7) | 7 réussies, 3,65 $ | 7 réussies, 0,98 $ |",
+      "where": {
+        "arm": "direct",
+        "group": "moyenne"
+      },
+      "view": "final",
+      "values": {
+        "trials": "7",
+        "solved": "7",
+        "usd": "3.65"
+      },
+      "gap": {
+        "usd": {
+          "computed": "3.66",
+          "why": "Le tableau par niveau additionne les coûts Claude et GPT déjà arrondis au centime (3,20 + 0,45)."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Moyennes, classées Sonnet (7) | 7 réussies, 3,65 $ | 7 réussies, 0,98 $ |",
+      "where": {
+        "arm": "omr",
+        "group": "moyenne"
+      },
+      "view": "final",
+      "values": {
+        "trials": "7",
+        "solved": "7",
+        "usd": "0.98"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur 10 cartes réelles rejouées, Claude direct en réussit 10 et OMR 9.",
+      "where": {
+        "arm": "direct"
+      },
+      "view": "final",
+      "values": {
+        "trials": "10",
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur 10 cartes réelles rejouées, Claude direct en réussit 10 et OMR 9.",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "trials": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sans cette correction, OMR est à 8 sur 10.",
+      "where": {
+        "arm": "omr",
+        "details.rejudged": false
+      },
+      "view": "final",
+      "values": {
+        "solved": "8"
+      }
+    }
+  ]
+}

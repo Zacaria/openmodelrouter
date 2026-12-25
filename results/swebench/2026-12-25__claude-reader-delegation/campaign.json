@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "benchmark": "swebench",
+  "campaign": "claude-reader-delegation",
+  "date": "2026-12-25",
+  "title": "Claude Code : déléguer la lecture à un reader Haiku",
+  "question": "Faire enquêter et vérifier un sous-agent Haiku fait-il réussir plus ou coûter moins que Sonnet seul ?",
+  "verdict": "Non : sur les 14 tâches communes, Sonnet avec Haiku résout 13 tâches comme Sonnet seul pour un coût quasi égal (2,0162 $ contre 2,0229 $), et dure plus longtemps ; la délégation n’apporte ni réussite ni économie notable dans cette série.",
+  "method": "Claude Code directement, sans passerelle OMR (tools/savings/claude_delegation.py). Agent principal en effort `medium` ; avec délégation, un sous-agent `reader` (Haiku, outils Read, Glob, Grep, Bash) enquête et vérifie, l’agent principal modifie les sources. Un essai par tâche et par bras ; correctif jugé par les tests SWE-bench dans un conteneur neuf. Les essais pilotes sont gardés et exclus.",
+  "limits": [
+    "Les bras `opus` et `sonnet` comptent 14 tâches, `sonnet-solo` 15 : comparer sur les 14 communes.",
+    "La page compte les deux essais pilotes qu’elle dit exclus. Sans eux, sur les 14 tâches communes, Sonnet avec Haiku coûte 0,3 % de moins que Sonnet seul (et non plus) ; Opus avec Haiku résout 14 tâches sur 14 pour 4,7232 $.",
+    "Une seule série sur des tâches Python choisies sur des résultats GPT.",
+    "Les écritures du reader par Bash ne peuvent être écartées dans aucun essai : aucun outil hors Read, Glob, Grep et Bash n’a été observé, mais cela ne prouve pas la lecture seule.",
+    "Coûts estimés aux prix API ; les essais utilisent un abonnement Claude.",
+    "Durées d’agent, hors vérification finale, indicatives."
+  ],
+  "missing": [
+    "Effort du reader non relevé (30 essais).",
+    "Écritures de fichiers par Bash et effets de bord des tests : non attribuables avec cette télémétrie."
+  ],
+  "task_set": {
+    "count": 15,
+    "source": "SWE-bench Verified.",
+    "selection": "Les 15 tâches de la mesure Claude du 22/12."
+  },
+  "arms": {
+    "opus": "`claude-opus-5-6` avec un reader `claude-haiku-5-5`.",
+    "sonnet": "`claude-sonnet-5-6` avec un reader `claude-haiku-5-5`.",
+    "sonnet-solo": "`claude-sonnet-5-6` seul."
+  },
+  "versions": {
+    "client": "Claude Code 2.1.358",
+    "gateway": null,
+    "harness": "tools/savings/claude_delegation.py",
+    "decider": null
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {
+      "input": 4,
+      "cache_read": 0.2,
+      "cache_write": 8,
+      "output": 20,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "cache_read": 0.1,
+      "cache_write": 4,
+      "output": 10,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": 0.125,
+      "output": 0.5,
+      "note": "cache_write : écriture en cache de 5 minutes (celle du reader). Au-delà de 100 000 tokens d’entrée par requête : entrée 0,50, écriture 5 min 0,625, cache lu 0,05, sortie 2,50."
+    }
+  },
+  "cost_source": "Tokens par modèle et durée de cache rapportés par Claude Code, au prix public de l’API.",
+  "quota": {
+    "provider": "Claude (abonnement)",
+    "before_percent": 54,
+    "after_percent": 60,
+    "window": "hebdomadaire",
+    "note": "Du début des pilotes à la fin de la série ; la série seule va de 55 à 60 %. Relevé pour tout le compte."
+  },
+  "details_fields": {
+    "delegations": "Appels au sous-agent dans l’essai.",
+    "child_requests": "Requêtes Haiku du sous-agent.",
+    "reader_deviations": "Appels d’outil du reader hors Read, Glob, Grep et Bash."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| Opus 5.6 → Haiku 5.5 | 15/15 | 4,885085105 $ | Opus 4,7860228 $ ; Haiku 0,099062305 $ | 30 | 138 | 146,2 s | 351,2 s |",
+      "where": {
+        "arm": "opus"
+      },
+      "view": "final",
+      "values": {
+        "trials": "15",
+        "solved": "15",
+        "usd": "4.885085105",
+        "usd:claude-opus-5-6": "4.7860228",
+        "usd:claude-haiku-5-5": "0.099062305",
+        "requests:claude-haiku-5-5": "138",
+        "seconds_median": "146.2",
+        "seconds_mean": "351.2"
+      },
+      "gap": {
+        "trials": {
+          "computed": "14",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "solved": {
+          "computed": "14",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd": {
+          "computed": "4.723237105",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd:claude-opus-5-6": {
+          "computed": "4.6286078",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd:claude-haiku-5-5": {
+          "computed": "0.094629305",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "requests:claude-haiku-5-5": {
+          "computed": "134",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "seconds_median": {
+          "computed": "149.0",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "seconds_mean": {
+          "computed": "372.2",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sonnet 5.6 → Haiku 5.5 | 14/15 | 2,10211763 $ | Sonnet 1,9926392 $ ; Haiku 0,10947843 $ | 30 | 160 | 163,1 s | 170,5 s |",
+      "where": {
+        "arm": "sonnet"
+      },
+      "view": "final",
+      "values": {
+        "trials": "15",
+        "solved": "14",
+        "usd": "2.10211763",
+        "usd:claude-sonnet-5-6": "1.9926392",
+        "usd:claude-haiku-5-5": "0.10947843",
+        "requests:claude-haiku-5-5": "160",
+        "seconds_median": "163.1",
+        "seconds_mean": "170.5"
+      },
+      "gap": {
+        "trials": {
+          "computed": "14",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "solved": {
+          "computed": "13",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd": {
+          "computed": "2.01623893",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd:claude-sonnet-5-6": {
+          "computed": "1.9127835",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd:claude-haiku-5-5": {
+          "computed": "0.10345543",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "requests:claude-haiku-5-5": {
+          "computed": "151",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "seconds_median": {
+          "computed": "166.4",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "seconds_mean": {
+          "computed": "176.7",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sonnet 5.6 seul | 14/15 | 2,096481 $ | Sonnet 2,096481 $ | 0 | 0 | 55,0 s | 145,5 s |",
+      "where": {
+        "arm": "sonnet-solo"
+      },
+      "view": "final",
+      "values": {
+        "trials": "15",
+        "solved": "14",
+        "usd": "2.096481",
+        "usd:claude-sonnet-5-6": "2.096481",
+        "requests:claude-haiku-5-5": "0",
+        "seconds_median": "55.0",
+        "seconds_mean": "145.5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sonnet avec Haiku résout les mêmes 14 tâches que Sonnet seul, pour 2,1021 $ contre 2,0965 $",
+      "where": {
+        "arm": "sonnet"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "2.1021"
+      },
+      "gap": {
+        "solved": {
+          "computed": "13",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd": {
+          "computed": "2.0162",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sonnet avec Haiku résout les mêmes 14 tâches que Sonnet seul, pour 2,1021 $ contre 2,0965 $",
+      "where": {
+        "arm": "sonnet-solo"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "2.0965"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Opus avec Haiku résout les 15 pour 4,8851 $",
+      "where": {
+        "arm": "opus"
+      },
+      "view": "final",
+      "values": {
+        "solved": "15",
+        "usd": "4.8851"
+      },
+      "gap": {
+        "solved": {
+          "computed": "14",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        },
+        "usd": {
+          "computed": "4.7232",
+          "why": "La page compte l’essai pilote de `pytest-dev__pytest-10081`, qu’elle dit exclu. Ce pilote avait une consigne principale antérieure et des règles de reader plus strictes, et ses notes le déclarent invalide (le reader a écrit des fichiers temporaires par Bash) : il est exclu ici, le bras porte sur 14 tâches."
+        }
+      }
+    }
+  ]
+}

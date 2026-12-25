@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools import results
 from tools.savings import claude_swebench as b
 
 ARMS = ('opus', 'sonnet', 'sonnet-solo')
@@ -21,7 +22,8 @@ HAIKU = 'claude-haiku-5-5'
 
 
 def tasks():
-    published = json.loads((b.HERE / 'results-claude-hard-2026-12-22.json').read_text())['tasks']
+    _, rows = results.load(Path(__file__).resolve().parents[2] / 'results/swebench/2026-12-22__claude-hard')
+    published = {row['task'] for row in results.counted(rows)}
     lines = [line for line in (b.HERE / 'swebench-chat-tasks.txt').read_text().splitlines()
              if line.split('\t')[0] in published]
     names = [line.split('\t')[0] for line in lines]

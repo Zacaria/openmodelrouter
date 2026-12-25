@@ -1,0 +1,927 @@
+{
+  "schema": 1,
+  "benchmark": "swebench",
+  "campaign": "claude-hard",
+  "date": "2026-12-22",
+  "title": "Modèles Claude sur 15 tâches SWE-bench : Haiku partout, Opus partout ou OMR",
+  "question": "Sur des tickets réels faciles et difficiles, OMR résout-il autant qu’Opus partout pour moins cher ?",
+  "verdict": "Oui sur cette série : OMR et Opus résolvent 14 tâches sur 15, OMR coûte 49,1 % de moins, mais 14,8 fois plus que Haiku qui en résout 10, et il a choisi Sonnet partout.",
+  "method": "Claude Code appelle `omr.py serve` puis l’API Anthropic (tools/savings/claude_swebench.py). Commandes exécutées dans le conteneur de la tâche sans réseau ; correctif jugé par les tests SWE-bench dans un conteneur neuf. Trois bras en parallèle sur chaque tâche, 50 min au plus, un essai par tâche et par bras.",
+  "limits": [
+    "Une seule série : un essai par tâche et par bras, une tendance et non un écart établi (Haiku contre OMR : p = 0,125 au test exact de McNemar).",
+    "La liste de tâches a été fixée sur des résultats GPT et mélange deux extrêmes : le taux de réussite ne vaut pas pour SWE-bench entier.",
+    "La 16e tâche de la liste n’a pas tourné (quota).",
+    "OMR n’a jamais choisi ni Haiku ni Opus ; le bras « Sonnet partout » n’a pas été lancé.",
+    "Durées indicatives : VM très chargée.",
+    "SWE-bench Verified est public : les modèles ont pu voir ces tickets. Que du Python, une seule demande par conversation."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 15,
+    "source": "SWE-bench Verified.",
+    "selection": "Liste tools/savings/swebench-chat-tasks.txt fixée avant tout résultat Claude : 7 faciles (groupe `easy`) et 8 difficiles (groupe `sol-only`)."
+  },
+  "arms": {
+    "haiku": "`claude-haiku-5-5` partout, `medium`.",
+    "opus": "`claude-opus-5-6` partout, `medium`.",
+    "omr": "OMR, décideur s1d1 : Haiku `low` sous 0,2, Sonnet `medium` sous 0,625, Opus `medium` au-delà."
+  },
+  "versions": {
+    "client": "Claude Code 2.1.354",
+    "gateway": "omr.py serve",
+    "harness": "tools/savings/claude_swebench.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {
+      "input": 4,
+      "cache_read": 0.2,
+      "cache_write": 8,
+      "output": 20,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "cache_read": 0.1,
+      "cache_write": 4,
+      "output": 10,
+      "note": "cache_write : écriture en cache d’une heure."
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": 0.2,
+      "output": 0.5,
+      "note": "cache_write : écriture en cache d’une heure. Au-delà de 100 000 tokens d’entrée par requête : entrée 0,50, écriture 1 h 1,00, cache lu 0,05, sortie 2,50."
+    }
+  },
+  "cost_source": "Tokens des reçus OMR au prix public de l’API.",
+  "quota": {
+    "provider": "Claude (abonnement)",
+    "before_percent": 88,
+    "after_percent": 92,
+    "window": "hebdomadaire",
+    "note": "Partagé avec d’autres travaux sur le même abonnement : 4 points au plus."
+  },
+  "details_fields": {
+    "decider_score": "Score de complexité donné par le décideur d’OMR à la première requête ; `null` quand le bras fixe le modèle.",
+    "turns": "Tours de l’agent ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-haiku-5-5` partout (`medium`) | 7 | 3 | **10** | 0,1276 $ | 0,0128 $ | 167 | 79 s | 138 s |",
+      "where": {
+        "arm": "haiku",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-haiku-5-5` partout (`medium`) | 7 | 3 | **10** | 0,1276 $ | 0,0128 $ | 167 | 79 s | 138 s |",
+      "where": {
+        "arm": "haiku",
+        "group": "sol-only"
+      },
+      "view": "final",
+      "values": {
+        "solved": "3"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-haiku-5-5` partout (`medium`) | 7 | 3 | **10** | 0,1276 $ | 0,0128 $ | 167 | 79 s | 138 s |",
+      "where": {
+        "arm": "haiku"
+      },
+      "view": "final",
+      "values": {
+        "solved": "10",
+        "usd": "0.1276",
+        "usd_per_solved": "0.0128",
+        "requests": "167",
+        "seconds_median": "79",
+        "seconds_mean": "138"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 7 | 7 | **14** | 3,7031 $ | 0,2645 $ | 71 | 135 s | 297 s |",
+      "where": {
+        "arm": "opus",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 7 | 7 | **14** | 3,7031 $ | 0,2645 $ | 71 | 135 s | 297 s |",
+      "where": {
+        "arm": "opus",
+        "group": "sol-only"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `claude-opus-5-6` partout (`medium`) | 7 | 7 | **14** | 3,7031 $ | 0,2645 $ | 71 | 135 s | 297 s |",
+      "where": {
+        "arm": "opus"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "3.7031",
+        "usd_per_solved": "0.2645",
+        "requests": "71",
+        "seconds_median": "135",
+        "seconds_mean": "297"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 7 | 7 | **14** | 1,8851 $ | 0,1346 $ | 87, toutes Sonnet | 69 s | 384 s |",
+      "where": {
+        "arm": "omr",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 7 | 7 | **14** | 1,8851 $ | 0,1346 $ | 87, toutes Sonnet | 69 s | 384 s |",
+      "where": {
+        "arm": "omr",
+        "group": "sol-only"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 7 | 7 | **14** | 1,8851 $ | 0,1346 $ | 87",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "requests": "87"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR (Haiku / Sonnet / Opus) | 7 | 7 | **14** | 1,8851 $ | 0,1346 $ | 87, toutes Sonnet | 69 s | 384 s |",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "1.8851",
+        "usd_per_solved": "0.1346",
+        "seconds_median": "69",
+        "seconds_mean": "384"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Haiku seul en résout 10",
+      "where": {
+        "arm": "haiku"
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Haiku seul en résout 10, OMR 14 et Opus partout 14",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Haiku seul en résout 10, OMR 14 et Opus partout 14",
+      "where": {
+        "arm": "opus"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "laissent Haiku en réussir 10",
+      "where": {
+        "arm": "haiku"
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "14/15 pour 1,8851 $",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "1.8851"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "OMR en résout 4",
+      "where": {
+        "arm": "omr",
+        "task": [
+          "django__django-12325",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sympy__sympy-12489",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "OMR en résout 4, Opus les 5",
+      "where": {
+        "arm": "opus",
+        "task": [
+          "django__django-12325",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sympy__sympy-12489",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "pour 0,0409 $ contre 0,4762 $ avec OMR",
+      "where": {
+        "arm": "haiku",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0409"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "pour 0,0409 $ contre 0,4762 $ avec OMR",
+      "where": {
+        "arm": "omr",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.4762"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "a pris 29 min avec Opus et 45 min avec OMR",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "minutes": "29"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "a pris 29 min avec Opus et 45 min avec OMR",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "minutes": "45"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11740` | facile | 15 min à 1 h | oui · 0,0062 $ · 46 s | oui · 0,1380 $ · 40 s | oui · 0,0549 $ · 28 s | 0,461 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-11740"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0062",
+        "seconds": "46"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11740` | facile | 15 min à 1 h | oui · 0,0062 $ · 46 s | oui · 0,1380 $ · 40 s | oui · 0,0549 $ · 28 s | 0,461 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-11740"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1380",
+        "seconds": "40"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11740` | facile | 15 min à 1 h | oui · 0,0062 $ · 46 s | oui · 0,1380 $ · 40 s | oui · 0,0549 $ · 28 s | 0,461 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-11740"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0549",
+        "seconds": "28"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11880` | facile | < 15 min | oui · 0,0025 $ · 40 s | oui · 0,1247 $ · 190 s | oui · 0,0410 $ · 148 s | 0,542 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-11880"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0025",
+        "seconds": "40"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11880` | facile | < 15 min | oui · 0,0025 $ · 40 s | oui · 0,1247 $ · 190 s | oui · 0,0410 $ · 148 s | 0,542 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-11880"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1247",
+        "seconds": "190"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-11880` | facile | < 15 min | oui · 0,0025 $ · 40 s | oui · 0,1247 $ · 190 s | oui · 0,0410 $ · 148 s | 0,542 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-11880"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0410",
+        "seconds": "148"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` | difficile | 1 à 4 h | **non** · 0,0116 $ · 104 s | oui · 0,2519 $ · 1768 s | oui · 0,1905 $ · 2686 s | 0,519 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0116",
+        "seconds": "104"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` | difficile | 1 à 4 h | **non** · 0,0116 $ · 104 s | oui · 0,2519 $ · 1768 s | oui · 0,1905 $ · 2686 s | 0,519 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.2519",
+        "seconds": "1768"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` | difficile | 1 à 4 h | **non** · 0,0116 $ · 104 s | oui · 0,2519 $ · 1768 s | oui · 0,1905 $ · 2686 s | 0,519 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1905",
+        "seconds": "2686"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-13837` | facile | 1 à 4 h | oui · 0,0091 $ · 79 s | oui · 0,2060 $ · 107 s | oui · 0,0815 $ · 38 s | 0,531 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-13837"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0091",
+        "seconds": "79"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-13837` | facile | 1 à 4 h | oui · 0,0091 $ · 79 s | oui · 0,2060 $ · 107 s | oui · 0,0815 $ · 38 s | 0,531 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-13837"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.2060",
+        "seconds": "107"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-13837` | facile | 1 à 4 h | oui · 0,0091 $ · 79 s | oui · 0,2060 $ · 107 s | oui · 0,0815 $ · 38 s | 0,531 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-13837"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0815",
+        "seconds": "38"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` | difficile | 1 à 4 h | oui · 0,0094 $ · 62 s | **non** · 0,3721 $ · 95 s | oui · 0,1246 $ · 50 s | 0,500 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-14011"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0094",
+        "seconds": "62"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` | difficile | 1 à 4 h | oui · 0,0094 $ · 62 s | **non** · 0,3721 $ · 95 s | oui · 0,1246 $ · 50 s | 0,500 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-14011"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.3721",
+        "seconds": "95"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` | difficile | 1 à 4 h | oui · 0,0094 $ · 62 s | **non** · 0,3721 $ · 95 s | oui · 0,1246 $ · 50 s | 0,500 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-14011"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1246",
+        "seconds": "50"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14631` | facile | 1 à 4 h | oui · 0,0095 $ · 240 s | oui · 0,2120 $ · 135 s | oui · 0,1172 $ · 122 s | 0,528 |",
+      "where": {
+        "arm": "haiku",
+        "task": "django__django-14631"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0095",
+        "seconds": "240"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14631` | facile | 1 à 4 h | oui · 0,0095 $ · 240 s | oui · 0,2120 $ · 135 s | oui · 0,1172 $ · 122 s | 0,528 |",
+      "where": {
+        "arm": "opus",
+        "task": "django__django-14631"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.2120",
+        "seconds": "135"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14631` | facile | 1 à 4 h | oui · 0,0095 $ · 240 s | oui · 0,2120 $ · 135 s | oui · 0,1172 $ · 122 s | 0,528 |",
+      "where": {
+        "arm": "omr",
+        "task": "django__django-14631"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1172",
+        "seconds": "122"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-23314` | facile | 15 min à 1 h | oui · 0,0032 $ · 67 s | oui · 0,0739 $ · 62 s | oui · 0,0479 $ · 69 s | 0,431 |",
+      "where": {
+        "arm": "haiku",
+        "task": "matplotlib__matplotlib-23314"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0032",
+        "seconds": "67"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-23314` | facile | 15 min à 1 h | oui · 0,0032 $ · 67 s | oui · 0,0739 $ · 62 s | oui · 0,0479 $ · 69 s | 0,431 |",
+      "where": {
+        "arm": "opus",
+        "task": "matplotlib__matplotlib-23314"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0739",
+        "seconds": "62"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-23314` | facile | 15 min à 1 h | oui · 0,0032 $ · 67 s | oui · 0,0739 $ · 62 s | oui · 0,0479 $ · 69 s | 0,431 |",
+      "where": {
+        "arm": "omr",
+        "task": "matplotlib__matplotlib-23314"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0479",
+        "seconds": "69"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` | difficile | 15 min à 1 h | **non** · 0,0034 $ · 44 s | oui · 0,1904 $ · 90 s | oui · 0,0814 $ · 52 s | 0,507 |",
+      "where": {
+        "arm": "haiku",
+        "task": "matplotlib__matplotlib-24870"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0034",
+        "seconds": "44"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` | difficile | 15 min à 1 h | **non** · 0,0034 $ · 44 s | oui · 0,1904 $ · 90 s | oui · 0,0814 $ · 52 s | 0,507 |",
+      "where": {
+        "arm": "opus",
+        "task": "matplotlib__matplotlib-24870"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1904",
+        "seconds": "90"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` | difficile | 15 min à 1 h | **non** · 0,0034 $ · 44 s | oui · 0,1904 $ · 90 s | oui · 0,0814 $ · 52 s | 0,507 |",
+      "where": {
+        "arm": "omr",
+        "task": "matplotlib__matplotlib-24870"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0814",
+        "seconds": "52"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `pytest-dev__pytest-10081` | facile | < 15 min | oui · 0,0028 $ · 24 s | oui · 0,1112 $ · 27 s | oui · 0,0357 $ · 24 s | 0,457 |",
+      "where": {
+        "arm": "haiku",
+        "task": "pytest-dev__pytest-10081"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0028",
+        "seconds": "24"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `pytest-dev__pytest-10081` | facile | < 15 min | oui · 0,0028 $ · 24 s | oui · 0,1112 $ · 27 s | oui · 0,0357 $ · 24 s | 0,457 |",
+      "where": {
+        "arm": "opus",
+        "task": "pytest-dev__pytest-10081"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1112",
+        "seconds": "27"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `pytest-dev__pytest-10081` | facile | < 15 min | oui · 0,0028 $ · 24 s | oui · 0,1112 $ · 27 s | oui · 0,0357 $ · 24 s | 0,457 |",
+      "where": {
+        "arm": "omr",
+        "task": "pytest-dev__pytest-10081"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0357",
+        "seconds": "24"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` | difficile | 1 à 4 h | **non** · 0,0137 $ · 93 s | oui · 0,3907 $ · 156 s | oui · 0,1904 $ · 91 s | 0,414 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sphinx-doc__sphinx-9461"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0137",
+        "seconds": "93"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` | difficile | 1 à 4 h | **non** · 0,0137 $ · 93 s | oui · 0,3907 $ · 156 s | oui · 0,1904 $ · 91 s | 0,414 |",
+      "where": {
+        "arm": "opus",
+        "task": "sphinx-doc__sphinx-9461"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.3907",
+        "seconds": "156"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` | difficile | 1 à 4 h | **non** · 0,0137 $ · 93 s | oui · 0,3907 $ · 156 s | oui · 0,1904 $ · 91 s | 0,414 |",
+      "where": {
+        "arm": "omr",
+        "task": "sphinx-doc__sphinx-9461"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1904",
+        "seconds": "91"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` | difficile | 15 min à 1 h | oui · 0,0058 $ · 86 s | oui · 0,1476 $ · 28 s | oui · 0,0431 $ · 24 s | 0,426 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sphinx-doc__sphinx-9673"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0058",
+        "seconds": "86"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` | difficile | 15 min à 1 h | oui · 0,0058 $ · 86 s | oui · 0,1476 $ · 28 s | oui · 0,0431 $ · 24 s | 0,426 |",
+      "where": {
+        "arm": "opus",
+        "task": "sphinx-doc__sphinx-9673"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1476",
+        "seconds": "28"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` | difficile | 15 min à 1 h | oui · 0,0058 $ · 86 s | oui · 0,1476 $ · 28 s | oui · 0,0431 $ · 24 s | 0,426 |",
+      "where": {
+        "arm": "omr",
+        "task": "sphinx-doc__sphinx-9673"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0431",
+        "seconds": "24"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` | difficile | 1 à 4 h | **non** · 0,0076 $ · 195 s | oui · 0,3195 $ · 311 s | oui · 0,1807 $ · 305 s | 0,558 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sympy__sympy-12489"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0076",
+        "seconds": "195"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` | difficile | 1 à 4 h | **non** · 0,0076 $ · 195 s | oui · 0,3195 $ · 311 s | oui · 0,1807 $ · 305 s | 0,558 |",
+      "where": {
+        "arm": "opus",
+        "task": "sympy__sympy-12489"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.3195",
+        "seconds": "311"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` | difficile | 1 à 4 h | **non** · 0,0076 $ · 195 s | oui · 0,3195 $ · 311 s | oui · 0,1807 $ · 305 s | 0,558 |",
+      "where": {
+        "arm": "omr",
+        "task": "sympy__sympy-12489"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1807",
+        "seconds": "305"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` | difficile | > 4 h | oui · 0,0282 $ · 839 s | oui · 0,7974 $ · 1009 s | oui · 0,4295 $ · 1767 s | 0,501 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sympy__sympy-13878"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0282",
+        "seconds": "839"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` | difficile | > 4 h | oui · 0,0282 $ · 839 s | oui · 0,7974 $ · 1009 s | oui · 0,4295 $ · 1767 s | 0,501 |",
+      "where": {
+        "arm": "opus",
+        "task": "sympy__sympy-13878"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.7974",
+        "seconds": "1009"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` | difficile | > 4 h | oui · 0,0282 $ · 839 s | oui · 0,7974 $ · 1009 s | oui · 0,4295 $ · 1767 s | 0,501 |",
+      "where": {
+        "arm": "omr",
+        "task": "sympy__sympy-13878"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.4295",
+        "seconds": "1767"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` | difficile | 1 à 4 h | **non** · 0,0069 $ · 38 s | oui · 0,2242 $ · 166 s | **non** · 0,1687 $ · 53 s | 0,483 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sympy__sympy-17630"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0069",
+        "seconds": "38"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` | difficile | 1 à 4 h | **non** · 0,0069 $ · 38 s | oui · 0,2242 $ · 166 s | **non** · 0,1687 $ · 53 s | 0,483 |",
+      "where": {
+        "arm": "opus",
+        "task": "sympy__sympy-17630"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.2242",
+        "seconds": "166"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` | difficile | 1 à 4 h | **non** · 0,0069 $ · 38 s | oui · 0,2242 $ · 166 s | **non** · 0,1687 $ · 53 s | 0,483 |",
+      "where": {
+        "arm": "omr",
+        "task": "sympy__sympy-17630"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1687",
+        "seconds": "53"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-20154` | facile | 15 min à 1 h | oui · 0,0076 $ · 115 s | oui · 0,1436 $ · 272 s | oui · 0,0979 $ · 307 s | 0,451 |",
+      "where": {
+        "arm": "haiku",
+        "task": "sympy__sympy-20154"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0076",
+        "seconds": "115"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-20154` | facile | 15 min à 1 h | oui · 0,0076 $ · 115 s | oui · 0,1436 $ · 272 s | oui · 0,0979 $ · 307 s | 0,451 |",
+      "where": {
+        "arm": "opus",
+        "task": "sympy__sympy-20154"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.1436",
+        "seconds": "272"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-20154` | facile | 15 min à 1 h | oui · 0,0076 $ · 115 s | oui · 0,1436 $ · 272 s | oui · 0,0979 $ · 307 s | 0,451 |",
+      "where": {
+        "arm": "omr",
+        "task": "sympy__sympy-20154"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0979",
+        "seconds": "307"
+      }
+    }
+  ]
+}

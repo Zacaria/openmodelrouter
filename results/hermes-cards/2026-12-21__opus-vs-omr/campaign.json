@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-cards",
+  "campaign": "opus-vs-omr",
+  "date": "2026-12-21",
+  "title": "Dix petites cartes builder : OMR ou Opus seul",
+  "question": "Sur de petites cartes déjà livrées, OMR réussit-il autant qu’Opus seul, et à quel coût ?",
+  "verdict": "Les deux bras réussissent les 10 cartes ; OMR a choisi gpt-6.1-terra partout, pour environ moitié moins au prix catalogue, sans que ces coûts soient de même nature.",
+  "method": "Chaque carte est rejouée depuis le commit parent de sa livraison avec les seuls tests qu’elle avait ajoutés. L’agent (hermes chat, même profil d’essai, même consigne, outils terminal et file) doit les faire passer sans les modifier. Réussite : tous les tests que le vrai correctif fait passer passent aussi.",
+  "limits": [
+    "Une seule exécution par bras et par carte, 10 petites cartes (1 à 4 fichiers) de 3 dépôts Python ; aucune carte difficile.",
+    "Les coûts ne sont pas comparables : Opus est une estimation de Hermes avec cache ; OMR est le tarif catalogue de Terra (1 $ et 5 $ le million de jetons) sans remise de cache, donc un maximum. Aucun n’est une facture.",
+    "OMR n’a décidé qu’une fois par carte : les appels suivants gardent le même modèle tant que l’agent enchaîne des outils.",
+    "Les écarts de durée par carte sont du bruit à ce stade.",
+    "Les jetons OMR viennent des reçus du moteur, rattachés à la carte par le nombre d’appels et le coût exact enregistré."
+  ],
+  "missing": [
+    "Heure de début non enregistrée pour les 20 essais.",
+    "Écritures de cache non relevées pour les 20 essais ; niveau de réflexion non relevé pour les 10 essais Opus.",
+    "Tarif d’Opus 5.5 non conservé : seul le coût estimé par Hermes est connu."
+  ],
+  "task_set": {
+    "count": 10,
+    "source": "cartes builder livrées, dans 3 dépôts Python",
+    "selection": "petites cartes livrées depuis fin novembre, dont les tests tournent sur la machine du banc"
+  },
+  "arms": {
+    "opus": "Claude Opus 5.5 en route directe pour tous les appels.",
+    "omr": "omr/economy : modèle choisi par OMR, ici gpt-6.1-terra."
+  },
+  "versions": {
+    "client": null,
+    "passerelle": null,
+    "harnais": null,
+    "decideur": null
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1,
+      "cache_read": 1,
+      "cache_write": null,
+      "output": 5,
+      "note": "tarif appliqué à ce banc : aucune remise de cache"
+    }
+  },
+  "cost_source": "Opus : estimation de Hermes par essai. OMR : tarif catalogue sans remise de cache, enregistré par essai.",
+  "quota": null,
+  "details_fields": {
+    "tests_to_fix": "Nombre de tests en échec avant le travail de l’agent, à faire passer."
+  },
+  "published": []
+}

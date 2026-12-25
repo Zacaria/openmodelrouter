@@ -30,6 +30,8 @@ jobs:
           npm ci --prefix desktop/provider-runtime --no-audit --no-fund
           npm run check --prefix desktop/provider-runtime
           npm run build --prefix desktop/provider-runtime
+      - name: Benchmark dataset (format and published totals)
+        run: python -B tools/results.py check
       - name: Standard-library regression tests (synthetic backends)
         env:
           PYTHONDONTWRITEBYTECODE: '1'

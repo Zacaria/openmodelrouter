@@ -49,7 +49,8 @@ class DelegationTests(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0].arms, 'opus,sonnet,sonnet-solo')
 
     def test_exact_published_tasks(self):
-        published = json.loads((d.b.HERE / 'results-claude-hard-2026-12-22.json').read_text())['tasks']
+        _, rows = d.results.load(Path(__file__).resolve().parent / 'results/swebench/2026-12-22__claude-hard')
+        published = {row['task'] for row in d.results.counted(rows)}
         self.assertEqual(set(d.tasks()), set(published))
         self.assertEqual(len(d.tasks()), 15)
 

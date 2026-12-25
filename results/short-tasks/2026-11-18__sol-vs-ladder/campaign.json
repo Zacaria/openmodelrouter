@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "benchmark": "short-tasks",
+  "campaign": "sol-vs-ladder",
+  "date": "2026-11-18",
+  "title": "Tâches courtes : gpt-6.1-sol partout ou OMR sur l’échelle Luna / Terra / Sol",
+  "question": "OMR, qui descend vers Terra ou Luna quand c’est suffisant, coûte-t-il moins que `gpt-6.1-sol` partout sans perdre de tâches ?",
+  "verdict": "Oui : 0,2819 $ au lieu de 1,4084 $ par série de 20 tâches (79,98 % de moins), toutes résolues dans les deux bras.",
+  "method": "Codex CLI appelle le moteur OMR Desktop sans interface sur une VM Linux (tools/savings/run.py), jeu de validation, 2 séries par bras, les deux bras en parallèle. `check.sh` donne le verdict. Coûts lus dans Langfuse au prix API de chaque modèle.",
+  "limits": [
+    "Petites tâches écrites pour le test : aucune n’a atteint le niveau 3, `gpt-6.1-sol` n’a jamais été choisi par OMR.",
+    "Une partie de l’économie vient d’un taux de cache Codex plus élevé dans le bras OMR, ni expliqué ni contrôlé.",
+    "Quota d’abonnement resté à 1 % : trop grossier pour départager les bras.",
+    "Les essais de démarrage sont gardés et exclus."
+  ],
+  "missing": [
+    "5 essais de démarrage exclus sans coût.",
+    "1 requête sans compteur de tokens ni modèle observé.",
+    "Un premier essai de démarrage de l’échelle (2 tâches en échec en moins d’une seconde, puis un lancement sans résultat) n’a pas de ligne."
+  ],
+  "task_set": {
+    "count": 20,
+    "source": "Tâches écrites pour ce test (tools/savings/tasks/validation/).",
+    "selection": "Jeu de validation (21–40), jamais utilisé pour régler le décideur."
+  },
+  "arms": {
+    "default": "`gpt-6.1-sol` seul, effort par défaut (`medium`).",
+    "ladder": "`omr/economy`, décideur s1d1 : Luna `low` sous 0,2, Terra `medium` sous 0,625, Sol au-delà."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface",
+    "harness": "tools/savings/run.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Coût Langfuse par tâche, au prix API de chaque modèle.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 1,
+    "after_percent": 1,
+    "window": "7 jours",
+    "note": "Lu avant chaque série et après la dernière ; la fenêtre secondaire est restée à 0 %."
+  },
+  "details_fields": {},
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort par défaut : `medium`) | 20, 20 | 1,5929 $ (126 requêtes) | 1,2239 $ (127) | **1,4084 $** |",
+      "where": {
+        "arm": "default",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "1.5929",
+        "requests": "126"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort par défaut : `medium`) | 20, 20 | 1,5929 $ (126 requêtes) | 1,2239 $ (127) | **1,4084 $** |",
+      "where": {
+        "arm": "default",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "1.2239",
+        "requests": "127"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort par défaut : `medium`) | 20, 20 | 1,5929 $ (126 requêtes) | 1,2239 $ (127) | **1,4084 $** |",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "1.4084"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, profil `omr/economy` sur l'échelle Luna / Terra / Sol | 20, 20 | 0,2920 $ (111) | 0,2718 $ (105) | **0,2819 $** |",
+      "where": {
+        "arm": "ladder",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.2920",
+        "requests": "111"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, profil `omr/economy` sur l'échelle Luna / Terra / Sol | 20, 20 | 0,2920 $ (111) | 0,2718 $ (105) | **0,2819 $** |",
+      "where": {
+        "arm": "ladder",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.2718",
+        "requests": "105"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, profil `omr/economy` sur l'échelle Luna / Terra / Sol | 20, 20 | 0,2920 $ (111) | 0,2718 $ (105) | **0,2819 $** |",
+      "where": {
+        "arm": "ladder"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.2819"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "0,2819 $ au lieu de 1,4084 $ par série",
+      "where": {
+        "arm": "ladder"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.2819"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "0,2819 $ au lieu de 1,4084 $ par série",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "1.4084"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(0,2819 $ contre 1,4084 $)",
+      "where": {
+        "arm": "ladder"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.2819"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(0,2819 $ contre 1,4084 $)",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "1.4084"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(12 requêtes par série)",
+      "where": {
+        "arm": "ladder",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6-luna": "12"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(12 requêtes par série)",
+      "where": {
+        "arm": "ladder",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6-luna": "12"
+      }
+    }
+  ]
+}

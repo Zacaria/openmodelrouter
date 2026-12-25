@@ -1,0 +1,119 @@
+{
+ "schema": 1,
+ "benchmark": "swebench-chat",
+ "campaign": "context-trim",
+ "date": "2026-12-20",
+ "title": "Alléger les anciens résultats d'outils : coupe OMR ou context-mode",
+ "question": "Couper les anciens résultats d'outils, ou les confier à context-mode, réduit-il le coût sans perdre de score ?",
+ "verdict": "Non : la coupe résout 6 essais sur 8 et context-mode 7 sur 8, contre 8 sur 8 pour le défaut.",
+ "method": "Conversation de 7 messages génériques dans une même session Codex (discussion, « go », erreur collée, petite retouche, tests, commit, handoff), avec un contrôle automatique après chaque message. « solved » est le verdict SWE-bench en fin de conversation. 2 essais par tâche, une tâche à la fois, Codex CLI 0.167.0 sur le moteur OMR Desktop, abonnement ChatGPT. Seulement 4 des 16 tâches. La référence est le bras omr-harness de results/swebench-chat/2026-11-26__sol-omr-terra sur les mêmes 4 tâches ; ses essais ne sont pas recopiés ici.",
+ "limits": [
+  "Mesure arrêtée après 4 tâches sur 16 : disque Docker plein. Avec 8 essais par bras, un essai d'écart est dans le bruit.",
+  "La coupe a retiré 5,6 Mo de 755 résultats d'outils, sur 235 des 263 requêtes : tokens hors cache -24 %, requêtes +22 %, coût -10 %.",
+  "Tous les essais ratés sont sur django-14011.",
+  "La référence date du 26/11, avec les mêmes modèles et la même politique."
+ ],
+ "missing": [
+  "Tokens et coût par modèle : 16 essais, 505 requêtes. Il ne reste que le rapport, qui donne le coût par essai et par message ; les totaux de tokens par bras sont dans docs/savings.md.",
+  "Début de chaque essai : 16 essais."
+ ],
+ "task_set": {
+  "count": 4,
+  "source": "SWE-bench Verified, via Harbor (swebench-verified@1.0)",
+  "selection": "Les 4 premières des 16 tâches de la campagne du 26/11 : django-12325, django-14011, matplotlib-23314, pytest-10081."
+ },
+ "arms": {
+  "omr-trim": "OMR avec OMR_TRIM_TOOL_OUTPUTS=4096 : anciens résultats d'outils de plus de 4 096 octets coupés.",
+  "omr-ctxmode": "OMR avec context-mode 2.2.22 ajouté à Codex."
+ },
+ "versions": {
+  "client": "Codex CLI 0.167.0",
+  "passerelle": null,
+  "harnais": "tools/savings/swebench_chat.py et chat_agent.py",
+  "décideur": "s1d1-dac13b5",
+  "context-mode": "2.2.22"
+ },
+ "prices_usd_per_million": {
+  "gpt-6-luna": {
+   "input": 0.1,
+   "cache_read": 0.01,
+   "cache_write": null,
+   "output": 0.5
+  },
+  "gpt-6.1-terra": {
+   "input": 1.0,
+   "cache_read": 0.05,
+   "cache_write": null,
+   "output": 5.0
+  },
+  "gpt-6.1-sol": {
+   "input": 2.0,
+   "cache_read": 0.1,
+   "cache_write": null,
+   "output": 10.0
+  }
+ },
+ "cost_source": "Langfuse, au prix API (rapport de la campagne).",
+ "quota": {
+  "provider": "OpenAI (abonnement ChatGPT)",
+  "before_percent": 75.0,
+  "after_percent": null,
+  "window": "7 jours",
+  "note": "Fenêtre hebdomadaire, commune au compte. Pas de relevé à la fin."
+ },
+ "details_fields": {
+  "steps": "Les messages de la conversation : type (kind), contrôle réussi (ok), modèle et effort de la première requête, requêtes, coût, score et motif du décideur. null : inconnu. Un essai interrompu a moins de 7 messages.",
+  "jev": "Décisions Jev de l'essai : nombre et tokens. Non comptées dans usd. null : pas de Jev.",
+  "reviewer_usd": "Coût des relecteurs Claude, compris dans usd. null : sans relecteur.",
+  "workflow_single": "Toujours null : non enregistré.",
+  "workflow_cascade": "Nombre de tours jugés par la cascade (juge en lecture seule). null : pas de juge ou non enregistré.",
+  "workflow_critique": "Nombre de tours relus par la Critique. null : sans Fusion ou non enregistré.",
+  "judge_scores": "Notes du juge, dans l'ordre des tours. Fusion : sur 5. Cascade du 20/12 : sur 10. null : pas de juge ou non enregistré."
+ },
+ "published": [
+  {
+   "doc": "docs/savings.md",
+   "text": "**Aucune des deux options ne fait mieux que le défaut : la coupe résout 6 essais sur 8, context-mode 7 sur 8, le défaut 8 sur 8.** Les deux restent désactivées. Mesure arrêtée après 4 des 16 tâches : le disque Docker partagé était plein.",
+   "where": {
+    "arm": "omr-trim"
+   },
+   "values": {
+    "solved": "6"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "**Aucune des deux options ne fait mieux que le défaut : la coupe résout 6 essais sur 8, context-mode 7 sur 8, le défaut 8 sur 8.** Les deux restent désactivées. Mesure arrêtée après 4 des 16 tâches : le disque Docker partagé était plein.",
+   "where": {
+    "arm": "omr-ctxmode"
+   },
+   "values": {
+    "solved": "7"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Coupe OMR | 6/8 | **0,35 $** | 263 | 4,19 M (+11 %) | **0,31 M (−24 %)** | 48 k |",
+   "where": {
+    "arm": "omr-trim"
+   },
+   "values": {
+    "solved": "6",
+    "usd": "0.35",
+    "requests": "263"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| context-mode | 7/8 | 0,47 $ | 242 | 5,09 M (+35 %) | 0,39 M (−3 %) | 47 k |",
+   "where": {
+    "arm": "omr-ctxmode"
+   },
+   "values": {
+    "solved": "7",
+    "usd": "0.47",
+    "requests": "242"
+   }
+  }
+ ]
+}

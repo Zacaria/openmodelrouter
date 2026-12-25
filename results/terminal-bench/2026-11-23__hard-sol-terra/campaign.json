@@ -1,0 +1,587 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "hard-sol-terra",
+  "date": "2026-11-23",
+  "title": "Terminal-Bench 2.0 : les tâches difficiles que seul gpt-6.1-sol résout",
+  "question": "Quelles tâches difficiles de Terminal-Bench `gpt-6.1-sol` résout-il à chaque fois et `gpt-6.1-terra` jamais ?",
+  "verdict": "2 tâches sur 30 seulement : `extract-moves-from-video` et `path-tracing-reverse` ; après rejeu, Sol résout 20 puis 18 tâches, Terra 18 puis 16.",
+  "method": "30 tâches, 2 séries par modèle, les quatre séries en parallèle (tools/savings/tbench.py, agent Codex de Harbor), verdict des vérificateurs Harbor, coûts Langfuse. Les échecs d’infrastructure dont le verdict pouvait changer ont été rejoués une fois avec un délai de vérificateur triplé. Vue `first` : premier passage ; vue `final` : après rejeux.",
+  "limits": [
+    "Coûts d’avant le correctif de cache `4bc7fea` : Sol ne lisait qu’environ 30 % de son contexte depuis le cache. Ne pas les comparer aux mesures faites ensuite.",
+    "2 séries : une tâche « Sol seul » peut l’être par chance.",
+    "22 essais sur 120 finissent sur une coupure (flux ou vérificateur) ; tous n’ont pas été rejoués.",
+    "Vers 10:00 UTC l’hôte a manqué de mémoire : deux requêtes ont expiré.",
+    "Un lancement sans pont vers la passerelle est gardé et exclu."
+  ],
+  "missing": [
+    "133 requêtes sans compteur de tokens, essais exclus compris : absentes des tokens et des coûts.",
+    "20 essais exclus sans coût.",
+    "1 rejeu prévu (Sol, série 1, `torch-tensor-parallelism`) a été arrêté sans résultat ni requête : il n’a pas de ligne."
+  ],
+  "task_set": {
+    "count": 30,
+    "source": "Terminal-Bench 2.0, vérificateurs Harbor.",
+    "selection": "Toutes les tâches difficiles qui tiennent sur la VM (tools/savings/tbench-hard.txt)."
+  },
+  "arms": {
+    "sol": "`gpt-6.1-sol` seul, `medium`.",
+    "terra": "`gpt-6.1-terra` seul, `medium`."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface, avant le correctif de cache 4bc7fea",
+    "harness": "Harbor 0.26.0, tools/savings/tbench.py",
+    "decider": null
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Somme des coûts Langfuse des requêtes de chaque essai, aux prix API.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 19,
+    "after_percent": 21,
+    "window": "7 jours",
+    "note": "Partagé avec la mesure Luna qui tournait en même temps."
+  },
+  "details_fields": {
+    "unpriced_requests": "Requêtes de l’essai sans prix dans Langfuse ; `null` si non relevé.",
+    "failed_requests": "Reçus OMR de l’essai terminés en échec ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | résolue au rejeu, 3,87 $ (103 req.) | résolue, 2,94 $ (91) | échouée, 0,25 $ (79) | échouée au rejeu, 0,28 $ (70) |",
+      "where": {
+        "arm": "sol",
+        "task": "extract-moves-from-video",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "3.87",
+        "requests": "103"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | résolue au rejeu, 3,87 $ (103 req.) | résolue, 2,94 $ (91) | échouée, 0,25 $ (79) | échouée au rejeu, 0,28 $ (70) |",
+      "where": {
+        "arm": "sol",
+        "task": "extract-moves-from-video",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "2.94",
+        "requests": "91"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | résolue au rejeu, 3,87 $ (103 req.) | résolue, 2,94 $ (91) | échouée, 0,25 $ (79) | échouée au rejeu, 0,28 $ (70) |",
+      "where": {
+        "arm": "terra",
+        "task": "extract-moves-from-video",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.25",
+        "requests": "79"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | résolue au rejeu, 3,87 $ (103 req.) | résolue, 2,94 $ (91) | échouée, 0,25 $ (79) | échouée au rejeu, 0,28 $ (70) |",
+      "where": {
+        "arm": "terra",
+        "task": "extract-moves-from-video",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.28",
+        "requests": "70"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | résolue, 0,79 $ (16) | résolue, 0,57 $ (12) | échouée, 0,06 $ (7) | échouée, 0,05 $ (10) |",
+      "where": {
+        "arm": "sol",
+        "task": "path-tracing-reverse",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.79",
+        "requests": "16"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | résolue, 0,79 $ (16) | résolue, 0,57 $ (12) | échouée, 0,06 $ (7) | échouée, 0,05 $ (10) |",
+      "where": {
+        "arm": "sol",
+        "task": "path-tracing-reverse",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.57",
+        "requests": "12"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | résolue, 0,79 $ (16) | résolue, 0,57 $ (12) | échouée, 0,06 $ (7) | échouée, 0,05 $ (10) |",
+      "where": {
+        "arm": "terra",
+        "task": "path-tracing-reverse",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.06",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | résolue, 0,79 $ (16) | résolue, 0,57 $ (12) | échouée, 0,06 $ (7) | échouée, 0,05 $ (10) |",
+      "where": {
+        "arm": "terra",
+        "task": "path-tracing-reverse",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.05",
+        "requests": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol résout 20 puis 18 tâches, Terra 18 puis 16",
+      "where": {
+        "arm": "sol",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol résout 20 puis 18 tâches, Terra 18 puis 16",
+      "where": {
+        "arm": "sol",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "18"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol résout 20 puis 18 tâches, Terra 18 puis 16",
+      "where": {
+        "arm": "terra",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "18"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol résout 20 puis 18 tâches, Terra 18 puis 16",
+      "where": {
+        "arm": "terra",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "16"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`regex-chess` (Sol 2",
+      "where": {
+        "arm": "sol",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`regex-chess` (Sol 2, Terra 1)",
+      "where": {
+        "arm": "terra",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`protein-assembly` et `video-processing` (Sol 1",
+      "where": {
+        "arm": "sol",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`protein-assembly` et `video-processing` (Sol 1, Terra 0)",
+      "where": {
+        "arm": "terra",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`protein-assembly` et `video-processing` (Sol 1",
+      "where": {
+        "arm": "sol",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`protein-assembly` et `video-processing` (Sol 1, Terra 0)",
+      "where": {
+        "arm": "terra",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "sol",
+        "task": "dna-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "terra",
+        "task": "dna-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "sol",
+        "task": "polyglot-rust-c"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "terra",
+        "task": "polyglot-rust-c"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "sol",
+        "task": "sparql-university"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`dna-assembly`, `polyglot-rust-c` et `sparql-university` (1 et 1)",
+      "where": {
+        "arm": "terra",
+        "task": "sparql-university"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`bn-fit-modify` (Sol 1",
+      "where": {
+        "arm": "sol",
+        "task": "bn-fit-modify"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`bn-fit-modify` (Sol 1, Terra 2)",
+      "where": {
+        "arm": "terra",
+        "task": "bn-fit-modify"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`make-mips-interpreter` et `torch-pipeline-parallelism` (Sol 0",
+      "where": {
+        "arm": "sol",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`make-mips-interpreter` et `torch-pipeline-parallelism` (Sol 0, Terra 1)",
+      "where": {
+        "arm": "terra",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`make-mips-interpreter` et `torch-pipeline-parallelism` (Sol 0",
+      "where": {
+        "arm": "sol",
+        "task": "torch-pipeline-parallelism"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "`make-mips-interpreter` et `torch-pipeline-parallelism` (Sol 0, Terra 1)",
+      "where": {
+        "arm": "terra",
+        "task": "torch-pipeline-parallelism"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` | 19,13 $ (677 req.) | 19,10 $ (711) | 3,98 $ (117) |",
+      "where": {
+        "arm": "sol",
+        "series": 1
+      },
+      "view": "first",
+      "values": {
+        "usd": "19.13",
+        "requests": "677"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` | 19,13 $ (677 req.) | 19,10 $ (711) | 3,98 $ (117) |",
+      "where": {
+        "arm": "sol",
+        "series": 2
+      },
+      "view": "first",
+      "values": {
+        "usd": "19.10",
+        "requests": "711"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` | 19,13 $ (677 req.) | 19,10 $ (711) | 3,98 $ (117) |",
+      "where": {
+        "arm": "sol",
+        "replays": [
+          "sol/extract-moves-from-video/1",
+          "sol/torch-pipeline-parallelism/1",
+          "sol/torch-pipeline-parallelism/2",
+          "sol/torch-tensor-parallelism/2"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd": "3.98",
+        "requests": "117"
+      },
+      "gap": {
+        "usd": {
+          "computed": "3.96",
+          "why": "Le total publié compte le rejeu arrêté une fois le verdict connu (0,017 $), gardé ici comme essai exclu."
+        },
+        "requests": {
+          "computed": "112",
+          "why": "Le total publié compte le rejeu arrêté une fois le verdict connu (5 requêtes), gardé ici comme essai exclu."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra` `medium` | 2,81 $ (695) | 2,47 $ (592) | 0,39 $ (101) |",
+      "where": {
+        "arm": "terra",
+        "series": 1
+      },
+      "view": "first",
+      "values": {
+        "usd": "2.81",
+        "requests": "695"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra` `medium` | 2,81 $ (695) | 2,47 $ (592) | 0,39 $ (101) |",
+      "where": {
+        "arm": "terra",
+        "series": 2
+      },
+      "view": "first",
+      "values": {
+        "usd": "2.47",
+        "requests": "592"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra` `medium` | 2,81 $ (695) | 2,47 $ (592) | 0,39 $ (101) |",
+      "where": {
+        "arm": "terra",
+        "replays": [
+          "terra/extract-moves-from-video/2",
+          "terra/model-extraction-relu-logits/1",
+          "terra/model-extraction-relu-logits/2",
+          "terra/torch-pipeline-parallelism/1",
+          "terra/torch-pipeline-parallelism/2",
+          "terra/torch-tensor-parallelism/1",
+          "terra/torch-tensor-parallelism/2"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.39",
+        "requests": "101"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "22 essais sur 120",
+      "where": {},
+      "view": "first",
+      "values": {
+        "trials": "120"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Essai médian : 10 min pour Sol, 7 min pour Terra",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "first",
+      "values": {
+        "minutes_median": "10"
+      },
+      "gap": {
+        "minutes_median": {
+          "computed": "4",
+          "why": "`duration_s` est la durée de l’agent seul ; la page donne une durée plus longue. Dans les traces privées, la médiane de l’essai entier (environnement, agent, vérificateur) est de 9,1 min ; la méthode de la page n’est pas documentée."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Essai médian : 10 min pour Sol, 7 min pour Terra",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "first",
+      "values": {
+        "minutes_median": "7"
+      },
+      "gap": {
+        "minutes_median": {
+          "computed": "3",
+          "why": "`duration_s` est la durée de l’agent seul ; la page donne une durée plus longue. Dans les traces privées, la médiane de l’essai entier (environnement, agent, vérificateur) est de 6,9 min ; la méthode de la page n’est pas documentée."
+        }
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@ Un point d'entrée local qui choisit, pour chaque requête, le bon modèle parmi
 - **Cache Codex via le moteur** : la session du client est relayée jusqu'au backend Codex ; médiane 97 % du contexte relu en cache par tour, comme en direct (`docs/native-codex-responses.md`). Le pont pi-ai ne transmet pas l'en-tête `version` Codex figé du SDK ; cela ne vérifie ni l'accès du compte ni la disponibilité d'un modèle.
 
 ## 3. Ce que disent les mesures (`docs/savings.md`)
+- Tous les essais sont dans `results/`, une ligne par essai (`results/README.md`, format dans `docs/results-format.md`). La CI valide le format et recalcule les totaux publiés.
 - 11 vraies demandes de développement, 2 séries : `gpt-6.1-sol` seul 2,57 $ par série, OMR 0,54 $, même qualité mesurée.
 - Conversations de 7 messages sur SWE-bench (16 tâches × 2) : Sol partout 31/32 pour 8,78 $, OMR 27/32 pour 1,79 $, Terra partout 26/32 pour 2,90 $.
 - Modèles Claude (20 tâches courtes × 2, Claude Code) : Opus partout 2,42 $ par série, OMR 1,19 $, tout résolu. OMR a toujours pris Sonnet ; Haiku partout résout aussi tout, pour 0,08 $.

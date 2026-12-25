@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "benchmark": "model-choice",
+  "campaign": "opus-sonnet-effort",
+  "date": "2026-12-24",
+  "title": "Opus ou Sonnet, et à quel niveau de réflexion, sur 20 vraies tâches",
+  "question": "Sur des tâches de code déjà faites, quel modèle et quel niveau de réflexion passent les tests, et à quel coût ?",
+  "verdict": "Les tests ne séparent pas nettement les cinq bras (37 à 40 essais réussis sur 40) et le jugement humain à l'aveugle ne départage pas Opus high de Sonnet high ; seul le coût est net, de 0,67 $ (Sonnet medium) à 2,00 $ (Opus high) par essai.",
+  "method": "Chaque tâche repart du code d'avant sa réalisation, sans historique, dans un conteneur qui ne joint que l'API du modèle. Claude Code tourne seul dans Harbor, sans recherche web, 2 essais par tâche et par bras. Des tests cachés jugent ensuite la livraison : solved vaut true quand tous les tests retenus passent, nouveaux et existants, les tests jugés injustes étant écartés pour tous les bras. Pour les essais exclus, aucun test n'est écarté.",
+  "limits": [
+    "15 tests sur 9 tâches ont été écartés pour tous les bras après avoir vu des échecs. Sans cette exclusion, les essais réussis sur 40 sont : Opus low 33, Opus medium 31, Sonnet high 30, Sonnet medium 29, Opus high 28.",
+    "Sur 3 tâches, il ne reste aucun test du nouveau comportement : réussir y veut seulement dire que l'existant n'est pas cassé.",
+    "Un à trois échecs sur 40 ne prouvent pas un écart entre bras.",
+    "Jugement à l'aveugle par le propriétaire du projet sur 5 paires Opus high / Sonnet high : 2 pour Opus, 2 pour Sonnet, 1 égalité ; aucune livraison en low ou medium n'a été jugée, et le juge automatique qui lit le code n'est pas fiable.",
+    "Claude Code seul n'est pas l'agent de production : ni mémoire, ni sous-agents, ni déploiement.",
+    "Les énoncés précisent les noms et formats attendus par les tests : la part de découverte est plus petite que sur une vraie tâche.",
+    "Tâches choisies : seulement celles qui ont des tests et tournent sans Internet, sans compte et sans autre machine.",
+    "Durées indicatives : jusqu'à six essais tournaient à la fois, et la machine était très chargée par d'autres travaux pendant les deux séries medium.",
+    "Le coût est au tarif API ; les essais ont tourné sur un abonnement. Il n'inclut pas les essais exclus (44,13 $) ni les juges."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 20,
+    "source": "20 tâches de code déjà réalisées dans des projets privés ; leurs noms et leurs énoncés ne sont pas publiés.",
+    "selection": "Tâches avec des tests, rejouables hors ligne : 3 correctifs cadrés, 4 fonctions bornées, 4 fonctions ouvertes, 4 interfaces, 2 infra, 2 refactorisations, 1 jeu. Écartées : paiements, secrets, données de clients, travaux qui ne valent que par un effet externe."
+  },
+  "arms": {
+    "opus-low": "claude-opus-5-6, niveau de réflexion low.",
+    "opus-medium": "claude-opus-5-6, niveau de réflexion medium.",
+    "opus-high": "claude-opus-5-6, niveau de réflexion high.",
+    "sonnet-medium": "claude-sonnet-5-6, niveau de réflexion medium.",
+    "sonnet-high": "claude-sonnet-5-6, niveau de réflexion high."
+  },
+  "versions": {
+    "client": "Claude Code 2.1.357",
+    "harness": "Harbor 0.26.0",
+    "gateway": null,
+    "decider": null
+  },
+  "prices_usd_per_million": {
+    "claude-opus-5-6": {"input": 4, "cache_read": 0.2, "cache_write": 8, "output": 20, "note": "Écriture en cache d'une heure, la seule utilisée dans ces essais."},
+    "claude-sonnet-5-6": {"input": 2, "cache_read": 0.1, "cache_write": 4, "output": 10, "note": "Écriture en cache d'une heure, la seule utilisée dans ces essais."}
+  },
+  "cost_source": "Coût calculé par Claude Code au tarif API, vérifié contre les tokens et le tarif ci-dessus.",
+  "quota": null,
+  "details_fields": {
+    "reward": "Score brut du vérificateur : part des tests du nouveau comportement réussis, de 0 à 1. Il ignore les tests existants.",
+    "tests_new_passed": "Tests du nouveau comportement réussis, avant exclusion des tests injustes.",
+    "tests_new_total": "Tests du nouveau comportement, avant exclusion des tests injustes.",
+    "tests_kept_passed": "Tests existants réussis, avant exclusion des tests injustes.",
+    "tests_kept_total": "Tests existants, avant exclusion des tests injustes.",
+    "files_changed": "Fichiers modifiés par la livraison.",
+    "lines_changed": "Lignes ajoutées et supprimées.",
+    "turns": "Tours comptés par Claude Code, toutes reprises comprises.",
+    "thinking_tokens": "Tokens de réflexion comptés par Claude Code, déjà inclus dans les tokens de sortie."
+  },
+  "published": []
+}

@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-chats",
+  "campaign": "cache-rewrites",
+  "date": "2026-12-25",
+  "title": "Pourquoi les discussions réécrivent autant leur cache",
+  "question": "Qu'est-ce qui provoque les grosses écritures en cache dans les discussions, et qu'est-ce qui est évitable ?",
+  "verdict": "La pause de plus d'une heure (39 % des grosses écritures) n'est pas évitable en pratique, mais le raccourcissement de l'historique par Hermes (38 %, compaction et élagage) l'est en grande partie.",
+  "method": "Analyse des appels Claude enregistrés du 4 au 25/12/2026. Chaque appel qui écrit plus de 50 000 tokens en cache reçoit une seule cause, dans cet ordre : première requête, pause, changement de modèle, compaction, redémarrage, élagage.",
+  "limits": [
+    "Le gain attendu du réglage d'élagage est une estimation, pas un essai, et le réglage n'était pas appliqué.",
+    "Le niveau de réflexion n'est pas enregistré par appel : un changement de niveau, s'il y en a eu, est dans la part inexpliquée.",
+    "La détection des compactions manque des cas : 6 sur 113 au contrôle.",
+    "Les redémarrages ne sont repérés qu'à partir du 8/12.",
+    "Les appels du résumeur de compaction ne sont pas comptés.",
+    "Les montants en dollars reposent sur des prix moyens (6,97 $ par million écrit, 0,18 $ par million relu), pas sur le tarif de chaque modèle.",
+    "La fenêtre compte 9 586 appels, contre 9 363 dans la campagne effort-per-message."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 1088,
+    "source": "Appels Claude des discussions Hermes interactives démarrées du 4 au 25/12/2026, hors cartes et tâches planifiées. Seuls des agrégats sont publiés.",
+    "selection": "Les appels qui écrivent plus de 50 000 tokens en cache, sur 9 586 appels."
+  },
+  "arms": {
+    "pause": "Reprise après plus d'une heure sans appel : le cache a expiré.",
+    "compaction": "L'historique a été résumé.",
+    "elagage": "D'anciens résultats d'outils ont été retirés de l'historique.",
+    "changement-modele": "Le modèle a changé en cours de discussion.",
+    "premiere-requete": "Premier appel de la discussion.",
+    "redemarrage": "La passerelle de discussion a redémarré.",
+    "gros-ajout": "Beaucoup de contenu ajouté, sans réécriture.",
+    "inexplique": "Aucune cause trouvée."
+  },
+  "versions": {
+    "client": null,
+    "gateway": null,
+    "harness": null,
+    "decider": null
+  },
+  "prices_usd_per_million": {},
+  "cost_source": "Estimation à partir de prix moyens au tarif API : 6,97 $ par million de tokens écrits, 0,18 $ par million relu.",
+  "quota": null,
+  "details_fields": {},
+  "aggregates": {
+    "model_calls": 9586,
+    "cache_write_tokens_total": 151500000,
+    "large_writes": {"min_tokens": 50000, "calls": 1088, "tokens": 117900000, "share_of_all_writes_percent": 77.8},
+    "causes": {
+      "pause_over_one_hour": {"calls": 329, "tokens_written": 46100000, "share_of_large_percent": 39.1, "share_of_all_percent": 30.4},
+      "compaction": {"calls": 292, "tokens_written": 30100000, "share_of_large_percent": 25.5, "share_of_all_percent": 19.8},
+      "old_tool_result_pruning": {"calls": 180, "tokens_written": 14800000, "share_of_large_percent": 12.5, "share_of_all_percent": 9.8},
+      "model_change": {"calls": 82, "tokens_written": 10400000, "share_of_large_percent": 8.9, "share_of_all_percent": 6.9},
+      "first_request": {"calls": 123, "tokens_written": 8400000, "share_of_large_percent": 7.1, "share_of_all_percent": 5.6},
+      "restart": {"calls": 8, "tokens_written": 1300000, "share_of_large_percent": 1.1, "share_of_all_percent": 0.8},
+      "large_new_content": {"calls": 10, "tokens_written": 600000, "share_of_large_percent": 0.5, "share_of_all_percent": 0.4},
+      "unexplained": {"calls": 64, "tokens_written": 6200000, "share_of_large_percent": 5.2, "share_of_all_percent": 4.1}
+    },
+    "compaction": {"count": 321, "median_calls_between": 11, "trigger_tokens": 200000, "tokens_after": 162000, "median_tokens_rewritten_about": 101000},
+    "pruning": {"large_cases_within_5_minutes": 176, "median_tokens_rewritten": 61000, "median_tokens_removed_about": 8500},
+    "unexplained": {"at_new_message": 58, "during_work": 6},
+    "pause_check": {"calls_after_one_hour": 332, "calls_reading_cache": 2},
+    "pruning_off_estimate": {
+      "gain_min_percent": 2,
+      "gain_max_percent": 8,
+      "gain_min_usd": 35,
+      "gain_max_usd": 108,
+      "write_tokens_avoided": 17600000,
+      "write_usd_avoided": 123,
+      "extra_read_tokens": 81000000,
+      "extra_read_usd": 14,
+      "extra_compaction_tokens_worst_case": 10600000,
+      "extra_compaction_usd_worst_case": 74,
+      "extra_compactions_worst_case": 104
+    }
+  },
+  "published": []
+}

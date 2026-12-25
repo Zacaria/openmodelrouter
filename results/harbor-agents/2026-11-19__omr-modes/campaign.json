@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "benchmark": "harbor-agents",
+  "campaign": "omr-modes",
+  "date": "2026-11-19",
+  "title": "Les agents Harbor sur les modes d’OMR (fix-git)",
+  "question": "Chaque agent de Harbor sait-il finir une tâche en passant par omr/economy, balanced et quality ?",
+  "verdict": "Au dernier passage, hermes, codex, opencode, claude-code et goose résolvent fix-git dans les trois modes ; aider échoue dans les trois.",
+  "method": "Une tâche Terminal-Bench 2.0 (fix-git) par case agent × mode, dans les conteneurs Harbor, contre un moteur OMR Desktop sans interface (s1d1 sur Luna, Terra et Sol). La colonne client distingue les agents. solved = récompense du vérificateur.",
+  "limits": [
+    "Une seule tâche et un essai par case : c’est un contrôle de compatibilité, pas une mesure de qualité.",
+    "La page publie une case « pass » seulement si la tâche est réussie et tous les reçus terminés.",
+    "Les six agents partagent les bras : filtrer par client avant de comparer (compare refuse plusieurs essais par case).",
+    "gemini-cli n’est pas pris en charge : aucun essai.",
+    "Les passages de mise au point des adaptateurs sont gardés, exclus avec leur raison.",
+    "Reprises d’effort : le second passage est un rejeu (replays). Pour codex quality-harness, la première fois un flux a été perdu. Pour codex balanced-decider, c’était un vrai échec de la tâche : la vue « first » le garde.",
+    "Aucun coût n’était publié : usd est recalculé des jetons des reçus aux prix API. Les coûts affichés par Harbor ne sont pas repris.",
+    "Les reçus sont rattachés aux essais par mode et fenêtre horaire."
+  ],
+  "missing": [
+    "Coût inconnu pour 32 essais sur 91 : 130 requêtes revenues sans compteur de jetons.",
+    "Durée d’agent absente pour 6 essais (agent jamais lancé)."
+  ],
+  "task_set": {
+    "count": 1,
+    "source": "Terminal-Bench 2.0",
+    "selection": "fix-git, tâche courte de contrôle"
+  },
+  "arms": {
+    "economy": "omr/economy, effort du client, avant le réglage d’effort.",
+    "balanced": "omr/balanced, effort du client, avant le réglage d’effort.",
+    "quality": "omr/quality, effort du client, avant le réglage d’effort.",
+    "economy-harness": "omr/economy, réglage harness : effort du client transmis.",
+    "economy-decider": "omr/economy, réglage decider : effort choisi par le décideur.",
+    "balanced-harness": "omr/balanced, réglage harness : effort du client transmis.",
+    "balanced-decider": "omr/balanced, réglage decider : effort choisi par le décideur.",
+    "quality-harness": "omr/quality, réglage harness : effort du client transmis.",
+    "quality-decider": "omr/quality, réglage decider : effort choisi par le décideur."
+  },
+  "versions": {
+    "client": null,
+    "passerelle": null,
+    "harnais": null,
+    "decideur": null
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0
+    }
+  },
+  "cost_source": "Jetons des reçus du moteur aux prix API (tools/savings/codex-prices.json) ; recalculé, non publié.",
+  "quota": null,
+  "details_fields": {
+    "reward": "Récompense du vérificateur Harbor.",
+    "completed_requests": "Reçus OMR terminés.",
+    "candidates": "Nombre de modèles candidats lors du choix.",
+    "client_version": "Version de l’agent."
+  },
+  "published": []
+}

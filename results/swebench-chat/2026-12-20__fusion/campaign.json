@@ -1,0 +1,228 @@
+{
+ "schema": 1,
+ "benchmark": "swebench-chat",
+ "campaign": "fusion",
+ "date": "2026-12-20",
+ "title": "Niveaux d'effort façon Fusion : Standard, High, Max",
+ "question": "Les niveaux Fusion (juge, puis critiques Claude) font-ils mieux que le routage actuel à coût acceptable ?",
+ "verdict": "Aucun niveau ne bat le routage actuel à coût acceptable : 25, 28 et 29 essais sur 32 pour 3,08 $, 7,11 $ et 10,71 $.",
+ "method": "Conversation de 7 messages génériques dans une même session Codex (discussion, « go », erreur collée, petite retouche, tests, commit, handoff), avec un contrôle automatique après chaque message. « solved » est le verdict SWE-bench en fin de conversation. 2 essais par tâche, une tâche à la fois, Codex CLI 0.167.0 sur le moteur OMR Desktop, abonnement ChatGPT. Politique fusion-v1, chaque message routé seul. Juge OMR (Terra, Sol en Max) et relecteurs Claude appelés par claude -p. La référence « OMR par défaut » est le bras omr-harness de la campagne results/swebench-chat/2026-11-26__sol-omr-terra ; ses essais ne sont pas recopiés ici.",
+ "limits": [
+  "Le coût comprend les relecteurs Claude au prix public : 0,66 $ en High, 3,66 $ en Max.",
+  "4 appels Haiku sur 38 ont échoué en Max : relecteur compté sans remarque.",
+  "La référence « défaut » et Sol datent du 26-27/11.",
+  "Le banc a été suspendu par un disque plein ; les 6 passages coupés sont gardés, exclus."
+ ],
+ "missing": [
+  "Modèles, requêtes et coût de 6 essais interrompus ou refusés : reçus effacés par la relance.",
+  "3 requêtes sont revenues sans compteur de tokens (sur 4398) : elles manquent dans les tokens et le coût.",
+  "6 essais interrompus n'ont jamais été jugés.",
+  "Tokens des relecteurs Claude : seuls le modèle et le coût de chaque appel sont enregistrés."
+ ],
+ "task_set": {
+  "count": 16,
+  "source": "SWE-bench Verified, via Harbor (swebench-verified@1.0)",
+  "selection": "8 tâches que seul Sol résolvait (« sol-only ») et 8 tirées au sort (graine 20261126) parmi 21 que Luna suffit à résoudre (« easy »)."
+ },
+ "arms": {
+  "fusion-standard": "Single, plus Cascade (juge qui fait réparer les brouillons notés sous 3 sur 5).",
+  "fusion-high": "Poids de coût 0,6 ; Cascade, et Critique à 2 relecteurs Claude.",
+  "fusion-max": "Poids de coût 0,3, Terra et Sol seulement ; juge Sol, Critique à 3 relecteurs Claude."
+ },
+ "versions": {
+  "client": "Codex CLI 0.167.0",
+  "passerelle": "commit 1dfd4ab",
+  "harnais": "pilote du banc, commit c0ab755",
+  "décideur": "s1d1-dac13b5",
+  "politique": "fusion-v1"
+ },
+ "prices_usd_per_million": {
+  "gpt-6-luna": {
+   "input": 0.1,
+   "cache_read": 0.01,
+   "cache_write": null,
+   "output": 0.5
+  },
+  "gpt-6.1-terra": {
+   "input": 1.0,
+   "cache_read": 0.05,
+   "cache_write": null,
+   "output": 5.0
+  },
+  "gpt-6.1-sol": {
+   "input": 2.0,
+   "cache_read": 0.1,
+   "cache_write": null,
+   "output": 10.0
+  },
+  "claude-haiku-5-5": {
+   "input": 0.1,
+   "cache_read": 0.01,
+   "cache_write": 0.125,
+   "output": 0.5,
+   "note": "Écriture de cache : tarif à 5 minutes. Le coût des relecteurs est celui que claude -p annonce, pas un calcul. Au-delà de 100 000 tokens d'entrée par requête, Haiku a un autre tarif."
+  },
+  "claude-sonnet-5-5": {
+   "input": null,
+   "cache_read": null,
+   "cache_write": null,
+   "output": null,
+   "note": "Tarif non enregistré : le coût des relecteurs est celui que claude -p annonce."
+  },
+  "claude-opus-5-5": {
+   "input": null,
+   "cache_read": null,
+   "cache_write": null,
+   "output": null,
+   "note": "Tarif non enregistré : le coût des relecteurs est celui que claude -p annonce."
+  }
+ },
+ "cost_source": "Coût calculé depuis les reçus avec la table de prix Langfuse figée le 20/12 (tools/savings/codex-prices.json), Langfuse ne répondant pas. Prix API : l'abonnement n'est pas facturé en plus. Relecteurs : coût annoncé par claude -p, ajouté au coût de l'essai.",
+ "quota": {
+  "provider": "OpenAI (abonnement ChatGPT)",
+  "before_percent": 75.0,
+  "after_percent": 91.0,
+  "window": "7 jours",
+  "note": "Fenêtre hebdomadaire, commune au compte. La fenêtre de 5 heures était à 100 % au départ et à la fin."
+ },
+ "details_fields": {
+  "steps": "Les messages de la conversation : type (kind), contrôle réussi (ok), modèle et effort de la première requête, requêtes, coût, score et motif du décideur. null : inconnu. Un essai interrompu a moins de 7 messages.",
+  "jev": "Décisions Jev de l'essai : nombre et tokens. Non comptées dans usd. null : pas de Jev.",
+  "reviewer_usd": "Coût des relecteurs Claude, compris dans usd. null : sans relecteur.",
+  "workflow_single": "Toujours null : non enregistré.",
+  "workflow_cascade": "Nombre de tours jugés par la cascade (juge en lecture seule). null : pas de juge ou non enregistré.",
+  "workflow_critique": "Nombre de tours relus par la Critique. null : sans Fusion ou non enregistré.",
+  "judge_scores": "Notes du juge, dans l'ordre des tours. Fusion : sur 5. Cascade du 20/12 : sur 10. null : pas de juge ou non enregistré."
+ },
+ "published": [
+  {
+   "doc": "docs/savings.md",
+   "text": "**Aucun niveau ne bat le routage actuel à coût acceptable.** High gagne un essai sur le défaut (28/32 contre 27/32) mais coûte 4 fois plus ; Max fait 29/32 pour plus cher que Sol partout, qui reste meilleur (31/32). Standard fait moins bien que le défaut et coûte plus. Les niveaux restent désactivés par défaut (`effort_tier`, Réglages → Fusion).",
+   "where": {
+    "arm": "fusion-high"
+   },
+   "values": {
+    "solved": "28"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "**Aucun niveau ne bat le routage actuel à coût acceptable.** High gagne un essai sur le défaut (28/32 contre 27/32) mais coûte 4 fois plus ; Max fait 29/32 pour plus cher que Sol partout, qui reste meilleur (31/32). Standard fait moins bien que le défaut et coûte plus. Les niveaux restent désactivés par défaut (`effort_tier`, Réglages → Fusion).",
+   "where": {
+    "arm": "fusion-max"
+   },
+   "values": {
+    "solved": "29"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Standard (Single + Cascade) | 25 | 16 | 9 | 3,08 $ |",
+   "where": {
+    "arm": "fusion-standard"
+   },
+   "values": {
+    "solved": "25",
+    "usd": "3.08"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Standard (Single + Cascade) | 25 | 16 | 9 | 3,08 $ |",
+   "where": {
+    "arm": "fusion-standard",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Standard (Single + Cascade) | 25 | 16 | 9 | 3,08 $ |",
+   "where": {
+    "arm": "fusion-standard",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "9"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion High (+ Critique à 2 relecteurs) | 28 | 16 | 12 | 7,11 $ |",
+   "where": {
+    "arm": "fusion-high"
+   },
+   "values": {
+    "solved": "28",
+    "usd": "7.11"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion High (+ Critique à 2 relecteurs) | 28 | 16 | 12 | 7,11 $ |",
+   "where": {
+    "arm": "fusion-high",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion High (+ Critique à 2 relecteurs) | 28 | 16 | 12 | 7,11 $ |",
+   "where": {
+    "arm": "fusion-high",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "12"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Max (Critique à 3 relecteurs) | 29 | 16 | 13 | 10,71 $ |",
+   "where": {
+    "arm": "fusion-max"
+   },
+   "values": {
+    "solved": "29",
+    "usd": "10.71"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Max (Critique à 3 relecteurs) | 29 | 16 | 13 | 10,71 $ |",
+   "where": {
+    "arm": "fusion-max",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Fusion Max (Critique à 3 relecteurs) | 29 | 16 | 13 | 10,71 $ |",
+   "where": {
+    "arm": "fusion-max",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "13"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "4 appels Haiku sur 38 ont échoué en Max",
+   "where": {
+    "arm": "fusion-max"
+   },
+   "values": {
+    "requests:claude-haiku-5-5": "38"
+   }
+  }
+ ]
+}

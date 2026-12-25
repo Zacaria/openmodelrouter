@@ -1,0 +1,448 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "omr-deciders",
+  "date": "2026-11-20",
+  "title": "Terminal-Bench 2.0 : le nouvel OMR et ses décideurs face à Sol et Terra fixes",
+  "question": "Le nouvel OMR, avec s1d1, Jev ou Imajev comme décideur, fait-il mieux que `gpt-6.1-terra` `medium` fixe ?",
+  "verdict": "Non : Terra fixe résout 23 tâches sur 30 pour 1,70 $ ; les bras OMR vont de 18 à 24, un écart d’une tâche en plus restant dans le bruit d’une série.",
+  "method": "Mêmes 30 tâches et même banc que le 18/11 (Harbor, agent Codex, tools/savings/tbench.py), une série par bras, 2 tâches à la fois. Sol et Terra relancés le 20/11. Les bras `omr-jev-q` et `omr-imajev` ont tourné le 21/11. Verdict des vérificateurs Harbor, coûts Langfuse.",
+  "limits": [
+    "Une seule série de 30 tâches : une tâche d’écart est dans le bruit.",
+    "Les bras n’ont pas tous tourné le même jour (20 et 21/11) : comparer d’abord les bras du même jour, et pas avec le 18/11.",
+    "Les décisions Jev sont facturées par TypeSafe en plus du coût indiqué ; Imajev tourne sur un GPU local dont le coût n’est pas compté.",
+    "Imajev s’abstient sur 5 décisions sur 32 : 3 tâches meurent à la première requête, d’où un coût plus bas qui ne vient pas d’un meilleur routage.",
+    "Un délai de 120 s de la passerelle, porté depuis à 300 s, a coupé des requêtes.",
+    "Les dollars sont ceux d’avant le correctif de cache du 23/11."
+  ],
+  "missing": [
+    "19 requêtes sans compteur de tokens : absentes des tokens et des coûts.",
+    "4 essais de lancement exclus, sans coût.",
+    "Requêtes de décision (Jev, Imajev) et leurs tokens : hors des essais."
+  ],
+  "task_set": {
+    "count": 30,
+    "source": "Terminal-Bench 2.0 (89 tâches), vérificateurs Harbor.",
+    "selection": "Les 30 tâches du 18/11 (graine 20261118)."
+  },
+  "arms": {
+    "sol": "`gpt-6.1-sol` seul, `medium`.",
+    "terra": "`gpt-6.1-terra` seul, `medium`.",
+    "omr-harness": "`omr/economy`, décideur s1d1, effort du harnais (Codex n’en envoie pas : `medium`).",
+    "omr-decider": "`omr/economy`, décideur s1d1, effort choisi par le décideur.",
+    "omr-jev": "`omr/economy`, décideur Jev `jev-1.13.0` avec sa question `direct` / `reasoning`, `reasoning` étant traduit par Sol.",
+    "omr-jev-q": "Comme `omr-jev`, mais Jev reçoit la question d’Imajev : un critère par niveau avec les modèles candidats.",
+    "omr-imajev": "`omr/economy`, décideur Imajev `imajev-4b` local, même question que `omr-jev-q`."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface (avant Desktop 0.3.5)",
+    "harness": "Harbor 0.26.0, tools/savings/tbench.py",
+    "decider": "s1d1, jev-1.13.0, imajev-4b"
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Somme des coûts Langfuse des requêtes de chaque essai, aux prix API, hors décisions Jev et Imajev.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 6,
+    "after_percent": 7,
+    "window": "7 jours",
+    "note": "Pour les séries `sol`, `terra`, `omr-harness`, `omr-decider` et l’essai de 2 tâches ; non relevé pour les bras Jev et Imajev."
+  },
+  "details_fields": {
+    "unpriced_requests": "Requêtes de l’essai sans prix dans Langfuse ; `null` si non relevé.",
+    "failed_requests": "Reçus OMR de l’essai terminés en échec ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul, 20/11 (18/11) | 22 (17) | 6,88 $ (10,79 $) | 349 | Sol `medium` 100 % |",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "22",
+        "usd": "6.88",
+        "requests": "349"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra` `medium` fixe, 20/11 (18/11) | 23 (18) | **1,70 $** (2,57 $) | 391 | Terra `medium` 100 % |",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "23",
+        "usd": "1.70",
+        "requests": "391"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, effort du harnais, 20/11 | **24** | 2,05 $ | 396 | Terra 370",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6.1-terra": "370"
+      },
+      "gap": {
+        "requests:gpt-6.1-terra": {
+          "computed": "369",
+          "why": "La page compte sous Terra 1 requête(s) sans compteur de tokens ; leur modèle servi n’est pas connu dans les essais (`model` null)."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, effort du harnais, 20/11 | **24** | 2,05 $ | 396 | Terra 370, Sol 26 (Codex n'envoie pas d'effort : `medium` par défaut) |",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "solved": "24",
+        "usd": "2.05",
+        "requests": "396",
+        "requests:gpt-6.1-sol": "26"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, effort du décideur, 20/11 | 22 | 2,01 $ | 353 | Terra `medium` 269, Terra `low` 61, Sol `high` 23 |",
+      "where": {
+        "arm": "omr-decider"
+      },
+      "view": "final",
+      "values": {
+        "solved": "22",
+        "usd": "2.01",
+        "requests": "353",
+        "requests:gpt-6.1-sol": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, décideur Jev (`jev-1.13.0`) au lieu de s1d1, 20/11 | 21 | 7,59 $ | 359 | Sol `medium` 100 % |",
+      "where": {
+        "arm": "omr-jev"
+      },
+      "view": "final",
+      "values": {
+        "solved": "21",
+        "usd": "7.59",
+        "requests": "359"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Même chose, question Jev qui nomme les modèles candidats, 21/11 | 23 | 1,63 $ | 417 | Terra `medium` 100 % |",
+      "where": {
+        "arm": "omr-jev-q"
+      },
+      "view": "final",
+      "values": {
+        "solved": "23",
+        "usd": "1.63",
+        "requests": "417"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, décideur Imajev (`imajev-4b`, GPU de la tour), même question, 21/11 | 18 | 1,27 $ | 337 | Terra `medium` 332",
+      "where": {
+        "arm": "omr-imajev"
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6.1-terra": "332"
+      },
+      "gap": {
+        "requests:gpt-6.1-terra": {
+          "computed": "331",
+          "why": "La page compte sous Terra 1 requête(s) sans compteur de tokens ; leur modèle servi n’est pas connu dans les essais (`model` null)."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, décideur Imajev (`imajev-4b`, GPU de la tour), même question, 21/11 | 18 | 1,27 $ | 337 | Terra `medium` 332, 5 refusées (abstention) |",
+      "where": {
+        "arm": "omr-imajev"
+      },
+      "view": "final",
+      "values": {
+        "solved": "18",
+        "usd": "1.27",
+        "requests": "337"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(24 contre 23/30",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "solved": "24"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(24 contre 23/30",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(`financial-document-processor` coûte 0,19 $ en `low` contre 0,06 $ en `medium`)",
+      "where": {
+        "arm": "omr-decider",
+        "task": "financial-document-processor"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.19"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(`financial-document-processor` coûte 0,19 $ en `low` contre 0,06 $ en `medium`)",
+      "where": {
+        "arm": "omr-harness",
+        "task": "financial-document-processor"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.06"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "en résout 23",
+      "where": {
+        "arm": "omr-jev-q"
+      },
+      "view": "final",
+      "values": {
+        "solved": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "en résout 23, exactement les mêmes que Terra `medium` fixe, pour 1,63 $ contre 1,70 $",
+      "where": {
+        "arm": "omr-jev-q"
+      },
+      "view": "final",
+      "values": {
+        "usd": "1.63"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "en résout 23",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "en résout 23, exactement les mêmes que Terra `medium` fixe, pour 1,63 $ contre 1,70 $",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "usd": "1.70"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "D'où 18/30",
+      "where": {
+        "arm": "omr-imajev"
+      },
+      "view": "final",
+      "values": {
+        "solved": "18"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `build-pmars` | 0,011 $ (13 req.) | 0,021 $ (23) | résolue, 0,081 $ (22) |",
+      "where": {
+        "arm": "terra",
+        "task": "build-pmars"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.081",
+        "requests": "22"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `constraints-scheduling` | 0,003 $ (5) | 0,003 $ (5) | résolue, 0,010 $ (3) |",
+      "where": {
+        "arm": "terra",
+        "task": "constraints-scheduling"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.010",
+        "requests": "3"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-elf` | 0,002 $ (5) | 0,002 $ (5) | **échouée**, 0,021 $ (4) |",
+      "where": {
+        "arm": "terra",
+        "task": "extract-elf"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.021",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-git` (facile) | 0,003 $ (8) | 0,007 $ (10) | résolue, 0,020 $ (7) |",
+      "where": {
+        "arm": "terra",
+        "task": "fix-git"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.020",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `git-leak-recovery` | 0,001 $ (5) | 0,001 $ (5) | résolue, 0,013 $ (5) |",
+      "where": {
+        "arm": "terra",
+        "task": "git-leak-recovery"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.013",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `multi-source-data-merger` | 0,002 $ (4) | 0,003 $ (6) | résolue, 0,014 $ (4) |",
+      "where": {
+        "arm": "terra",
+        "task": "multi-source-data-merger"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.014",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `openssl-selfsigned-cert` | 0,003 $ (7) | 0,002 $ (5) | résolue, 0,013 $ (4) |",
+      "where": {
+        "arm": "terra",
+        "task": "openssl-selfsigned-cert"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.013",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "contre 0,173 $",
+      "where": {
+        "arm": "terra",
+        "task": [
+          "build-pmars",
+          "constraints-scheduling",
+          "extract-elf",
+          "fix-git",
+          "git-leak-recovery",
+          "multi-source-data-merger",
+          "openssl-selfsigned-cert"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.173"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "contre 17 pour Terra",
+      "where": {
+        "arm": "terra",
+        "task": [
+          "adaptive-rejection-sampler",
+          "build-cython-ext",
+          "build-pmars",
+          "chess-best-move",
+          "constraints-scheduling",
+          "custom-memory-heap-crash",
+          "db-wal-recovery",
+          "extract-elf",
+          "financial-document-processor",
+          "fix-git",
+          "git-leak-recovery",
+          "git-multibranch",
+          "kv-store-grpc",
+          "largest-eigenval",
+          "mailman",
+          "multi-source-data-merger",
+          "nginx-request-logging",
+          "openssl-selfsigned-cert",
+          "pypi-server",
+          "pytorch-model-cli",
+          "qemu-alpine-ssh",
+          "sqlite-db-truncate",
+          "vulnerable-secret"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "17"
+      }
+    }
+  ]
+}

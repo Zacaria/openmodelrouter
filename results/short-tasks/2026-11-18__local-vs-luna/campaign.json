@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "benchmark": "short-tasks",
+  "campaign": "local-vs-luna",
+  "date": "2026-11-18",
+  "title": "Tâches courtes : gpt-6-luna seul ou OMR avec un modèle local",
+  "question": "OMR, qui envoie les demandes faciles à un petit modèle local, coûte-t-il moins que `gpt-6-luna` seul sans perdre de tâches ?",
+  "verdict": "Non sur ce jeu : avec les échecs refaits, l’économie est de 2 %, moins que l’écart entre deux séries identiques ; sans reprise, OMR coûte 16 % de moins et rate 2 tâches par série.",
+  "method": "Codex CLI appelle le moteur OMR Desktop sans interface sur une VM Linux, une tâche à la fois dans une copie neuve (tools/savings/run.py). Le `check.sh` d’origine, recopié après l’agent, donne le verdict. Jeu de validation (21–40) : bras `default` et `routed`, 2 séries, en parallèle. Bras `local` : le modèle local seul sur le jeu de réglage (01–20), 2 séries. Coûts lus dans Langfuse, aux prix API.",
+  "limits": [
+    "20 petites tâches de 2 à 14 requêtes, écrites pour ce test : ce ne sont pas des sessions réelles.",
+    "2 séries par bras : assez pour voir que l’écart entre séries dépasse l’économie, pas pour une marge d’erreur.",
+    "Le bras `local` porte sur un autre jeu de tâches (réglage) que les deux autres : il ne se compare pas à eux.",
+    "Prix de l’API, pas une facture. Le modèle local est compté 0 $.",
+    "La ligne « tâches ratées refaites avec le modèle par défaut » de la page est un calcul, pas des essais.",
+    "Mesure faite sur la VM Linux ; l’application Mac n’a pas été testée."
+  ],
+  "missing": [
+    "1 requête du bras `routed` sans compteur de tokens ni modèle observé.",
+    "Quota d’abonnement : non mesuré."
+  ],
+  "task_set": {
+    "count": 40,
+    "source": "Tâches écrites pour ce test (tools/savings/tasks/) : 20 de validation et 20 de réglage.",
+    "selection": "Les 20 tâches de validation n’ont jamais servi à régler le décideur ; le bras `local` utilise les 20 tâches de réglage."
+  },
+  "arms": {
+    "default": "`gpt-6-luna` seul, abonnement ChatGPT, effort `medium`.",
+    "routed": "`omr/economy`, décideur s1d1 (niveau 1 sous 0,2) : modèle local `omr-hermes-qwen3-4b:ctx8192` ou `gpt-6-luna`.",
+    "local": "Le modèle local `omr-hermes-qwen3-4b:ctx8192` seul, sur le jeu de réglage."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface",
+    "harness": "tools/savings/run.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "omr-hermes-qwen3-4b:ctx8192": {
+      "input": 0,
+      "cache_read": 0,
+      "cache_write": null,
+      "output": 0,
+      "note": "Modèle local : compté 0 $, ni électricité ni matériel."
+    }
+  },
+  "cost_source": "Coût Langfuse de chaque tâche, aux prix API ; 0 $ pour le bras `local`.",
+  "quota": null,
+  "details_fields": {},
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| Modèle par défaut seul (`gpt-6-luna`) | 20, 20 | 0,0627 $ (116 requêtes) | 0,0539 $ (121) | **0,0583 $** |",
+      "where": {
+        "arm": "default",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.0627",
+        "requests": "116"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Modèle par défaut seul (`gpt-6-luna`) | 20, 20 | 0,0627 $ (116 requêtes) | 0,0539 $ (121) | **0,0583 $** |",
+      "where": {
+        "arm": "default",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.0539",
+        "requests": "121"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Modèle par défaut seul (`gpt-6-luna`) | 20, 20 | 0,0627 $ (116 requêtes) | 0,0539 $ (121) | **0,0583 $** |",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0583"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Routage OMR (`omr/economy`) | 18",
+      "where": {
+        "arm": "routed",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "18"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Routage OMR (`omr/economy`) | 18, 18 | 0,0500 $ (106) | 0,0475 $ (119) | **0,0487 $** |",
+      "where": {
+        "arm": "routed",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.0500",
+        "requests": "106"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Routage OMR (`omr/economy`) | 18, 18 | 0,0500 $ (106) | 0,0475 $ (119) | **0,0487 $** |",
+      "where": {
+        "arm": "routed",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "18",
+        "usd": "0.0475",
+        "requests": "119"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Routage OMR (`omr/economy`) | 18, 18 | 0,0500 $ (106) | 0,0475 $ (119) | **0,0487 $** |",
+      "where": {
+        "arm": "routed"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0487"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "au lieu de 0,0583 $ par série pour les 20 tâches",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.0583"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(2 réussites sur 4 essais)",
+      "where": {
+        "arm": "routed",
+        "task": [
+          "24-reverse-flag",
+          "25-empty-title"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "2",
+        "trials": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "a résolu 1/20",
+      "where": {
+        "arm": "local",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "puis 4/20 de ces tâches",
+      "where": {
+        "arm": "local",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "4"
+      }
+    }
+  ]
+}

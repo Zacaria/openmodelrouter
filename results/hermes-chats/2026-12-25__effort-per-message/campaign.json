@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "benchmark": "hermes-chats",
+  "campaign": "effort-per-message",
+  "date": "2026-12-25",
+  "title": "Choisir le niveau de réflexion à chaque message : essai hors ligne",
+  "question": "Choisir low, medium ou high à chaque message ferait-il baisser le coût des discussions ?",
+  "verdict": "Ne pas activer : la réflexion pèse 2,3 % du coût des discussions, et changer de niveau fait réécrire l'historique en cache.",
+  "method": "Analyse de discussions déjà tenues, sans les rejouer. Claude Haiku 5.5 choisit un niveau à partir du titre de la discussion, de l'échange précédent et du message. L'économie est simulée sous trois hypothèses. L'effet d'un changement de niveau sur le cache est mesuré sur une conversation inventée.",
+  "limits": [
+    "Les gains, les surcoûts et les pertes de cache sont des estimations : l'effet d'un niveau sur les tokens n'est pas mesuré.",
+    "La relecture des choix low a été faite à la main par un modèle Claude, pas par l'utilisateur.",
+    "Le niveau de réflexion n'est pas enregistré par appel ; le réglage par défaut est medium.",
+    "Les appels annexes (titres, compression, relecture de fond) sont exclus.",
+    "L'estimation de la perte de cache suppose environ 60 000 tokens de consignes gardés en cache, aucune perte après plus d'une heure de pause, et ne compte pas le retour à un niveau déjà utilisé comme une relecture.",
+    "Coût au tarif API ; l'abonnement ne facture rien à ce prix."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 1040,
+    "source": "Messages de discussions Hermes du 4 au 25/12/2026, hors cartes et tâches planifiées. Seuls des agrégats sont publiés.",
+    "selection": "Messages auxquels Claude a répondu. Pour le choix du niveau : les 100 plus récents, 5 au plus par discussion."
+  },
+  "arms": {
+    "observe": "Ce qui s'est passé, avec le réglage par défaut medium.",
+    "trois-niveaux": "Simulation : low, medium ou high choisi à chaque message.",
+    "low-seulement": "Simulation : on ne fait que baisser à low quand le choix le dit."
+  },
+  "versions": {
+    "client": null,
+    "gateway": null,
+    "harness": null,
+    "decider": "Claude Haiku 5.5"
+  },
+  "prices_usd_per_million": {},
+  "cost_source": "Tokens enregistrés pour chaque appel, au tarif API ; les effets du choix du niveau sont simulés.",
+  "quota": null,
+  "details_fields": {},
+  "aggregates": {
+    "messages_answered": 1040,
+    "model_calls": 9363,
+    "cost_usd_api_price": 1387,
+    "cost_share_percent": {"cache_write": 74.7, "cache_read": 16.4, "answer": 6.6, "thinking": 2.3},
+    "sample": {"messages": 100, "max_per_chat": 5, "chats": 27, "low": 27, "medium": 44, "high": 29},
+    "short_messages_with_many_calls": {"messages": 15, "added_to_sample": 8, "min_calls": 10, "low": 5, "medium": 4, "high": 6},
+    "low_review": {"sample_low": 27, "too_low": 10, "borderline": 3, "added_low": 3, "added_too_low": 1},
+    "estimate_thinking_only": {"thinking_percent": 100, "answer_percent": 0, "context_percent": 0, "low_saving_percent": 0.3, "high_extra_percent": 2.1, "net_loss_percent": 1.8},
+    "estimate_middle": {"thinking_percent": 50, "answer_percent": 10, "context_percent": 10, "low_saving_percent": 2.4, "high_extra_percent": 5.4, "net_loss_percent": 3.0},
+    "estimate_strong": {"thinking_percent": 100, "answer_percent": 30, "context_percent": 30, "low_saving_percent": 6.9, "high_extra_percent": 15.1, "net_loss_percent": 8.2},
+    "cache_loss_estimate_percent": {"three_levels": 13.2, "low_only": 6.4},
+    "cache_loss_assumption": {"instructions_tokens_kept_about": 60000},
+    "total_estimate": {"three_levels_loss_min_percent": 15, "three_levels_loss_max_percent": 21, "low_only_loss_max_percent": 6, "low_only_gain_max_percent": 0.5},
+    "cache_test_opus_tokens": {
+      "turn_3_medium_unchanged": {"read": 81320, "written": 17},
+      "turn_4_switch_to_low": {"read": 52182, "written": 29172},
+      "turn_5_low_unchanged": {"read": 81354, "written": 17},
+      "turn_7_switch_to_high": {"read": 52182, "written": 59182},
+      "turn_9_medium_unchanged": {"read": 111382, "written": 18}
+    }
+  },
+  "published": [
+    {"doc": "docs/effort-par-message.md", "text": "1 040 messages auxquels Claude a répondu, 9 363 appels, 1 387 $ au tarif API", "values": {"messages_answered": "1040", "model_calls": "9363", "cost_usd_api_price": "1387"}},
+    {"doc": "docs/effort-par-message.md", "text": "| Écriture du contexte en cache | 74,7 % |", "values": {"cost_share_percent.cache_write": "74.7"}},
+    {"doc": "docs/effort-par-message.md", "text": "| Relecture du cache | 16,4 % |", "values": {"cost_share_percent.cache_read": "16.4"}},
+    {"doc": "docs/effort-par-message.md", "text": "| Réponse | 6,6 % |", "values": {"cost_share_percent.answer": "6.6"}},
+    {"doc": "docs/effort-par-message.md", "text": "| Réflexion | 2,3 % |", "values": {"cost_share_percent.thinking": "2.3"}},
+    {"doc": "docs/effort-par-message.md", "text": "les 100 messages les plus récents, 5 au plus par discussion (27 discussions)", "values": {"sample.messages": "100", "sample.max_per_chat": "5", "sample.chats": "27"}},
+    {"doc": "docs/effort-par-message.md", "text": "Messages courts lançant au moins 10 appels (15", "values": {"short_messages_with_many_calls.min_calls": "10", "short_messages_with_many_calls.messages": "15"}},
+    {"doc": "docs/effort-par-message.md", "text": "dont 8 ajoutés", "values": {"short_messages_with_many_calls.added_to_sample": "8"}},
+    {"doc": "docs/effort-par-message.md", "text": "| `low` | 27 | 5 |", "values": {"sample.low": "27", "short_messages_with_many_calls.low": "5"}},
+    {"doc": "docs/effort-par-message.md", "text": "| `medium` | 44 | 4 |", "values": {"sample.medium": "44", "short_messages_with_many_calls.medium": "4"}},
+    {"doc": "docs/effort-par-message.md", "text": "| `high` | 29 | 6 |", "values": {"sample.high": "29", "short_messages_with_many_calls.high": "6"}},
+    {"doc": "docs/effort-par-message.md", "text": "**10 sur 27 trop bas**, 3 à la limite. Parmi les 3 `low` des messages ajoutés, 1 trop bas.", "values": {"low_review.too_low": "10", "low_review.sample_low": "27", "low_review.borderline": "3", "low_review.added_low": "3", "low_review.added_too_low": "1"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 100 % / 0 / 0 | 0,3 % | 2,1 % | −1,8 % |", "values": {"estimate_thinking_only.thinking_percent": "100", "estimate_thinking_only.answer_percent": "0", "estimate_thinking_only.context_percent": "0", "estimate_thinking_only.low_saving_percent": "0.3", "estimate_thinking_only.high_extra_percent": "2.1", "estimate_thinking_only.net_loss_percent": "1.8"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 50 % / 10 % / 10 % | 2,4 % | 5,4 % | −3,0 % |", "values": {"estimate_middle.thinking_percent": "50", "estimate_middle.answer_percent": "10", "estimate_middle.context_percent": "10", "estimate_middle.low_saving_percent": "2.4", "estimate_middle.high_extra_percent": "5.4", "estimate_middle.net_loss_percent": "3.0"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 100 % / 30 % / 30 % | 6,9 % | 15,1 % | −8,2 % |", "values": {"estimate_strong.thinking_percent": "100", "estimate_strong.answer_percent": "30", "estimate_strong.context_percent": "30", "estimate_strong.low_saving_percent": "6.9", "estimate_strong.high_extra_percent": "15.1", "estimate_strong.net_loss_percent": "8.2"}},
+    {"doc": "docs/effort-par-message.md", "text": "13,2 % avec les trois niveaux, 6,4 % si l'on ne fait que baisser à `low`", "values": {"cache_loss_estimate_percent.three_levels": "13.2", "cache_loss_estimate_percent.low_only": "6.4"}},
+    {"doc": "docs/effort-par-message.md", "text": "environ 60 000 tokens de consignes restent en cache", "values": {"cache_loss_assumption.instructions_tokens_kept_about": "60000"}},
+    {"doc": "docs/effort-par-message.md", "text": "Trois niveaux : **perte de 15 à 21 %**.", "values": {"total_estimate.three_levels_loss_min_percent": "15", "total_estimate.three_levels_loss_max_percent": "21"}},
+    {"doc": "docs/effort-par-message.md", "text": "**entre −6 % et +0,5 %**", "values": {"total_estimate.low_only_loss_max_percent": "6", "total_estimate.low_only_gain_max_percent": "0.5"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 3 | `medium`, inchangé | 81 320 | 17 |", "values": {"cache_test_opus_tokens.turn_3_medium_unchanged.read": "81320", "cache_test_opus_tokens.turn_3_medium_unchanged.written": "17"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 4 | passage à `low` | 52 182 | 29 172 |", "values": {"cache_test_opus_tokens.turn_4_switch_to_low.read": "52182", "cache_test_opus_tokens.turn_4_switch_to_low.written": "29172"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 5 | `low`, inchangé | 81 354 | 17 |", "values": {"cache_test_opus_tokens.turn_5_low_unchanged.read": "81354", "cache_test_opus_tokens.turn_5_low_unchanged.written": "17"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 7 | passage à `high` | 52 182 | 59 182 |", "values": {"cache_test_opus_tokens.turn_7_switch_to_high.read": "52182", "cache_test_opus_tokens.turn_7_switch_to_high.written": "59182"}},
+    {"doc": "docs/effort-par-message.md", "text": "| 9 | `medium`, inchangé | 111 382 | 18 |", "values": {"cache_test_opus_tokens.turn_9_medium_unchanged.read": "111382", "cache_test_opus_tokens.turn_9_medium_unchanged.written": "18"}}
+  ]
+}

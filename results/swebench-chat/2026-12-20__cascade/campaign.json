@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "benchmark": "swebench-chat",
+ "campaign": "cascade",
+ "date": "2026-12-20",
+ "title": "Un juge qui renvoie le correctif raté à Sol",
+ "question": "Un juge Terra qui note chaque tour modifiant du code, et fait refaire par Sol les tours notés sous 7 sur 10, fait-il mieux que le routage seul ?",
+ "verdict": "Non : 26 essais sur 32 pour 4,48 $, contre 27 sur 32 pour 1,79 $.",
+ "method": "Conversation de 7 messages génériques dans une même session Codex (discussion, « go », erreur collée, petite retouche, tests, commit, handoff), avec un contrôle automatique après chaque message. « solved » est le verdict SWE-bench en fin de conversation. 2 essais par tâche, une tâche à la fois, Codex CLI 0.167.0 sur le moteur OMR Desktop, abonnement ChatGPT. À chaque tour qui modifie du code, gpt-6.1-terra lit l'énoncé, les modifications, les sorties et la réponse, note sur 10 ; sous 7, Sol refait le tour. Ses requêtes sont comprises dans les essais. La référence « OMR par défaut » est le bras omr-harness de la campagne results/swebench-chat/2026-11-26__sol-omr-terra ; ses essais ne sont pas recopiés ici.",
+ "limits": [
+  "La référence date du 27/11, la cascade du 20/12 : mêmes tâches, messages et contrôles.",
+  "Les 2 essais de pytest-10081 ont été rejoués : le décideur local était en panne. La vue finale compte le rejeu.",
+  "Le juge ne voit pas les tests cachés de SWE-bench.",
+  "2 essais par tâche : les écarts de score sont dans le bruit, pas l'écart de coût.",
+  "Premier lancement de sphinx-9461 et de matplotlib-23314 sans résultat Harbor (lancement en erreur ou coupé) : pas de ligne. Ils ont été relancés.",
+  "Une tentative avec l'outil défaillant, coupée sans résultat, n'a pas de ligne ; ses requêtes ne sont pas comptées."
+ ],
+ "missing": [
+  "Modèles, requêtes et coût de 2 essais interrompus ou refusés : reçus effacés par la relance."
+ ],
+ "task_set": {
+  "count": 16,
+  "source": "SWE-bench Verified, via Harbor (swebench-verified@1.0)",
+  "selection": "8 tâches que seul Sol résolvait (« sol-only ») et 8 tirées au sort (graine 20261126) parmi 21 que Luna suffit à résoudre (« easy »)."
+ },
+ "arms": {
+  "omr-cascade": "OMR (décideur s1d1 sur le dernier message) et juge Terra qui renvoie à Sol les tours notés sous 7."
+ },
+ "versions": {
+  "client": "Codex CLI 0.167.0",
+  "passerelle": null,
+  "harnais": "tools/savings/swebench_chat.py et chat_agent.py",
+  "décideur": "s1d1-dac13b5",
+  "juge": "gpt-6.1-terra, seuil 7 sur 10"
+ },
+ "prices_usd_per_million": {
+  "gpt-6-luna": {
+   "input": 0.1,
+   "cache_read": 0.01,
+   "cache_write": null,
+   "output": 0.5
+  },
+  "gpt-6.1-terra": {
+   "input": 1.0,
+   "cache_read": 0.05,
+   "cache_write": null,
+   "output": 5.0
+  },
+  "gpt-6.1-sol": {
+   "input": 2.0,
+   "cache_read": 0.1,
+   "cache_write": null,
+   "output": 10.0
+  }
+ },
+ "cost_source": "Coût calculé depuis les reçus avec la table de prix Langfuse figée le 20/12 (tools/savings/codex-prices.json), Langfuse ne répondant pas. Prix API : l'abonnement n'est pas facturé en plus.",
+ "quota": {
+  "provider": "OpenAI (abonnement ChatGPT)",
+  "before_percent": 38.0,
+  "after_percent": 59.0,
+  "window": "7 jours",
+  "note": "Fenêtre hebdomadaire, commune au compte : la hausse n'est pas propre à ce banc."
+ },
+ "details_fields": {
+  "steps": "Les messages de la conversation : type (kind), contrôle réussi (ok), modèle et effort de la première requête, requêtes, coût, score et motif du décideur. null : inconnu. Un essai interrompu a moins de 7 messages.",
+  "jev": "Décisions Jev de l'essai : nombre et tokens. Non comptées dans usd. null : pas de Jev.",
+  "reviewer_usd": "Coût des relecteurs Claude, compris dans usd. null : sans relecteur.",
+  "workflow_single": "Toujours null : non enregistré.",
+  "workflow_cascade": "Nombre de tours jugés par la cascade (juge en lecture seule). null : pas de juge ou non enregistré.",
+  "workflow_critique": "Nombre de tours relus par la Critique. null : sans Fusion ou non enregistré.",
+  "judge_scores": "Notes du juge, dans l'ordre des tours. Fusion : sur 5. Cascade du 20/12 : sur 10. null : pas de juge ou non enregistré."
+ },
+ "published": [
+  {
+   "doc": "docs/savings.md",
+   "text": "**Le juge ne fait pas mieux que le routage seul : 26 essais sur 32 pour 4,48 $, contre 27 sur 32 pour 1,79 $.** À chaque tour qui modifie du code, Terra lit l'énoncé, les modifications, les sorties de commandes et la réponse finale, puis note le tour sur 10 ; sous 7 (`OMR_CASCADE_THRESHOLD`), la réponse est jetée et Sol refait le tour avec la raison du juge. Le juge ne voit pas les tests cachés de SWE-bench, et c'est là qu'il échoue : sur « go », il laisse passer 10 correctifs faux sur 12 (notés 7 ou plus), et n'envoie Sol que 7 fois (5 correctifs justes ensuite) : « go » réussit 20 fois contre 19. En revanche, il renvoie à Sol 23 petites retouches sur 31 et 11 handoffs sur 32, qui réussissaient déjà presque toujours sur Terra et Luna : 1,38 $ de Sol pour rien.",
+   "where": {
+    "arm": "omr-cascade"
+   },
+   "values": {
+    "solved": "26",
+    "usd": "4.48"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| **Résolus en fin de conversation · coût total** | **27/32 · 1,79 $** | 26/32 · 4,48 $ |",
+   "where": {
+    "arm": "omr-cascade"
+   },
+   "values": {
+    "solved": "26",
+    "usd": "4.48"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| tâches où Sol est indispensable (16 essais) | 12 · 1,14 $ | 10 · 3,25 $ |",
+   "where": {
+    "arm": "omr-cascade",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "10",
+    "usd": "3.25"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| tâches où Luna suffit (16 essais) | 15 · 0,65 $ | 16 · 1,24 $ |",
+   "where": {
+    "arm": "omr-cascade",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16",
+    "usd": "1.24"
+   }
+  }
+ ]
+}

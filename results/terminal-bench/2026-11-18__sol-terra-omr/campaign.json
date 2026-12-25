@@ -1,0 +1,371 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "sol-terra-omr",
+  "date": "2026-11-18",
+  "title": "Terminal-Bench 2.0 : gpt-6.1-sol, gpt-6.1-terra fixe ou OMR",
+  "question": "Sur Terminal-Bench, OMR fait-il mieux qu’un bon modèle fixe ?",
+  "verdict": "Non : Terra `medium` résout 18 tâches sur 30 pour 2,57 $, OMR 16 pour 3,07 $ et Sol 17 pour 10,79 $.",
+  "method": "30 tâches, une série par bras, les trois bras en parallèle, 2 tâches à la fois par bras. Agent Codex de Harbor, OMR en loopback sur l’hôte (tools/savings/tbench.py). Verdict des vérificateurs officiels Harbor. Coûts lus dans Langfuse.",
+  "limits": [
+    "Une seule série de 30 tâches : un écart de 2 tâches reste dans le bruit.",
+    "22 essais sur 90 finissent sur une exception, pour la plupart des pannes (flux coupés, vérificateurs hors délai) qui touchent les trois bras à peu près autant.",
+    "Un échec d’OMR vient d’un refus d’OMR lui-même (`current_turn_over_budget`), corrigé depuis.",
+    "Les dollars sont ceux d’avant le correctif de cache du 23/11.",
+    "Le gain face à Sol vient du choix de Terra, pas du routage requête par requête : OMR sert Terra `medium` à 93 %."
+  ],
+  "missing": [
+    "Dossiers de travail de Sol et Terra perdus : tokens retrouvés dans Langfuse par le nombre de requêtes et le coût exacts ; heure de début inconnue pour 60 essais.",
+    "Requêtes en échec (`failed_requests`) non relevées pour les 90 essais.",
+    "13 requêtes sans compteur de tokens : absentes des tokens et des coûts.",
+    "Effort des bras `sol` et `terra` non relevé par requête."
+  ],
+  "task_set": {
+    "count": 30,
+    "source": "Terminal-Bench 2.0 (89 tâches), vérificateurs Harbor.",
+    "selection": "30 tâches tirées au hasard (graine 20261118) : 1 facile, 22 moyennes, 7 difficiles."
+  },
+  "arms": {
+    "sol": "`gpt-6.1-sol` seul, effort par défaut (`medium`).",
+    "terra": "`gpt-6.1-terra` seul, effort `medium` fixe (témoin).",
+    "omr": "`omr/economy`, décideur s1d1, sur l’échelle Luna / Terra / Sol."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface",
+    "harness": "Harbor 0.26.0, tools/savings/tbench.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Somme des coûts Langfuse des requêtes de chaque essai, aux prix API.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 2,
+    "after_percent": 3,
+    "window": "7 jours",
+    "note": "Pour les trois bras ensemble."
+  },
+  "details_fields": {
+    "unpriced_requests": "Requêtes de l’essai sans prix dans Langfuse ; `null` si non relevé.",
+    "failed_requests": "Reçus OMR de l’essai terminés en échec ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort par défaut : `medium`) | 17 | 10,79 $ | 489 | Sol 100 % |",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "17",
+        "usd": "10.79",
+        "requests": "489"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra`, effort `medium` fixe (témoin) | **18** | **2,57 $** | 544 | Terra 100 % |",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "18",
+        "usd": "2.57",
+        "requests": "544"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, `omr/economy` sur l'échelle Luna / Terra / Sol | 16 | 3,07 $ | 556 | Terra `medium` 517",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6.1-terra": "517"
+      },
+      "gap": {
+        "requests:gpt-6.1-terra": {
+          "computed": "513",
+          "why": "La page compte sous Terra 4 requête(s) sans compteur de tokens ; leur modèle servi n’est pas connu dans les essais (`model` null)."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, `omr/economy` sur l'échelle Luna / Terra / Sol | 16 | 3,07 $ | 556 | Terra `medium` 517, Sol 38",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6.1-sol": "38"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR, `omr/economy` sur l'échelle Luna / Terra / Sol | 16 | 3,07 $ | 556 | Terra `medium` 517, Sol 38, Luna 0 |",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "16",
+        "usd": "3.07",
+        "requests": "556",
+        "requests:gpt-6-luna": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "sol",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "sol",
+        "group": "medium"
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "sol",
+        "group": "hard"
+      },
+      "view": "final",
+      "values": {
+        "solved": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "terra",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "terra",
+        "group": "medium"
+      },
+      "view": "final",
+      "values": {
+        "solved": "12"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "terra",
+        "group": "hard"
+      },
+      "view": "final",
+      "values": {
+        "solved": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "omr",
+        "group": "easy"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "omr",
+        "group": "medium"
+      },
+      "view": "final",
+      "values": {
+        "solved": "11"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Par difficulté (résolues) : Sol 1 facile + 10 moyennes + 6 difficiles ; Terra 1 + 12 + 5 ; OMR 1 + 11 + 4",
+      "where": {
+        "arm": "omr",
+        "group": "hard"
+      },
+      "view": "final",
+      "values": {
+        "solved": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(14 requêtes, résolue, 0,36 $ contre 0,08 $ pour Terra seul",
+      "where": {
+        "arm": "omr",
+        "task": "fix-code-vulnerability"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.36",
+        "requests": "14"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(14 requêtes, résolue, 0,36 $ contre 0,08 $ pour Terra seul",
+      "where": {
+        "arm": "terra",
+        "task": "fix-code-vulnerability"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.08"
+      },
+      "gap": {
+        "usd": {
+          "computed": "0.07",
+          "why": "Erreur d’arrondi dans la page : l’essai coûte 0,0746 $ (même valeur dans le rapport d’origine), soit 0,07 $."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(moyenne, 24 requêtes)",
+      "where": {
+        "arm": "omr",
+        "task": "nginx-request-logging"
+      },
+      "view": "final",
+      "values": {
+        "requests": "24"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur les 7 difficiles, Sol seul en résout 6",
+      "where": {
+        "arm": "sol",
+        "group": "hard"
+      },
+      "view": "final",
+      "values": {
+        "solved": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur 90 essais",
+      "where": {},
+      "view": "final",
+      "values": {
+        "trials": "90"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul, 20/11 (18/11) | 22 (17) | 6,88 $ (10,79 $) | 349 | Sol `medium` 100 % |",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "17",
+        "usd": "10.79"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-terra` `medium` fixe, 20/11 (18/11) | 23 (18) | **1,70 $** (2,57 $) | 391 | Terra `medium` 100 % |",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "18",
+        "usd": "2.57"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Ancien OMR `omr/economy`, 18/11 | 16 | 3,07 $ | 556 | Terra `medium` 517",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6.1-terra": "517"
+      },
+      "gap": {
+        "requests:gpt-6.1-terra": {
+          "computed": "513",
+          "why": "La page compte sous Terra 4 requête(s) sans compteur de tokens ; leur modèle servi n’est pas connu dans les essais (`model` null)."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Ancien OMR `omr/economy`, 18/11 | 16 | 3,07 $ | 556 | Terra `medium` 517, Sol `medium` 38 |",
+      "where": {
+        "arm": "omr"
+      },
+      "view": "final",
+      "values": {
+        "solved": "16",
+        "usd": "3.07",
+        "requests": "556",
+        "requests:gpt-6.1-sol": "38"
+      }
+    }
+  ]
+}

@@ -9,6 +9,9 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools import results
+
 SITE = ROOT / "site"
 BUILT = Path(os.environ.get("OMR_TEST_BUILT_DIR", SITE / "dist"))
 
@@ -123,18 +126,20 @@ class LandingContract(unittest.TestCase):
         self.assertTrue((SITE / "assets/logo.webp").is_file())
 
     def test_savings_section_shows_the_measured_figures_in_both_languages(self):
-        source = json.loads((ROOT / "tools/savings/tbench-results-20261118.json").read_text())
+        _, source = results.load(ROOT / "results/terminal-bench/2026-11-18__sol-terra-omr")
+        source = results.counted(source)
         path = SITE / "assets/savings/terminal-bench-2.0-2026-11-18.json"
         self.assertTrue(path.is_file(), "Terminal-Bench landing data missing")
         result = json.loads(path.read_text())
-        self.assertEqual(result["task_count"], len(source["tasks"]))
+        self.assertEqual(result["task_count"], len({row["task"] for row in source}))
         self.assertEqual(set(result["arms"]), {"sol", "omr"})
         for arm in ("sol", "omr"):
-            self.assertEqual(result["arms"][arm]["solved"], source["arms"][arm]["solved"][0])
-            self.assertEqual(result["arms"][arm]["usd"], source["arms"][arm]["usd"][0])
+            rows = [row for row in source if row["arm"] == arm and row["series"] == 1]
+            self.assertEqual(result["arms"][arm]["solved"], results.measure(rows, "solved"))
+            self.assertAlmostEqual(result["arms"][arm]["usd"], results.measure(rows, "usd"))
             self.assertEqual(result["arms"][arm]["tasks"], [
-                {key: task[key] for key in ("task", "solved", "usd")}
-                for task in source["arms"][arm]["series"][0]["tasks"]
+                {key: row[key] for key in ("task", "solved", "usd")}
+                for row in rows
             ])
         for old in ("results-2026-11-18.json", "results-ladder-2026-11-18.json"):
             self.assertFalse((SITE / "assets/savings" / old).exists())
@@ -149,34 +154,40 @@ class LandingContract(unittest.TestCase):
 
     def test_claude_benchmark_data_matches_sources(self):
         specs = (
-            ("claude-swebench-2026-12-22.json", "results-claude-hard-2026-12-22.json", ("opus", "omr", "haiku")),
-            ("claude-direct-omr-2026-12-23.json", "hermes-cards-20261223.json", ("direct", "omr")),
+            ("claude-swebench-2026-12-22.json", "swebench/2026-12-22__claude-hard", ("opus", "omr", "haiku")),
+            ("claude-direct-omr-2026-12-23.json", "hermes-cards/2026-12-23__claude-vs-omr", ("direct", "omr")),
         )
-        for target, original, arms in specs:
+        for target, campaign, arms in specs:
             with self.subTest(target=target):
                 path = SITE / "assets/savings" / target
                 self.assertTrue(path.is_file(), f"Missing benchmark data: {target}")
                 result = json.loads(path.read_text())
-                source = json.loads((ROOT / "tools/savings" / original).read_text())
-                cases = source["tasks"] if "tasks" in source else source["cases"]
+                _, trials = results.load(ROOT / "results" / campaign)
+                trials = results.counted(trials)
+                cases = {row["task"] for row in trials}
                 self.assertEqual(result["task_count"], len(cases))
                 self.assertEqual(set(result["arms"]), set(arms))
                 for name in arms:
                     arm = result["arms"][name]
+                    rows = {row["task"]: row for row in trials if row["arm"] == name}
+                    self.assertEqual(len(rows), len(cases))
                     self.assertEqual(len(arm["tasks"]), len(cases))
-                    self.assertEqual({entry["task"] for entry in arm["tasks"]}, set(cases))
+                    self.assertEqual({entry["task"] for entry in arm["tasks"]}, cases)
                     for entry in arm["tasks"]:
-                        case = cases[entry["task"]][name]
-                        if isinstance(case, list):
-                            case = case[0]
-                            self.assertEqual(entry["solved"], case["passed"])
-                            self.assertEqual(entry["usd"], case["usd"])
+                        row = rows[entry["task"]]
+                        self.assertEqual(entry["solved"], row["solved"])
+                        if campaign.startswith("hermes-cards/"):
+                            details = row["details"]
+                            self.assertAlmostEqual(entry["usd"], round(details["claude_usd"], 2) + round(details["codex_usd"], 2))
                         else:
-                            self.assertEqual(entry["solved"], bool(case["success"]))
-                            self.assertAlmostEqual(entry["usd"], case["claude_usd"] + case["codex_usd"])
-                    totals = source["by_group"]["all"][name] if "by_group" in source else source["arms"][name]
-                    self.assertEqual(arm["solved"], totals.get("solved", totals.get("success")))
-                    self.assertAlmostEqual(arm["usd"], totals["usd"] if "usd" in totals else totals["claude_usd"] + totals["codex_usd"])
+                            self.assertAlmostEqual(entry["usd"], row["usd"])
+                    self.assertEqual(arm["solved"], results.measure(list(rows.values()), "solved"))
+                    if campaign.startswith("hermes-cards/"):
+                        total = sum(round(sum(row["details"][key] for row in rows.values()), 2)
+                                    for key in ("claude_usd", "codex_usd"))
+                    else:
+                        total = results.measure(list(rows.values()), "usd")
+                    self.assertAlmostEqual(arm["usd"], total)
 
     def test_built_locales_resources_and_exact_download_bytes(self):
         if "--built" not in sys.argv: self.skipTest("build output checked by npm test --built")
@@ -190,9 +201,10 @@ class LandingContract(unittest.TestCase):
             self.assertNotIn("<!--release-data-->", html)
             self.assertNotIn("<!--packages-->", html)
             self.assertNotIn("<!--tbench", html)
-            source = json.loads((ROOT / "tools/savings/tbench-results-20261118.json").read_text())
-            sol = source["arms"]["sol"]["usd"][0]
-            omr = source["arms"]["omr"]["usd"][0]
+            _, source = results.load(ROOT / "results/terminal-bench/2026-11-18__sol-terra-omr")
+            source = results.counted(source)
+            sol = results.measure([row for row in source if row["arm"] == "sol" and row["series"] == 1], "usd")
+            omr = results.measure([row for row in source if row["arm"] == "omr" and row["series"] == 1], "usd")
             saved = round((sol - omr) / sol * 100)
             text = " ".join(" ".join(page.text).split())
             expected = (f"${sol:.2f}", f"${omr:.2f}", "17/30 solved", "16/30 solved", f"{saved}%") if lang == "en" else (f"{sol:.2f}".replace(".", ",") + " $", f"{omr:.2f}".replace(".", ",") + " $", "17/30 résolues", "16/30 résolues", f"{saved} %")

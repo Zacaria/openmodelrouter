@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "benchmark": "real-requests",
+  "campaign": "mac",
+  "date": "2026-11-18",
+  "title": "11 demandes réelles sur Mac : gpt-6.1-sol seul ou l’échelle OMR",
+  "question": "Sur de vraies demandes de développement, OMR coûte-t-il moins que `gpt-6.1-sol` seul sans perdre en qualité ?",
+  "verdict": "Oui : 0,54 $ au lieu de 2,57 $ par série (échecs refaits compris), 79 % de moins, sans perte de qualité mesurée.",
+  "method": "11 premiers messages de sessions Codex réelles (7 modifications de code, 4 questions), rejoués sur Mac dans une copie jetable du dépôt au commit d’origine, 2 séries par bras, bras en parallèle. Juges écrits avant le premier essai : `check.sh` pour 5 demandes de code, jugement à la main pour les 6 autres. Coûts et tokens lus dans Langfuse.",
+  "limits": [
+    "11 demandes et 2 séries, c’est peu ; elles viennent surtout de deux dépôts.",
+    "6 demandes sur 11 sont jugées à la main.",
+    "Une question supposait un dépôt absent du Mac : ratée par les deux bras, non jugeable en pratique, comptée en échec.",
+    "`gpt-6.1-sol` n’a jamais été choisi par OMR.",
+    "Prix de l’API ; l’abonnement n’a pas de frais par requête."
+  ],
+  "missing": [
+    "Demandes, chemins et contenus restent sur le Mac : les tâches sont nommées `r01`–`r11`.",
+    "Type de chaque demande (modification de code ou question) : absent des données, les sous-totaux par type de la page ne peuvent pas être recalculés.",
+    "Reçus OMR absents des traces : les requêtes viennent de Langfuse, rattachées à une tâche par leur heure. Effort du bras `sol` non relevé (22 essais)."
+  ],
+  "task_set": {
+    "count": 11,
+    "source": "Premiers messages de sessions Codex réelles sur Mac.",
+    "selection": "Demandes de développement choisies avant le premier essai."
+  },
+  "arms": {
+    "sol": "`gpt-6.1-sol` seul, effort `medium`.",
+    "ladder": "`omr/economy` sur l’échelle Luna / Terra / Sol, décideur s1d1."
+  },
+  "versions": {
+    "client": "Codex CLI 0.166.0",
+    "gateway": "Moteur OMR Desktop cf70917 sans interface (macOS)",
+    "harness": "tools/savings/run.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Coût Langfuse par tâche (environnements `omr-mac-real-sol` et `omr-mac-real-ladder`), aux prix API.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 1,
+    "after_percent": 2,
+    "window": "7 jours",
+    "note": "Avant et après les quatre séries ; trop grossier pour départager les bras."
+  },
+  "details_fields": {},
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort `medium`) | 10",
+      "where": {
+        "arm": "sol",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort `medium`) | 10, 9 | 2,7710 $ (88 requêtes) | 2,3626 $ (85) | **2,5668 $** |",
+      "where": {
+        "arm": "sol",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "2.7710",
+        "requests": "88"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort `medium`) | 10, 9 | 2,7710 $ (88 requêtes) | 2,3626 $ (85) | **2,5668 $** |",
+      "where": {
+        "arm": "sol",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "9",
+        "usd": "2.3626",
+        "requests": "85"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt-6.1-sol` seul (effort `medium`) | 10, 9 | 2,7710 $ (88 requêtes) | 2,3626 $ (85) | **2,5668 $** |",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "2.5668"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, échelle Luna / Terra / Sol | 10",
+      "where": {
+        "arm": "ladder",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, échelle Luna / Terra / Sol | 10, 10 | 0,5645 $ (77) | 0,4783 $ (68) | **0,5214 $** |",
+      "where": {
+        "arm": "ladder",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.5645",
+        "requests": "77"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, échelle Luna / Terra / Sol | 10, 10 | 0,5645 $ (77) | 0,4783 $ (68) | **0,5214 $** |",
+      "where": {
+        "arm": "ladder",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "10",
+        "usd": "0.4783",
+        "requests": "68"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR `omr/economy`, échelle Luna / Terra / Sol | 10, 10 | 0,5645 $ (77) | 0,4783 $ (68) | **0,5214 $** |",
+      "where": {
+        "arm": "ladder"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.5214"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "au lieu de 2,57 $ par série",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "2.57"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(9 et 6 requêtes)",
+      "where": {
+        "arm": "ladder",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6-luna": "9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(9 et 6 requêtes)",
+      "where": {
+        "arm": "ladder",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "requests:gpt-6-luna": "6"
+      }
+    }
+  ]
+}

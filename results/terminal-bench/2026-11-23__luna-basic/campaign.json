@@ -1,0 +1,512 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "luna-basic",
+  "date": "2026-11-23",
+  "title": "Terminal-Bench 2.0 : les tâches que gpt-6-luna résout seul",
+  "question": "Quelles tâches faciles et moyennes de Terminal-Bench `gpt-6-luna` `low` résout-il à chaque fois ?",
+  "verdict": "10 tâches sur 50 sont résolues aux deux séries, pour quelques millièmes de dollar ; au total Luna en résout 17 puis 13, pour 0,40 $ par série.",
+  "method": "50 tâches, 2 séries en parallèle, 2 tâches à la fois (tools/savings/tbench.py, agent Codex de Harbor). Verdict des vérificateurs Harbor. Coûts Langfuse, toutes les requêtes servies par Luna `low`.",
+  "limits": [
+    "19 essais comptés sur 100 finissent sur une exception d’infrastructure, non rejoués, sur une VM très chargée.",
+    "Les requêtes revenues sans compteur de tokens manquent dans les coûts, qui sont donc un minimum.",
+    "10 tâches résolues à une seule série : Luna y réussit par chance, pas de façon fiable.",
+    "La comparaison avec Terra porte sur la série du 20/11, un autre jour et un autre jeu de tâches.",
+    "Un lancement sans pont vers la passerelle est gardé et exclu."
+  ],
+  "missing": [
+    "61 requêtes sans compteur de tokens dans les essais comptés, et 8 dans les essais exclus.",
+    "7 essais sans aucune requête (environnement jamais démarré), sans durée d’agent.",
+    "8 essais exclus sans coût.",
+    "Quota propre à Luna : non mesurable."
+  ],
+  "task_set": {
+    "count": 50,
+    "source": "Terminal-Bench 2.0, vérificateurs Harbor.",
+    "selection": "Toutes les tâches faciles (4) et moyennes (46) qui tiennent sur la VM (tools/savings/tbench-basic.txt)."
+  },
+  "arms": {
+    "luna": "`gpt-6-luna` seul, effort `low`."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface",
+    "harness": "Harbor 0.26.0, tools/savings/tbench.py",
+    "decider": null
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Somme des coûts Langfuse des requêtes de chaque essai, aux prix API.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 19,
+    "after_percent": 21,
+    "window": "7 jours",
+    "note": "Partagé avec la mesure Sol et Terra qui tournait en même temps."
+  },
+  "details_fields": {
+    "unpriced_requests": "Requêtes de l’essai sans prix dans Langfuse ; `null` si non relevé.",
+    "failed_requests": "Reçus OMR de l’essai terminés en échec ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "il en résout 17",
+      "where": {
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "17"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "puis 13 sur deux séries, pour 0,40 $ par série",
+      "where": {
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "13"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "puis 13 sur deux séries, pour 0,40 $ par série",
+      "where": {},
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.40"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `build-pmars` | 0,011 $ (13 req.) | 0,021 $ (23) | résolue, 0,081 $ (22) |",
+      "where": {
+        "task": "build-pmars",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.011",
+        "requests": "13"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `build-pmars` | 0,011 $ (13 req.) | 0,021 $ (23) | résolue, 0,081 $ (22) |",
+      "where": {
+        "task": "build-pmars",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.021",
+        "requests": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `code-from-image` | 0,001 $ (6) | 0,001 $ (5) | non jouée |",
+      "where": {
+        "task": "code-from-image",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.001",
+        "requests": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `code-from-image` | 0,001 $ (6) | 0,001 $ (5) | non jouée |",
+      "where": {
+        "task": "code-from-image",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.001",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `constraints-scheduling` | 0,003 $ (5) | 0,003 $ (5) | résolue, 0,010 $ (3) |",
+      "where": {
+        "task": "constraints-scheduling",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `constraints-scheduling` | 0,003 $ (5) | 0,003 $ (5) | résolue, 0,010 $ (3) |",
+      "where": {
+        "task": "constraints-scheduling",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `crack-7z-hash` | 0,008 $ (19) | 0,009 $ (21) | non jouée |",
+      "where": {
+        "task": "crack-7z-hash",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.008",
+        "requests": "19"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `crack-7z-hash` | 0,008 $ (19) | 0,009 $ (21) | non jouée |",
+      "where": {
+        "task": "crack-7z-hash",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.009",
+        "requests": "21"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-elf` | 0,002 $ (5) | 0,002 $ (5) | **échouée**, 0,021 $ (4) |",
+      "where": {
+        "task": "extract-elf",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.002",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-elf` | 0,002 $ (5) | 0,002 $ (5) | **échouée**, 0,021 $ (4) |",
+      "where": {
+        "task": "extract-elf",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.002",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-git` (facile) | 0,003 $ (8) | 0,007 $ (10) | résolue, 0,020 $ (7) |",
+      "where": {
+        "task": "fix-git",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-git` (facile) | 0,003 $ (8) | 0,007 $ (10) | résolue, 0,020 $ (7) |",
+      "where": {
+        "task": "fix-git",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.007",
+        "requests": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `git-leak-recovery` | 0,001 $ (5) | 0,001 $ (5) | résolue, 0,013 $ (5) |",
+      "where": {
+        "task": "git-leak-recovery",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.001",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `git-leak-recovery` | 0,001 $ (5) | 0,001 $ (5) | résolue, 0,013 $ (5) |",
+      "where": {
+        "task": "git-leak-recovery",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.001",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `headless-terminal` | 0,003 $ (7) | 0,007 $ (10) | non jouée |",
+      "where": {
+        "task": "headless-terminal",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `headless-terminal` | 0,003 $ (7) | 0,007 $ (10) | non jouée |",
+      "where": {
+        "task": "headless-terminal",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.007",
+        "requests": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `multi-source-data-merger` | 0,002 $ (4) | 0,003 $ (6) | résolue, 0,014 $ (4) |",
+      "where": {
+        "task": "multi-source-data-merger",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.002",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `multi-source-data-merger` | 0,002 $ (4) | 0,003 $ (6) | résolue, 0,014 $ (4) |",
+      "where": {
+        "task": "multi-source-data-merger",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `openssl-selfsigned-cert` | 0,003 $ (7) | 0,002 $ (5) | résolue, 0,013 $ (4) |",
+      "where": {
+        "task": "openssl-selfsigned-cert",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.003",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `openssl-selfsigned-cert` | 0,003 $ (7) | 0,002 $ (5) | résolue, 0,013 $ (4) |",
+      "where": {
+        "task": "openssl-selfsigned-cert",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.002",
+        "requests": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| **Total des 10** | **0,036 $** | **0,056 $** | |",
+      "where": {
+        "task": [
+          "build-pmars",
+          "code-from-image",
+          "constraints-scheduling",
+          "crack-7z-hash",
+          "extract-elf",
+          "fix-git",
+          "git-leak-recovery",
+          "headless-terminal",
+          "multi-source-data-merger",
+          "openssl-selfsigned-cert"
+        ],
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.036"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| **Total des 10** | **0,036 $** | **0,056 $** | |",
+      "where": {
+        "task": [
+          "build-pmars",
+          "code-from-image",
+          "constraints-scheduling",
+          "crack-7z-hash",
+          "extract-elf",
+          "fix-git",
+          "git-leak-recovery",
+          "headless-terminal",
+          "multi-source-data-merger",
+          "openssl-selfsigned-cert"
+        ],
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.056"
+      },
+      "gap": {
+        "usd": {
+          "computed": "0.055",
+          "why": "La page additionne les coûts par tâche déjà arrondis ; la somme exacte est 0,0555 $."
+        }
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(0,031 $ en moyenne sur les deux séries",
+      "where": {
+        "task": [
+          "build-pmars",
+          "constraints-scheduling",
+          "extract-elf",
+          "fix-git",
+          "git-leak-recovery",
+          "multi-source-data-merger",
+          "openssl-selfsigned-cert"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd_per_series": "0.031"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Luna en résout 10",
+      "where": {
+        "task": [
+          "adaptive-rejection-sampler",
+          "build-cython-ext",
+          "build-pmars",
+          "chess-best-move",
+          "constraints-scheduling",
+          "custom-memory-heap-crash",
+          "db-wal-recovery",
+          "extract-elf",
+          "financial-document-processor",
+          "fix-git",
+          "git-leak-recovery",
+          "git-multibranch",
+          "kv-store-grpc",
+          "largest-eigenval",
+          "mailman",
+          "multi-source-data-merger",
+          "nginx-request-logging",
+          "openssl-selfsigned-cert",
+          "pypi-server",
+          "pytorch-model-cli",
+          "qemu-alpine-ssh",
+          "sqlite-db-truncate",
+          "vulnerable-secret"
+        ],
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "solved": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "puis 7",
+      "where": {
+        "task": [
+          "adaptive-rejection-sampler",
+          "build-cython-ext",
+          "build-pmars",
+          "chess-best-move",
+          "constraints-scheduling",
+          "custom-memory-heap-crash",
+          "db-wal-recovery",
+          "extract-elf",
+          "financial-document-processor",
+          "fix-git",
+          "git-leak-recovery",
+          "git-multibranch",
+          "kv-store-grpc",
+          "largest-eigenval",
+          "mailman",
+          "multi-source-data-merger",
+          "nginx-request-logging",
+          "openssl-selfsigned-cert",
+          "pypi-server",
+          "pytorch-model-cli",
+          "qemu-alpine-ssh",
+          "sqlite-db-truncate",
+          "vulnerable-secret"
+        ],
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "19 essais sur 100",
+      "where": {},
+      "view": "final",
+      "values": {
+        "trials": "100"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "1 117 requêtes",
+      "where": {},
+      "view": "final",
+      "values": {
+        "requests": "1117"
+      }
+    }
+  ]
+}

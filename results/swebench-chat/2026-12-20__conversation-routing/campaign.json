@@ -1,0 +1,189 @@
+{
+ "schema": 1,
+ "benchmark": "swebench-chat",
+ "campaign": "conversation-routing",
+ "date": "2026-12-20",
+ "title": "Router sur la conversation, avec s1d1 ou Jev",
+ "question": "Un décideur qui lit les 3 messages précédents fait-il mieux qu'un décideur qui lit seulement le dernier ?",
+ "verdict": "Non : 26/32 (s1d1) et 25/32 (Jev) pour 3,26 $ et 2,40 $, contre 27/32 pour 1,79 $ avec le dernier message seul.",
+ "method": "Conversation de 7 messages génériques dans une même session Codex (discussion, « go », erreur collée, petite retouche, tests, commit, handoff), avec un contrôle automatique après chaque message. « solved » est le verdict SWE-bench en fin de conversation. 2 essais par tâche, une tâche à la fois, Codex CLI 0.167.0 sur le moteur OMR Desktop, abonnement ChatGPT. Le décideur reçoit les 3 messages précédents de l'utilisateur et le niveau d'une session ne baisse plus sans nouvelle tâche. La référence « OMR par défaut » est le bras omr-harness de la campagne results/swebench-chat/2026-11-26__sol-omr-terra ; ses essais ne sont pas recopiés ici.",
+ "limits": [
+  "2 essais par tâche : 1 à 2 tâches résolues d'écart sur 32, c'est l'ordre du bruit.",
+  "Les 2 essais omr-conv de django-11880 ont été rejoués : le décideur local s'était arrêté. La vue finale compte le rejeu, qui les résout.",
+  "Le coût de omr-jev-conv ne compte pas les décisions Jev : 224 décisions, soit 0,011 $ de plus.",
+  "jev-1.16.0, sorti le 16/12, n'est pas mesuré."
+ ],
+ "missing": [
+  "14 requêtes sont revenues sans compteur de tokens (sur 2211) : elles manquent dans les tokens et le coût."
+ ],
+ "task_set": {
+  "count": 16,
+  "source": "SWE-bench Verified, via Harbor (swebench-verified@1.0)",
+  "selection": "8 tâches que seul Sol résolvait (« sol-only ») et 8 tirées au sort (graine 20261126) parmi 21 que Luna suffit à résoudre (« easy »)."
+ },
+ "arms": {
+  "omr-conv": "OMR, décideur s1d1, avec les messages précédents.",
+  "omr-jev-conv": "OMR, décideur Jev, avec les messages précédents et la question « nouvelle tâche »."
+ },
+ "versions": {
+  "client": "Codex CLI 0.167.0",
+  "passerelle": null,
+  "harnais": "tools/savings/swebench_chat.py et chat_agent.py",
+  "décideur": "s1d1-dac13b5 (omr-conv), jev-1.13.0 (omr-jev-conv)"
+ },
+ "prices_usd_per_million": {
+  "gpt-6-luna": {
+   "input": 0.1,
+   "cache_read": 0.01,
+   "cache_write": null,
+   "output": 0.5
+  },
+  "gpt-6.1-terra": {
+   "input": 1.0,
+   "cache_read": 0.05,
+   "cache_write": null,
+   "output": 5.0
+  },
+  "gpt-6.1-sol": {
+   "input": 2.0,
+   "cache_read": 0.1,
+   "cache_write": null,
+   "output": 10.0
+  }
+ },
+ "cost_source": "Coût calculé depuis les reçus avec la table de prix Langfuse figée le 20/12 (tools/savings/codex-prices.json), Langfuse ne répondant pas. Prix API : l'abonnement n'est pas facturé en plus.",
+ "quota": {
+  "provider": "OpenAI (abonnement ChatGPT)",
+  "before_percent": 16.0,
+  "after_percent": 25.0,
+  "window": "7 jours",
+  "note": "Fenêtre hebdomadaire, commune au compte. La fenêtre de 5 heures était à 100 % au départ. Le rejeu n'est pas compris."
+ },
+ "details_fields": {
+  "steps": "Les messages de la conversation : type (kind), contrôle réussi (ok), modèle et effort de la première requête, requêtes, coût, score et motif du décideur. null : inconnu. Un essai interrompu a moins de 7 messages.",
+  "jev": "Décisions Jev de l'essai : nombre et tokens. Non comptées dans usd. null : pas de Jev.",
+  "reviewer_usd": "Coût des relecteurs Claude, compris dans usd. null : sans relecteur.",
+  "workflow_single": "Toujours null : non enregistré.",
+  "workflow_cascade": "Nombre de tours jugés par la cascade (juge en lecture seule). null : pas de juge ou non enregistré.",
+  "workflow_critique": "Nombre de tours relus par la Critique. null : sans Fusion ou non enregistré.",
+  "judge_scores": "Notes du juge, dans l'ordre des tours. Fusion : sur 5. Cascade du 20/12 : sur 10. null : pas de juge ou non enregistré."
+ },
+ "published": [
+  {
+   "doc": "docs/savings.md",
+   "text": "**Lire la conversation ne fait pas mieux que lire le dernier message : s1d1 résout 26 essais sur 32 pour 3,26 $, Jev 25 sur 32 pour 2,40 $, contre 27 sur 32 pour 1,79 $ quand s1d1 ne lit que le dernier message.** Le décideur reçoit les 3 messages précédents de l'utilisateur (1 500 caractères chacun au plus) en plus du message courant, et le niveau d'une session ne baisse plus, sauf si Jev répond qu'une nouvelle tâche commence (probabilité ≥ 0,5). « go » hérite donc du niveau de la discussion : Terra au lieu de Luna. Mais sur « go », Terra ne fait pas mieux que Luna (20 et 17 contre 19), et le reste de la conversation passe sur Terra au lieu de Luna, ce qui coûte plus. Sur les tâches où Sol est indispensable, c'est Sol qui manque sur le correctif, comme le 27/11 ; s1d1 et Jev n'y envoient Sol que 2 fois et 0 fois. Le décideur par défaut reste donc s1d1 sur le dernier message (`conversation_messages: 0`).",
+   "where": {
+    "arm": "omr-conv"
+   },
+   "values": {
+    "solved": "26",
+    "usd": "3.26"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "**Lire la conversation ne fait pas mieux que lire le dernier message : s1d1 résout 26 essais sur 32 pour 3,26 $, Jev 25 sur 32 pour 2,40 $, contre 27 sur 32 pour 1,79 $ quand s1d1 ne lit que le dernier message.** Le décideur reçoit les 3 messages précédents de l'utilisateur (1 500 caractères chacun au plus) en plus du message courant, et le niveau d'une session ne baisse plus, sauf si Jev répond qu'une nouvelle tâche commence (probabilité ≥ 0,5). « go » hérite donc du niveau de la discussion : Terra au lieu de Luna. Mais sur « go », Terra ne fait pas mieux que Luna (20 et 17 contre 19), et le reste de la conversation passe sur Terra au lieu de Luna, ce qui coûte plus. Sur les tâches où Sol est indispensable, c'est Sol qui manque sur le correctif, comme le 27/11 ; s1d1 et Jev n'y envoient Sol que 2 fois et 0 fois. Le décideur par défaut reste donc s1d1 sur le dernier message (`conversation_messages: 0`).",
+   "where": {
+    "arm": "omr-jev-conv"
+   },
+   "values": {
+    "solved": "25",
+    "usd": "2.40"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| s1d1 + conversation | 26/32 | 3,26 $ | 20 | 10 · 2,30 $ | 16 · 0,96 $ | 1 136 |",
+   "where": {
+    "arm": "omr-conv"
+   },
+   "values": {
+    "solved": "26",
+    "usd": "3.26",
+    "requests": "1136"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| s1d1 + conversation | 26/32 | 3,26 $ | 20 | 10 · 2,30 $ | 16 · 0,96 $ | 1 136 |",
+   "where": {
+    "arm": "omr-conv",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "10",
+    "usd": "2.30"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| s1d1 + conversation | 26/32 | 3,26 $ | 20 | 10 · 2,30 $ | 16 · 0,96 $ | 1 136 |",
+   "where": {
+    "arm": "omr-conv",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16",
+    "usd": "0.96"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Jev + conversation | 25/32 | 2,40 $ + 0,011 $ de décisions | 17 | 9 · 1,62 $ | 16 · 0,78 $ | 1 061 |",
+   "where": {
+    "arm": "omr-jev-conv"
+   },
+   "values": {
+    "solved": "25",
+    "usd": "2.40",
+    "requests": "1061"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Jev + conversation | 25/32 | 2,40 $ + 0,011 $ de décisions | 17 | 9 · 1,62 $ | 16 · 0,78 $ | 1 061 |",
+   "where": {
+    "arm": "omr-jev-conv",
+    "group": "sol-only"
+   },
+   "values": {
+    "solved": "9",
+    "usd": "1.62"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "| Jev + conversation | 25/32 | 2,40 $ + 0,011 $ de décisions | 17 | 9 · 1,62 $ | 16 · 0,78 $ | 1 061 |",
+   "where": {
+    "arm": "omr-jev-conv",
+    "group": "easy"
+   },
+   "values": {
+    "solved": "16",
+    "usd": "0.78"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "Le rejeu les résout tous les deux pour 0,10 $",
+   "where": {
+    "arm": "omr-conv",
+    "task": "django__django-11880"
+   },
+   "values": {
+    "usd": "0.10"
+   }
+  },
+  {
+   "doc": "docs/savings.md",
+   "text": "mesuré plus bas, 26/32 pour 3,26 $",
+   "where": {
+    "arm": "omr-conv"
+   },
+   "values": {
+    "solved": "26",
+    "usd": "3.26"
+   }
+  }
+ ]
+}

@@ -1,0 +1,497 @@
+{
+  "schema": 1,
+  "benchmark": "swebench",
+  "campaign": "sol-terra-delegation",
+  "date": "2026-11-25",
+  "title": "SWE-bench Verified : Sol délègue ses tours d’outil à Terra",
+  "question": "Sur les tâches où Sol est indispensable, peut-il déléguer ses tours d’outil à Terra sans perdre de résultats ?",
+  "verdict": "Non : 4 essais résolus sur 16 contre 16 sur 16 pour Sol seul ; la délégation reste désactivée.",
+  "method": "Profil omr/quality, décideur s1d1, tool_delegation 2, Codex CLI 0.167.0, moteur OMR Desktop, 2 essais par tâche, une tâche à la fois, vérificateurs Harbor. La comparaison Sol seul vient des essais sol de la campagne swebench/2026-11-23__tiers, non recopiés ici.",
+  "limits": [
+    "Les 8 tâches sont choisies parce que Sol les résout 2 fois sur 2 et Terra 0 fois sur 2 : ce n’est pas un échantillon.",
+    "Le bras Sol seul n’a pas été relancé en même temps.",
+    "Le 2e essai sympy-17630 s’arrête sur un flux Sol coupé et compte comme non résolu."
+  ],
+  "missing": [
+    "4 requêtes revenues sans compteur de tokens, sur 4 essais : absentes des tokens et du coût."
+  ],
+  "task_set": {
+    "count": 8,
+    "source": "SWE-bench Verified 1.0 (Harbor)",
+    "selection": "Les tâches de la campagne par niveaux où Sol fait 2/2 et Terra 0/2."
+  },
+  "arms": {
+    "sol-terra": "Sol sur chaque nouveau message, tours d’outil délégués à Terra medium, retour à Sol après un appel d’outil en échec."
+  },
+  "versions": {
+    "codex": "0.167.0",
+    "gateway": null,
+    "harness": null,
+    "decider": "s1d1-dac13b5"
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Codex ne compte pas les écritures de cache à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Codex ne compte pas les écritures de cache à part."
+    }
+  },
+  "cost_source": "Coûts lus dans Langfuse au prix API (environnement omr-swev-sol-terra).",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "window": "hebdomadaire",
+    "before_percent": 27,
+    "after_percent": 27,
+    "note": "Pourcentages arrondis du quota."
+  },
+  "details_fields": {
+    "cached_input": "Part des tokens d’entrée relus dans le cache sur tout l’essai, lue dans le journal de Codex (0 à 1).",
+    "back_to_sol": "Passages d’un autre modèle à Sol au cours de l’essai."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` (1 à 4 h) | 2/2 · 0,072 et 0,059 $ | 2/2 · 0,035 et 0,038 $ | 8 et 8 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-12325"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` (1 à 4 h) | 2/2 · 0,072 et 0,059 $ | 2/2 · 0,035 et 0,038 $ | 8 et 8 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-12325",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,035",
+        "requests": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-12325` (1 à 4 h) | 2/2 · 0,072 et 0,059 $ | 2/2 · 0,035 et 0,038 $ | 8 et 8 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-12325",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,038",
+        "requests": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` (1 à 4 h) | 2/2 · 0,050 et 0,061 $ | 0/2 · 0,036 et 0,036 $ | 8 et 10 · 89 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-14011"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` (1 à 4 h) | 2/2 · 0,050 et 0,061 $ | 0/2 · 0,036 et 0,036 $ | 8 et 10 · 89 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-14011",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,036",
+        "requests": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `django__django-14011` (1 à 4 h) | 2/2 · 0,050 et 0,061 $ | 0/2 · 0,036 et 0,036 $ | 8 et 10 · 89 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "django__django-14011",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,036",
+        "requests": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` (15 min à 1 h) | 2/2 · 0,069 et 0,106 $ | 0/2 · 0,036 et 0,033 $ | 10 et 7 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "matplotlib__matplotlib-24870"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` (15 min à 1 h) | 2/2 · 0,069 et 0,106 $ | 0/2 · 0,036 et 0,033 $ | 10 et 7 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "matplotlib__matplotlib-24870",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,036",
+        "requests": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `matplotlib__matplotlib-24870` (15 min à 1 h) | 2/2 · 0,069 et 0,106 $ | 0/2 · 0,036 et 0,033 $ | 10 et 7 · 88 % | 0 et 0 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "matplotlib__matplotlib-24870",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,033",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` (1 à 4 h) | 2/2 · 0,144 et 0,147 $ | 0/2 · 0,100 et 0,098 $ | 16 et 12 · 75 % | 1 et 2 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9461"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` (1 à 4 h) | 2/2 · 0,144 et 0,147 $ | 0/2 · 0,100 et 0,098 $ | 16 et 12 · 75 % | 1 et 2 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9461",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,100",
+        "requests": "16"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9461` (1 à 4 h) | 2/2 · 0,144 et 0,147 $ | 0/2 · 0,100 et 0,098 $ | 16 et 12 · 75 % | 1 et 2 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9461",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,098",
+        "requests": "12"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` (15 min à 1 h) | 2/2 · 0,054 et 0,060 $ | 1/2 · 0,058 et 0,069 $ | 7 et 11 · 67 % | 1 et 3 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9673"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` (15 min à 1 h) | 2/2 · 0,054 et 0,060 $ | 1/2 · 0,058 et 0,069 $ | 7 et 11 · 67 % | 1 et 3 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9673",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,058",
+        "requests": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sphinx-doc__sphinx-9673` (15 min à 1 h) | 2/2 · 0,054 et 0,060 $ | 1/2 · 0,058 et 0,069 $ | 7 et 11 · 67 % | 1 et 3 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sphinx-doc__sphinx-9673",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,069",
+        "requests": "11"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` (1 à 4 h) | 2/2 · 0,175 et 0,126 $ | 0/2 · 0,053 et 0,043 $ | 13 et 8 · 71 % | 1 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-12489"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` (1 à 4 h) | 2/2 · 0,175 et 0,126 $ | 0/2 · 0,053 et 0,043 $ | 13 et 8 · 71 % | 1 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-12489",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,053",
+        "requests": "13"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-12489` (1 à 4 h) | 2/2 · 0,175 et 0,126 $ | 0/2 · 0,053 et 0,043 $ | 13 et 8 · 71 % | 1 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-12489",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,043",
+        "requests": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` (> 4 h) | 2/2 · 0,196 et 0,290 $ | 1/2 · 0,110 et 0,120 $ | 20 et 20 · 75 % | 3 et 4 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-13878"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` (> 4 h) | 2/2 · 0,196 et 0,290 $ | 1/2 · 0,110 et 0,120 $ | 20 et 20 · 75 % | 3 et 4 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-13878",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,110",
+        "requests": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-13878` (> 4 h) | 2/2 · 0,196 et 0,290 $ | 1/2 · 0,110 et 0,120 $ | 20 et 20 · 75 % | 3 et 4 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-13878",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,120",
+        "requests": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` (1 à 4 h) | 2/2 · 0,112 et 0,111 $ | 0/2 ¹ · 0,077 et 0,024 $ | 13 et 4 · 71 % | 2 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-17630"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` (1 à 4 h) | 2/2 · 0,112 et 0,111 $ | 0/2 ¹ · 0,077 et 0,024 $ | 13 et 4 · 71 % | 2 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-17630",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,077",
+        "requests": "13"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `sympy__sympy-17630` (1 à 4 h) | 2/2 · 0,112 et 0,111 $ | 0/2 ¹ · 0,077 et 0,024 $ | 13 et 4 · 71 % | 2 et 1 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": "sympy__sympy-17630",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0,024",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Total | **16/16 · 1,832 $** | 4/16 · 0,968 $ | 175 · 77 % | 19 |",
+      "where": {
+        "arm": "sol-terra",
+        "task": [
+          "django__django-12325",
+          "django__django-14011",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sphinx-doc__sphinx-9673",
+          "sympy__sympy-12489",
+          "sympy__sympy-13878",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "4",
+        "trials": "16",
+        "usd": "0,968",
+        "requests": "175"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol→Terra résout 2 essais sur 10",
+      "where": {
+        "arm": "sol-terra",
+        "task": [
+          "sphinx-doc__sphinx-9461",
+          "sphinx-doc__sphinx-9673",
+          "sympy__sympy-12489",
+          "sympy__sympy-13878",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "2",
+        "trials": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "4 essais résolus sur 16, contre 16 sur 16 pour Sol seul",
+      "where": {
+        "arm": "sol-terra",
+        "task": [
+          "django__django-12325",
+          "django__django-14011",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sphinx-doc__sphinx-9673",
+          "sympy__sympy-12489",
+          "sympy__sympy-13878",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "solved": "4",
+        "trials": "16"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Elle coûte 47 % de moins par essai (0,060 $ contre 0,115 $)",
+      "where": {
+        "arm": "sol-terra",
+        "task": [
+          "django__django-12325",
+          "django__django-14011",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sphinx-doc__sphinx-9673",
+          "sympy__sympy-12489",
+          "sympy__sympy-13878",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd_per_trial": "0,060"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "le coût par tâche résolue double (0,24 $ contre 0,11 $)",
+      "where": {
+        "arm": "sol-terra",
+        "task": [
+          "django__django-12325",
+          "django__django-14011",
+          "matplotlib__matplotlib-24870",
+          "sphinx-doc__sphinx-9461",
+          "sphinx-doc__sphinx-9673",
+          "sympy__sympy-12489",
+          "sympy__sympy-13878",
+          "sympy__sympy-17630"
+        ]
+      },
+      "view": "final",
+      "values": {
+        "usd_per_solved": "0,24"
+      }
+    }
+  ]
+}

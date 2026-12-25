@@ -293,7 +293,17 @@ def delegation_data(baseline, rows, tiers, selected, arm):
 
 def delegation(args):
     import omr_langfuse
-    baseline = json.loads(args.baseline.read_text())
+    from tools import results
+    campaign, rows = results.load(args.baseline)
+    baseline = {"quota": campaign["quota"], "tasks": {}}
+    for row in results.counted(rows):
+        if row["arm"] != "sol":
+            continue
+        task = baseline["tasks"].setdefault(row["task"], {"sol": []})
+        task["sol"].append({"started_at": row["started_at"][:16] if row["started_at"] else None,
+                            "solved": row["solved"], "usd": row["usd"], "requests": row["requests"],
+                            "cached_input": row["details"].get("cached_input"), "exception": row["error"],
+                            "agent_seconds": row["duration_s"]})
     tiers = {name: t for name, t in read_list(HERE / "swebench-tiers.txt")}
     selected = {line.split("\t")[0] for line in args.tasks.read_text().splitlines() if line.strip()}
     rows, meta = arm_rows(args.runs, args.arm, tiers, omr_langfuse.load_credentials())
@@ -330,7 +340,7 @@ def main():
     g.add_argument("runs", type=Path)
     g.add_argument("out", type=Path)
     g.add_argument("--arm", default="sol-terra")
-    g.add_argument("--baseline", type=Path, default=HERE / "swebench-results-20261124.json")
+    g.add_argument("--baseline", type=Path, default=REPO / "results/swebench/2026-11-23__tiers")
     g.add_argument("--tasks", type=Path, default=HERE / "swebench-sol-only.txt")
     args = parser.parse_args()
     for name, value in vars(args).items():

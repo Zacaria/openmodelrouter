@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "tool-delegation",
+  "date": "2026-11-23",
+  "title": "Délégation des tours d’outil : Sol vers Terra ou vers Luna",
+  "question": "Sol peut-il déléguer ses tours d’outil à Terra ou à Luna sans perdre de tâches ?",
+  "verdict": "Non : sur la tâche longue Sol→Terra résout comme Sol pour deux fois moins cher, sur la courte il réussit 1 fois sur 6 contre 6 sur 6, et Sol→Luna ne résout rien.",
+  "method": "Les 2 tâches que seul Sol résout, mesurées après le correctif de cache. Profil `omr/quality` avec le décideur s1d1, bras `tool_delegation` 0, 2 ou 1, agent Codex de Harbor, verdict des vérificateurs Harbor, coûts Langfuse. `extract-moves-from-video` : 2 séries ; `path-tracing-reverse` : 6 séries (Sol→Luna : 2).",
+  "limits": [
+    "Seulement 2 tâches, choisies parce que Terra les rate seul.",
+    "Les bras n’ont pas le même nombre d’essais par tâche : comparer tâche par tâche.",
+    "Ne dit rien des tâches que Terra résout déjà."
+  ],
+  "missing": [
+    "1 requête Sol sans compteur de tokens."
+  ],
+  "task_set": {
+    "count": 2,
+    "source": "Terminal-Bench 2.0, vérificateurs Harbor.",
+    "selection": "Les deux tâches « Sol seul » (tools/savings/tbench-sol-only.txt)."
+  },
+  "arms": {
+    "sol": "`omr/quality` sans délégation : Sol fait tout.",
+    "sol-terra": "`tool_delegation` 2 : tours d’outil délégués à Terra `medium`, retour à Sol après un appel en échec.",
+    "sol-luna": "`tool_delegation` 1 : tours d’outil délégués à Luna `low`."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface, après le correctif de cache 4bc7fea",
+    "harness": "Harbor 0.26.0, tools/savings/tbench.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    }
+  },
+  "cost_source": "Somme des coûts Langfuse des requêtes de chaque essai, aux prix API.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "before_percent": 21,
+    "after_percent": 22,
+    "window": "7 jours",
+    "note": "Avant et après la mesure."
+  },
+  "details_fields": {
+    "unpriced_requests": "Requêtes de l’essai sans prix dans Langfuse ; `null` si non relevé.",
+    "failed_requests": "Reçus OMR de l’essai terminés en échec ; `null` si non relevé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.67",
+        "requests": "98"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.65",
+        "requests": "85"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-terra",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.34",
+        "requests": "78",
+        "requests:gpt-6.1-sol": "21"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-terra",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.32",
+        "requests": "78",
+        "requests:gpt-6.1-sol": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-luna"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-luna",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.07",
+        "requests": "23"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video`, 2 séries | 2/2, 0,67 $ et 0,65 $ (98 et 85 req.) | 2/2, 0,34 $ et 0,32 $ (78 req. chacune, dont 21 et 23 sur Sol) | 0/2, 0,07 $ et 0,004 $ (23 et 4 req.) |",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-luna",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.004",
+        "requests": "4"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse`, 6 séries (Luna : 2) | 6/6, 0,12 à 0,19 $ (10 à 15 req.) | 1/6, 0,03 à 0,10 $ (6 à 18 req., dont 1 à 5 sur Sol) | 0/2, 0,12 $ et 0,06 $ (27 et 21 req.) |",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "6",
+        "trials": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse`, 6 séries (Luna : 2) | 6/6, 0,12 à 0,19 $ (10 à 15 req.) | 1/6, 0,03 à 0,10 $ (6 à 18 req., dont 1 à 5 sur Sol) | 0/2, 0,12 $ et 0,06 $ (27 et 21 req.) |",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1",
+        "trials": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse`, 6 séries (Luna : 2) | 6/6, 0,12 à 0,19 $ (10 à 15 req.) | 1/6, 0,03 à 0,10 $ (6 à 18 req., dont 1 à 5 sur Sol) | 0/2, 0,12 $ et 0,06 $ (27 et 21 req.) |",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-luna"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0",
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse`, 6 séries (Luna : 2) | 6/6, 0,12 à 0,19 $ (10 à 15 req.) | 1/6, 0,03 à 0,10 $ (6 à 18 req., dont 1 à 5 sur Sol) | 0/2, 0,12 $ et 0,06 $ (27 et 21 req.) |",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-luna",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.12",
+        "requests": "27"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse`, 6 séries (Luna : 2) | 6/6, 0,12 à 0,19 $ (10 à 15 req.) | 1/6, 0,03 à 0,10 $ (6 à 18 req., dont 1 à 5 sur Sol) | 0/2, 0,12 $ et 0,06 $ (27 et 21 req.) |",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-luna",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.06",
+        "requests": "21"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol seul résout 6 fois sur 6, Sol→Terra 1 fois sur 6",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "6"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sol seul résout 6 fois sur 6, Sol→Terra 1 fois sur 6",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(5 requêtes sur 18",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-terra",
+        "solved": true
+      },
+      "view": "final",
+      "values": {
+        "requests": "18",
+        "requests:gpt-6.1-sol": "5"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "(78 requêtes, une sur quatre servie par Sol)",
+      "where": {
+        "task": "extract-moves-from-video",
+        "arm": "sol-terra",
+        "series": 1
+      },
+      "view": "final",
+      "values": {
+        "requests": "78"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "tombait à 1/6",
+      "where": {
+        "task": "path-tracing-reverse",
+        "arm": "sol-terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    }
+  ]
+}

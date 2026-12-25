@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "benchmark": "short-tasks",
+  "campaign": "local-before-fix",
+  "date": "2026-11-18",
+  "title": "Tâches courtes : OMR avec un modèle local, avant correction du décideur",
+  "question": "OMR, avec le niveau 1 du décideur sous 0,375, coûte-t-il moins que `gpt-6-luna` seul sans perdre de tâches ?",
+  "verdict": "Non : OMR résout 13 tâches sur 20 contre 20, les 7 échecs venant du modèle local ; le seuil du niveau 1 a ensuite été abaissé de 0,375 à 0,2.",
+  "method": "Même banc que la campagne `local-vs-luna`, sur les 20 tâches d’origine (jeu de réglage), une série, avant la correction du seuil (`desktop_managed.decode_quality`). `check.sh` donne le verdict. Coûts par tâche lus dans Langfuse.",
+  "limits": [
+    "Une seule série, sur le jeu qui a ensuite servi à régler le seuil.",
+    "Configuration abandonnée : ces chiffres ne décrivent pas OMR d’aujourd’hui.",
+    "L’économie apparente vient de tâches que le modèle local ne savait pas faire."
+  ],
+  "missing": [
+    "1 requête du bras `default` sans compteur de tokens ni modèle observé.",
+    "Quota d’abonnement : non mesuré."
+  ],
+  "task_set": {
+    "count": 20,
+    "source": "Tâches écrites pour ce test (tools/savings/tasks/tuning/).",
+    "selection": "Les 20 tâches d’origine, devenues le jeu de réglage."
+  },
+  "arms": {
+    "default": "`gpt-6-luna` seul, abonnement ChatGPT, effort `medium`.",
+    "routed": "`omr/economy`, décideur s1d1 (niveau 1 sous 0,375) : modèle local ou `gpt-6-luna`."
+  },
+  "versions": {
+    "client": "Codex CLI 0.167.0",
+    "gateway": "Moteur OMR Desktop sans interface, avant correction du seuil",
+    "harness": "tools/savings/run.py",
+    "decider": "s1d1"
+  },
+  "prices_usd_per_million": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": null,
+      "output": 0.5,
+      "note": "Table de prix Langfuse (tools/savings/codex-prices.json). Pas d’écriture en cache comptée à part."
+    },
+    "omr-hermes-qwen3-4b:ctx8192": {
+      "input": 0,
+      "cache_read": 0,
+      "cache_write": null,
+      "output": 0,
+      "note": "Modèle local : compté 0 $, ni électricité ni matériel."
+    }
+  },
+  "cost_source": "Coût Langfuse par tâche, aux prix API.",
+  "quota": null,
+  "details_fields": {},
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "défaut 20/20 pour 0,0681 $",
+      "where": {
+        "arm": "default"
+      },
+      "view": "final",
+      "values": {
+        "solved": "20",
+        "usd": "0.0681"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "routage 13/20 pour 0,0331 $",
+      "where": {
+        "arm": "routed"
+      },
+      "view": "final",
+      "values": {
+        "solved": "13",
+        "usd": "0.0331"
+      }
+    }
+  ]
+}

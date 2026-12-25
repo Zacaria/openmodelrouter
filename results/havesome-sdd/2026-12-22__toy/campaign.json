@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "benchmark": "havesome-sdd",
+  "campaign": "toy",
+  "date": "2026-12-22",
+  "title": "Essai de la chaîne havesome-sdd sur le cas toy",
+  "question": "La chaîne de bout en bout (Claude Code, moteur OMR, tests cachés) tourne-t-elle sur le plus petit cas ?",
+  "verdict": "Essai de chaîne, pas un résultat : Haiku 7/8 puis 5/8 tests, omr/economy 7/8 ; aucun essai ne passe tous les tests.",
+  "method": "Claude Code en mode plan sur le cas toy de havesome-sdd, product owner simulé, moteur OMR Desktop sur des modèles Claude, effort medium, tests de bout en bout cachés à l’agent.",
+  "limits": [
+    "Essai de la chaîne sur un cas, pas une comparaison : ne rien en conclure.",
+    "Les essais sont gardés comptés pour montrer ce qui a tourné. Le lanceur avait classé le premier essai Haiku comme tentative non terminée ; son rapport ne compte que le second.",
+    "Coût du product owner simulé non compté."
+  ],
+  "missing": [],
+  "task_set": {
+    "count": 1,
+    "source": "havesome-sdd, cas toy",
+    "selection": "plus petit cas, pour vérifier la chaîne"
+  },
+  "arms": {
+    "haiku": "Claude Haiku 5.5 pour tous les appels.",
+    "economy": "omr/economy sur Haiku 5.5, Sonnet 5.6 et Opus 5.6."
+  },
+  "versions": {
+    "client": "Claude Code 2.1.326",
+    "passerelle": null,
+    "harnais": "Harbor 0.26.0, havesome-sdd 4eb7c91",
+    "decideur": null
+  },
+  "prices_usd_per_million": {
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cache_read": 0.01,
+      "cache_write": 0.2,
+      "output": 0.5,
+      "note": "écriture de cache au tarif 1 heure ; au-delà de 100 000 jetons d’entrée : 0,50 / 0,05 / 1,00 / 2,50 $"
+    },
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "cache_read": 0.1,
+      "cache_write": 4,
+      "output": 10,
+      "note": "écriture de cache au tarif 1 heure"
+    }
+  },
+  "cost_source": "Reçus du moteur au tarif API, écritures de cache réparties d’après la trajectoire.",
+  "quota": {
+    "provider": "claude",
+    "before_percent": 95,
+    "after_percent": null,
+    "window": "semaine",
+    "note": "Relevé avant les essais seulement."
+  },
+  "details_fields": {
+    "tests_passed": "Tests de bout en bout réussis.",
+    "tests_total": "Tests de bout en bout joués.",
+    "po_questions": "Questions posées au product owner simulé."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "Essai de la chaîne complète sur le petit cas `toy` (pas un résultat) : Haiku 7/8 puis 5/8, 0,02 $ au second essai ; `omr/economy` 7/8, un seul essai, pour 0,16 $, avec 6 requêtes Sonnet et 13 Haiku.",
+      "where": {
+        "arm": "haiku",
+        "series": 2
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.02"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Essai de la chaîne complète sur le petit cas `toy` (pas un résultat) : Haiku 7/8 puis 5/8, 0,02 $ au second essai ; `omr/economy` 7/8, un seul essai, pour 0,16 $, avec 6 requêtes Sonnet et 13 Haiku.",
+      "where": {
+        "arm": "economy"
+      },
+      "view": "final",
+      "values": {
+        "usd": "0.16",
+        "requests:claude-sonnet-5-6": "6",
+        "requests:claude-haiku-5-5": "13"
+      }
+    }
+  ]
+}

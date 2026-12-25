@@ -1,0 +1,1588 @@
+{
+  "schema": 1,
+  "benchmark": "terminal-bench",
+  "campaign": "long-fusion",
+  "date": "2026-12-21",
+  "title": "Niveaux Fusion sur de longues tâches Terminal-Bench",
+  "question": "Les niveaux Fusion Standard, High et Max font-ils mieux que le routage par défaut sur de longues tâches, et à quel prix ?",
+  "verdict": "High résout 15 essais sur 20 contre 9 pour le défaut, mais coûte 3,8 fois plus et ne fait pas mieux que Sol seul (14/20) ; les niveaux restent désactivés par défaut.",
+  "method": "10 tâches longues de Terminal-Bench 2.0, 2 essais par bras, vérificateurs Harbor, Codex sur le moteur OMR Desktop. Cascade et Critique passent par un relais du banc : les requêtes du juge et des révisions passent par OMR et sont dans les reçus, les relecteurs Claude sont appelés par claude -p.",
+  "limits": [
+    "20 essais par bras, une seule série : un essai d’écart est dans le bruit.",
+    "Sur make-mips-interpreter, les relecteurs de High et Max ne démarraient pas (octets nuls dans la sortie des commandes). Corrigé, puis 4 essais rejoués, de 0/2 à 1/2 dans chaque bras. La vue « premier passage » garde les originaux.",
+    "Les essais coupés par une relance du banc ont été rejoués : les tentatives coupées restent, écartées.",
+    "Cascade et Critique n’existent que dans le banc ; dans l’application, effort_tier ne change que le choix du modèle.",
+    "group reprend l’étiquette de la liste des tâches du banc : sol-only, both, mixed."
+  ],
+  "missing": [
+    "6 tentatives écartées sans reçus (état effacé à la relance) : models, requests et usd valent null.",
+    "Relecteurs Claude : seul le coût est enregistré, les tokens valent null (35 essais).",
+    "Tentatives sans result.json Harbor (4 lancements coupés de fix-ocaml-gc) et essai de démarrage sur fix-git : aucune ligne."
+  ],
+  "task_set": {
+    "count": 10,
+    "source": "Terminal-Bench 2.0 (Harbor)",
+    "selection": "10 tâches longues ; cinq n’étaient résolues que par Sol le 23/11."
+  },
+  "arms": {
+    "omr-harness": "Routage OMR par défaut.",
+    "fusion-standard": "Niveau Standard : Single et Cascade.",
+    "fusion-high": "Niveau High : Cascade, et Critique à 2 relecteurs Claude.",
+    "fusion-max": "Niveau Max : Terra et Sol seulement, Critique à 3 relecteurs Claude.",
+    "sol": "gpt-6.1-sol seul.",
+    "terra": "gpt-6.1-terra medium seul.",
+    "omr-trim": "Routage par défaut avec la coupe OMR des anciens résultats d’outils.",
+    "omr-ctxmode": "Routage par défaut avec context-mode."
+  },
+  "versions": {
+    "codex": "0.167.0",
+    "gateway": null,
+    "harness": null,
+    "decider": "s1d1-dac13b5"
+  },
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "cache_read": 0.05,
+      "cache_write": null,
+      "output": 5.0,
+      "note": "Codex ne compte pas les écritures de cache à part."
+    },
+    "gpt-6.1-sol": {
+      "input": 2.0,
+      "cache_read": 0.1,
+      "cache_write": null,
+      "output": 10.0,
+      "note": "Codex ne compte pas les écritures de cache à part."
+    }
+  },
+  "cost_source": "Coût de chaque reçu lu dans Langfuse au prix API, plus le coût des relecteurs Claude au prix public donné par claude -p.",
+  "quota": {
+    "provider": "Codex (abonnement ChatGPT)",
+    "window": "hebdomadaire",
+    "before_percent": 100,
+    "after_percent": 100,
+    "note": "Quota hebdomadaire déjà plein au départ : le banc a tourné au-delà."
+  },
+  "details_fields": {
+    "reviewer_usd": "Coût des relecteurs Claude, compris dans usd.",
+    "workflow_single": "Tours de l’essai sans Cascade ni Critique.",
+    "workflow_cascade": "Tours passés par la Cascade.",
+    "workflow_critique": "Tours passés par la Critique.",
+    "judge_scores": "Notes du juge de la Cascade, de 1 à 5."
+  },
+  "published": [
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR par défaut | 9 | 1,51 $ | **0,17 $** | 510 (10 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "solved": "9",
+        "usd": "1,51",
+        "usd_per_solved": "0,17",
+        "requests": "510"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR par défaut | 9 | 1,51 $ | **0,17 $** | 510 (10 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR par défaut | 9 | 1,51 $ | **0,17 $** | 510 (10 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| OMR par défaut | 9 | 1,51 $ | **0,17 $** | 510 (10 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Standard | 6 | 1,75 $ | 0,29 $ | 581 (15 %) | 10 / 10 / 0 |",
+      "where": {
+        "arm": "fusion-standard"
+      },
+      "view": "final",
+      "values": {
+        "solved": "6",
+        "usd": "1,75",
+        "usd_per_solved": "0,29",
+        "requests": "581"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Standard | 6 | 1,75 $ | 0,29 $ | 581 (15 %) | 10 / 10 / 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Standard | 6 | 1,75 $ | 0,29 $ | 581 (15 %) | 10 / 10 / 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "10"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Standard | 6 | 1,75 $ | 0,29 $ | 581 (15 %) | 10 / 10 / 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion High | 15 | 5,67 $ | 0,38 $ | 661 (86 %) | 1 / 2 / 17 |",
+      "where": {
+        "arm": "fusion-high"
+      },
+      "view": "final",
+      "values": {
+        "solved": "15",
+        "usd": "5,67",
+        "usd_per_solved": "0,38",
+        "requests": "661"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion High | 15 | 5,67 $ | 0,38 $ | 661 (86 %) | 1 / 2 / 17 |",
+      "where": {
+        "arm": "fusion-high",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion High | 15 | 5,67 $ | 0,38 $ | 661 (86 %) | 1 / 2 / 17 |",
+      "where": {
+        "arm": "fusion-high",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion High | 15 | 5,67 $ | 0,38 $ | 661 (86 %) | 1 / 2 / 17 |",
+      "where": {
+        "arm": "fusion-high",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "17"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Max | **16** | 10,45 $ | 0,65 $ | 784 (100 %) | 2 / 0 / 18 |",
+      "where": {
+        "arm": "fusion-max"
+      },
+      "view": "final",
+      "values": {
+        "solved": "16",
+        "usd": "10,45",
+        "usd_per_solved": "0,65",
+        "requests": "784"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Max | **16** | 10,45 $ | 0,65 $ | 784 (100 %) | 2 / 0 / 18 |",
+      "where": {
+        "arm": "fusion-max",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Max | **16** | 10,45 $ | 0,65 $ | 784 (100 %) | 2 / 0 / 18 |",
+      "where": {
+        "arm": "fusion-max",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Fusion Max | **16** | 10,45 $ | 0,65 $ | 784 (100 %) | 2 / 0 / 18 |",
+      "where": {
+        "arm": "fusion-max",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "18"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sol seul | 14 | 5,28 $ | 0,38 $ | 711 (100 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14",
+        "usd": "5,28",
+        "usd_per_solved": "0,38",
+        "requests": "711"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sol seul | 14 | 5,28 $ | 0,38 $ | 711 (100 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "sol",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sol seul | 14 | 5,28 $ | 0,38 $ | 711 (100 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "sol",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Sol seul | 14 | 5,28 $ | 0,38 $ | 711 (100 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "sol",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Terra seul | 8 | 1,37 $ | 0,17 $ | 548 (0 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "terra"
+      },
+      "view": "final",
+      "values": {
+        "solved": "8",
+        "usd": "1,37",
+        "usd_per_solved": "0,17",
+        "requests": "548"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Terra seul | 8 | 1,37 $ | 0,17 $ | 548 (0 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "terra",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Terra seul | 8 | 1,37 $ | 0,17 $ | 548 (0 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "terra",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Terra seul | 8 | 1,37 $ | 0,17 $ | 548 (0 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "terra",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + coupe OMR | 7 | **1,30 $** | 0,19 $ | 478 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-trim"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7",
+        "usd": "1,30",
+        "usd_per_solved": "0,19",
+        "requests": "478"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + coupe OMR | 7 | **1,30 $** | 0,19 $ | 478 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + coupe OMR | 7 | **1,30 $** | 0,19 $ | 478 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + coupe OMR | 7 | **1,30 $** | 0,19 $ | 478 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + context-mode | 8 | 1,44 $ | 0,18 $ | 526 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-ctxmode"
+      },
+      "view": "final",
+      "values": {
+        "solved": "8",
+        "usd": "1,44",
+        "usd_per_solved": "0,18",
+        "requests": "526"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + context-mode | 8 | 1,44 $ | 0,18 $ | 526 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "details.workflow_single": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + context-mode | 8 | 1,44 $ | 0,18 $ | 526 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "details.workflow_cascade": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| Défaut + context-mode | 8 | 1,44 $ | 0,18 $ | 526 (6 %) | 20 / 0 / 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `extract-moves-from-video` | 0 | 2 | 2 | 2 | 2 | 1 | 0 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "extract-moves-from-video"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `path-tracing-reverse` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "path-tracing-reverse"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `video-processing` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "video-processing"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `protein-assembly` | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "protein-assembly"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "sol",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "terra",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `model-extraction-relu-logits` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "model-extraction-relu-logits"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "sol",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "terra",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `fix-ocaml-gc` | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 2 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "fix-ocaml-gc"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "sol",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "terra",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `train-fasttext` | 0 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "train-fasttext"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "sol",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "terra",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `gpt2-codegolf` | 1 | 0 | 2 | 2 | 2 | 1 | 1 | 2 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "gpt2-codegolf"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `regex-chess` | 0 | 0 | 2 | 2 | 2 | 0 | 0 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "regex-chess"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "omr-harness",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "2"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "fusion-standard",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "fusion-high",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "fusion-max",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "sol",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "terra",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "omr-trim",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "| `make-mips-interpreter` | 2 | 0 | 1 | 1 | 0 | 1 | 1 | 0 |",
+      "where": {
+        "arm": "omr-ctxmode",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur de longues tâches, High résout 15 essais sur 20 contre 9 pour le défaut",
+      "where": {
+        "arm": "fusion-high"
+      },
+      "view": "final",
+      "values": {
+        "solved": "15",
+        "trials": "20"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sur de longues tâches, High résout 15 essais sur 20 contre 9 pour le défaut",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "solved": "9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "ne fait pas mieux que Sol seul (14/20, un peu moins cher)",
+      "where": {
+        "arm": "sol"
+      },
+      "view": "final",
+      "values": {
+        "solved": "14"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "La Critique a relu 35 essais (High et Max)",
+      "where": {
+        "arm": [
+          "fusion-high",
+          "fusion-max"
+        ],
+        "details.workflow_critique": 1
+      },
+      "view": "final",
+      "values": {
+        "trials": "35"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "7 et 8 essais contre 9 pour le défaut",
+      "where": {
+        "arm": "omr-trim"
+      },
+      "view": "final",
+      "values": {
+        "solved": "7"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "7 et 8 essais contre 9 pour le défaut",
+      "where": {
+        "arm": "omr-ctxmode"
+      },
+      "view": "final",
+      "values": {
+        "solved": "8"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "7 et 8 essais contre 9 pour le défaut",
+      "where": {
+        "arm": "omr-harness"
+      },
+      "view": "final",
+      "values": {
+        "solved": "9"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sans ce rejeu, High et Max font 14 et 15",
+      "where": {
+        "arm": "fusion-high"
+      },
+      "view": "first",
+      "values": {
+        "solved": "14"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "Sans ce rejeu, High et Max font 14 et 15",
+      "where": {
+        "arm": "fusion-max"
+      },
+      "view": "first",
+      "values": {
+        "solved": "15"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "les 4 essais rejoués, de 0/2 à 1/2 dans chaque bras",
+      "where": {
+        "arm": "fusion-high",
+        "task": "make-mips-interpreter"
+      },
+      "view": "first",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "les 4 essais rejoués, de 0/2 à 1/2 dans chaque bras",
+      "where": {
+        "arm": "fusion-high",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "les 4 essais rejoués, de 0/2 à 1/2 dans chaque bras",
+      "where": {
+        "arm": "fusion-max",
+        "task": "make-mips-interpreter"
+      },
+      "view": "first",
+      "values": {
+        "solved": "0"
+      }
+    },
+    {
+      "doc": "docs/savings.md",
+      "text": "les 4 essais rejoués, de 0/2 à 1/2 dans chaque bras",
+      "where": {
+        "arm": "fusion-max",
+        "task": "make-mips-interpreter"
+      },
+      "view": "final",
+      "values": {
+        "solved": "1"
+      }
+    }
+  ]
+}
