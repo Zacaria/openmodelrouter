@@ -25,7 +25,24 @@ python3 -B omr_langfuse.py report --baseline-model gpt-5.6-sol --since 2026-11-1
 - `export` reprend à l'offset enregistré dans `<reçus>.langfuse-offset` ; une ligne incomplète attend le passage suivant ; un span refusé fait échouer l'export sans avancer l'offset. Un échec après envoi partiel peut republier des spans : les ids sont déterministes et le rapport garde une observation par id.
 - `report` interroge l'API observations v2 : par période, appels, tokens, coût réel, coût estimé au modèle de référence, écart, appels avec tokens mais sans prix (le coût réel est alors un plancher).
 
-Export continu : `examples/systemd/omr-langfuse-export.{service,timer}` (unité utilisateur, toutes les 5 minutes).
+### Export continu sous Linux (facultatif)
+
+L'installateur de la passerelle copie aussi `omr_langfuse.py` et
+`langfuse-prices.json` dans `~/.local/share/omr/`, sans activer l'export.
+Une fois les identifiants Langfuse configurés, depuis la racine du dépôt :
+
+```sh
+sh deploy/install-user-service.sh install
+mkdir -p ~/.config/systemd/user
+install -m 0644 examples/systemd/omr-langfuse-export.service ~/.config/systemd/user/
+install -m 0644 examples/systemd/omr-langfuse-export.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now omr-langfuse-export.timer
+```
+
+Le timer lance l'export toutes les 5 minutes. Pour arrêter cet export
+(y compris avant de désinstaller la passerelle), exécuter
+`systemctl --user disable --now omr-langfuse-export.timer`.
 
 ## Limites
 
