@@ -1,4 +1,4 @@
-# Prettier-checked frontend text is LF on Windows as well as Unix.
+# Biome-checked frontend text is LF on Windows as well as Unix.
 desktop/src/**/*.ts text eol=lf
 desktop/src/**/*.tsx text eol=lf
 desktop/src/**/*.css text eol=lf

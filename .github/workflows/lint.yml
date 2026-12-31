@@ -29,10 +29,34 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uvx ruff@0.17.8 check .
+      - run: uvx ruff@0.17.8 format --check .
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npx --yes @biomejs/biome@2.6.12 lint .
+      - run: npx --yes @biomejs/biome@2.6.12 ci .
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix desktop --no-audit --no-fund
+      - run: npm run check --prefix desktop
+      - run: npm ci --prefix site --no-audit --no-fund
+      - run: npm run check --prefix site
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uvx --from actionlint-py==1.7.12.25 actionlint
   rust:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -41,7 +65,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned Rust toolchain
-        run: rustup toolchain install 1.91.1 --profile minimal --component clippy
+        run: rustup toolchain install 1.91.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo +1.91.1 fmt --manifest-path desktop/src-tauri/Cargo.toml --all -- --check
       - name: Install Linux system libraries
         run: |
           sudo apt-get update
