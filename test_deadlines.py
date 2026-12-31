@@ -2,12 +2,12 @@
 import http.client
 import json
 import select
-import threading
 import tempfile
-from pathlib import Path
+import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 from unittest.mock import patch
 
 import omr
