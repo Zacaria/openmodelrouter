@@ -21,7 +21,7 @@ class ClaudeSwebenchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'wrapper'
             path.write_text(b.WRAPPER)
-            result = subprocess.run(['bash', str(path), 'true'], env={'PATH': '/usr/bin:/bin'}, capture_output=True)
+            result = subprocess.run(['bash', str(path), 'true'], env={'PATH': '/usr/bin:/bin'}, capture_output=True, check=False)
             self.assertNotEqual(result.returncode, 0)
 
     def test_resume_ignores_null(self):
@@ -38,10 +38,10 @@ class ClaudeSwebenchTests(unittest.TestCase):
                     if task == 'b' and arm == 'omr':
                         continue
                     session = f'{task}-{series}-{arm}'
-                    rows.append(dict(task=task, series=series, arm=arm, session=session, group='easy',
-                                     passed=not (arm == 'haiku' and series == 1), seconds=2, agent='exit 0', turns=2))
-                    receipt = dict(session=session, model_observed='claude-opus-5-6', status='completed',
-                                   effort_transmitted='medium', usage={'input_tokens': 1000000})
+                    rows.append({'task': task, 'series': series, 'arm': arm, 'session': session, 'group': 'easy',
+                                     'passed': not (arm == 'haiku' and series == 1), 'seconds': 2, 'agent': 'exit 0', 'turns': 2})
+                    receipt = {'session': session, 'model_observed': 'claude-opus-5-6', 'status': 'completed',
+                                   'effort_transmitted': 'medium', 'usage': {'input_tokens': 1000000}}
                     with (root / f'receipts-{arm}.jsonl').open('a') as f:
                         f.write(json.dumps(receipt) + '\n')
             (root / 'runs.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))

@@ -193,7 +193,7 @@ def arm_rows(runs, arm, groups, creds):
         session_receipts = [r for r in receipts if row['session'] is not None and r.get('session') == row['session']]
         steps = row['conversation']['steps']
         for step, assigned in zip(steps, attribute(session_receipts, steps)):
-            assigned.sort(key=lambda r: datetime.fromisoformat(r['ts'].replace('Z', '+00:00')) - timedelta(milliseconds=r.get('elapsed_ms') or 0))
+            assigned.sort(key=lambda r: datetime.fromisoformat(r['ts']) - timedelta(milliseconds=r.get('elapsed_ms') or 0))
             first = assigned[0] if assigned else None
             step['requests'] = len(assigned)
             step['usd'] = sum((generations.get(omr_langfuse._hex(r['request_id'], 16)) or {}).get('totalCost') or 0 for r in assigned)

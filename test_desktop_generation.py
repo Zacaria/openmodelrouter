@@ -3,15 +3,15 @@
 import copy
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import threading
 import time
-import subprocess
-import sys
 import unittest
-from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import omr
@@ -214,6 +214,7 @@ class GenerationTest(unittest.TestCase):
     def test_codex_base_dispatches_through_private_sdk_for_both_protocols(self):
         import io
         from unittest.mock import Mock
+
         from test_desktop_subscriptions import CREDENTIALS
 
         for protocol in ("chat", "responses"):
@@ -417,7 +418,7 @@ class GenerationTest(unittest.TestCase):
             env={**os.environ, "OMR_PRICE_REFRESH": "off"},
             text=True,
             capture_output=True,
-            timeout=5,
+            timeout=5, check=False,
         )
         self.assertEqual(process.returncode, 0, process.stderr)
         replies = [json.loads(line) for line in process.stdout.splitlines()]

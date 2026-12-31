@@ -17,8 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from desktop_engine import Runtime
 from playwright.async_api import async_playwright, expect
+
+from desktop_engine import Runtime
 
 
 async def main(evidence):
@@ -132,9 +133,8 @@ async def main(evidence):
                         await page.emulate_media(color_scheme=theme)
                         for destination in pages:
                             advanced = page.locator('.nav-advanced')
-                            if destination in ['Profils & règles', 'Stratégies natives', 'Consommation', 'Inspecteur']:
-                                if not await advanced.evaluate('(e) => e.open'):
-                                    await advanced.locator('summary').click()
+                            if destination in ['Profils & règles', 'Stratégies natives', 'Consommation', 'Inspecteur'] and not await advanced.evaluate('(e) => e.open'):
+                                await advanced.locator('summary').click()
                             await page.get_by_role('button', name=destination, exact=True).click()
                             await expect(page.get_by_role('heading', name=destination, exact=True)).to_be_visible()
                             await expect(page.locator('main > [role="alert"]')).to_have_count(0)

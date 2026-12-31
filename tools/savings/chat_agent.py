@@ -2,16 +2,16 @@
 import json
 import shlex
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from harbor.agents.installed.codex import Codex
-from tbench_agent import OmrCodex, START
 import swebench_chat_logic as logic
+from harbor.agents.installed.codex import Codex
+from tbench_agent import START, OmrCodex
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def python_path(path):
@@ -67,7 +67,7 @@ class OmrConversation(OmrCodex):
         test_sh = (task / 'tests' / 'test.sh').read_text()
         try:
             base_reward, base_log = await check('base')
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 -- record baseline check failures and continue the trial
             base_reward, base_log = None, str(error)
         result = {'base_commit': base, 'base_reward': base_reward, 'steps': []}
         go_reward, go_log = None, ''
@@ -95,7 +95,7 @@ class OmrConversation(OmrCodex):
                     message = (f'Petite retouche : renomme `{candidate[0]}` en `{candidate[1]}`.' if candidate else 'Petite retouche : ajoute juste au-dessus de ta modification principale un commentaire d\'une ligne qui dit pourquoi.')
                 if kind == 'handoff':
                     before_handoff = await handoff_snapshot(head_after_commit)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- record failed setup for this step
                 exception = f'{type(error).__name__}: {error}'
                 if kind == 'touch':
                     variant = 'comment'
@@ -105,7 +105,7 @@ class OmrConversation(OmrCodex):
                 await self.exec_as_root(environment, command=f'rm -f {shlex.quote(str(self.environment_logs_dir / "codex.txt"))}')
                 self._resume = index > 1
                 await Codex.run(self, message, environment, context)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- record agent failures in the trial
                 exception = f'{type(error).__name__}: {error}'
             filename = f'codex-{index}-{kind}.txt'
             remote = self.environment_logs_dir
@@ -114,7 +114,7 @@ class OmrConversation(OmrCodex):
                 if not environment.is_path_mounted(remote, self.logs_dir):
                     await environment.download_file(str(remote / filename), self.logs_dir / filename)
                 output = (self.logs_dir / filename).read_text()
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- record missing output without losing the trial
                 output = ''
                 exception = exception or f'{type(error).__name__}: {error}'
             ended = now()
@@ -166,7 +166,7 @@ class OmrConversation(OmrCodex):
                             candidates.append(path)
                     control = {'files': candidates}
                     ok = bool(candidates)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- record failed step verification
                 control['error'] = f'{type(error).__name__}: {error}'
             result['steps'].append({'index': index, 'kind': kind, 'message': message, 'variant': variant, 'started_at': started, 'ended_at': ended, 'exception': exception, 'last_message_chars': len(logic.last_message(output)), 'thread_id': logic.thread_id(output), 'control': control, 'ok': ok})
             (self.logs_dir / 'conversation.json').write_text(json.dumps(result, indent=1, ensure_ascii=False) + '\n')

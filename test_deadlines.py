@@ -5,10 +5,11 @@ import select
 import threading
 import time
 import unittest
-from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler
-from test_transport import serve
+from unittest.mock import patch
+
 import omr
+from test_transport import serve
 
 
 class DeadlineTests(unittest.TestCase):
@@ -49,8 +50,8 @@ class DeadlineTests(unittest.TestCase):
             config = {'routes': {'fixed': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'fixed', 'timeout_seconds': .2}
             original = http.client.HTTPConnection.getresponse
             def synchronized(connection):
-                if connection.port == upstream:
-                    if not closed.wait(2): raise AssertionError('watcher did not close upstream')
+                if connection.port == upstream and not closed.wait(2):
+                    raise AssertionError('watcher did not close upstream')
                 return original(connection)
             with patch.object(http.client.HTTPConnection, 'getresponse', synchronized), serve(omr.handler(config)) as gateway:
                 client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)

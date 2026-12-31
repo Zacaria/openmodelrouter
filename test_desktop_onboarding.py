@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop_engine import Runtime, default_config, decider_identity, validate_config
+from desktop_engine import Runtime, decider_identity, default_config, validate_config
 from test_desktop import connection
 
 
@@ -296,7 +296,7 @@ class DeciderModesTest(unittest.TestCase):
                     stopped = threading.Event()
                     timer = None
                     if cancel:
-                        timer = threading.Thread(target=lambda: (received.wait(2), stopped.set()), daemon=True)
+                        timer = threading.Thread(target=lambda stopped=stopped: (received.wait(2), stopped.set()), daemon=True)
                         timer.start()
                     start = time.monotonic()
                     with self.assertRaisesRegex(ValueError, "upstream_unavailable"):
@@ -487,9 +487,10 @@ class ManagedModelTest(unittest.TestCase):
         sys.platform == "linux", "managed process cleanup is qualified on Linux only"
     )
     def test_shutdown_never_acknowledges_stalled_download_with_live_stage(self):
-        import desktop_managed as managed
         import subprocess
         import sys
+
+        import desktop_managed as managed
 
         real_popen = subprocess.Popen
         with tempfile.TemporaryDirectory() as d, patch.object(
@@ -668,8 +669,9 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
             )
 
     def test_nonreading_worker_write_is_bounded_and_cancellable(self):
-        import desktop_managed as managed
         import fcntl
+
+        import desktop_managed as managed
 
         for cancel, phase in (
             (False, "write"),
@@ -707,7 +709,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
                     )
                 stopped, errors = threading.Event(), []
 
-                def classify():
+                def classify(cancel=cancel, errors=errors, manager=manager, stopped=stopped, text=text):
                     try:
                         manager.classify(
                             {"messages": [{"role": "user", "content": text}]},
@@ -715,7 +717,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
                             stopped,
                             time.monotonic() + (5 if cancel else 0.15),
                         )
-                    except Exception as error:
+                    except Exception as error:  # noqa: BLE001 - Propagate any worker failure to the test thread.
                         errors.append(error)
 
                 call = threading.Thread(target=classify, daemon=True)
@@ -808,7 +810,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
                         threading.Event(),
                         time.monotonic() + 5,
                     )
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001 - Propagate any worker failure to the test thread.
                     errors.append(error)
 
             call = threading.Thread(target=classify, daemon=True)
@@ -897,8 +899,8 @@ class ManagedWorkerLongPromptTest(unittest.TestCase):
         directory = os.environ["OMR_S1D1_MODEL_DIR"]
         process = subprocess.Popen(
             [sys.executable, "-c",
-             "import desktop_managed, pathlib, sys; "
-             f"sys.exit(desktop_managed.worker(pathlib.Path({directory!r})))"],
+             ("import desktop_managed, pathlib, sys; "
+             f"sys.exit(desktop_managed.worker(pathlib.Path({directory!r})))")],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             cwd=Path(__file__).resolve().parent,
         )

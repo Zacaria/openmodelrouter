@@ -1,11 +1,12 @@
 """Build the sidecar for this host; never claims cross-OS validation."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 from importlib import metadata
+from pathlib import Path
+
 import certifi
 from pi_ai_distribution import install_worker_requirements, prepare, select_runtime
 from sidecar_notices import stage_pyinstaller_notice

@@ -17,7 +17,6 @@ from pathlib import Path
 from advanced.codex import CodexStrategies
 from advanced.rpc import StdioRPC
 
-
 VERSION = "codex-cli 0.159.0"
 NUMBERS = {
     "inputTokens",
@@ -527,7 +526,7 @@ class NativeController:
         if session and turn_id:
             try:
                 session.cancel(turn_id)
-            except Exception:
+            except Exception:  # noqa: BLE001 - close the session if interruption fails
                 # Failure to interrupt is never a completion. Closing is the bounded fallback.
                 with self.lock:
                     if generation != self.generation or not self.active:
@@ -583,7 +582,7 @@ class NativeController:
                     self.reply = (
                         reply if action != "compact" else "Compaction native terminée."
                     )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - sanitize native failures and finalize the receipt
             if action == "connect" and self.cancel_requested:
                 self.interrupted = True
             status = "cancelled" if self.interrupted else "error"

@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from playwright.async_api import async_playwright, expect
 
-from test_desktop_chat import ChatTest
 from desktop_engine import decider_identity
+from test_desktop_chat import ChatTest
 
 
 async def main(evidence):

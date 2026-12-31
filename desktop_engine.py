@@ -1,29 +1,31 @@
 """Desktop policy and metadata. Private IPC only; transports remain in omr.py."""
 
 import copy
+import hashlib
+import hmac
+import http.client
 import ipaddress
 import json
-import os
-import threading
 import math
+import os
 import re
-import uuid
-import time
-import hmac
-import hashlib
-import tempfile
-import http.client
 import ssl
 import sys
-from typing import Any, Callable
-from urllib.parse import urlsplit
+import tempfile
+import threading
+import time
+import uuid
+from collections.abc import Callable
 from pathlib import Path
-import desktop_managed
+from typing import Any
+from urllib.parse import urlsplit
+
 import desktop_benchmarks
+import desktop_fusion
+import desktop_managed
 import desktop_prices
 import omr
-from desktop_deciders import systemone_payload, decode_imajev, decode_ollama_systemone
-import desktop_fusion
+from desktop_deciders import decode_imajev, decode_ollama_systemone, systemone_payload
 
 PROFILES = ("economy", "balanced", "quality")
 # Bound decoded metadata/history without silently cutting a provider catalogue.
@@ -751,7 +753,7 @@ class Runtime:
         self.benchmark_data = desktop_benchmarks.refresh(self.directory, None)
         self.key = gateway_key
         ca = (
-            Path(getattr(sys, "_MEIPASS")) / "certifi" / "cacert.pem"
+            Path(sys._MEIPASS) / "certifi" / "cacert.pem"
             if getattr(sys, "frozen", False)
             else None
         )
@@ -1493,7 +1495,6 @@ class Runtime:
             "generation_timeout",
             "generation_cancelled",
             "generation_unavailable",
-            "consent_required",
         }
         return str(error) if str(error) in safe else "request_failed"
 
@@ -1602,7 +1603,7 @@ class Runtime:
                 raise ValueError("upstream_unavailable")
             result = json.loads(data)
             if not isinstance(result, dict):
-                raise ValueError("upstream_unavailable")
+                raise ValueError("upstream_unavailable")  # noqa: TRY004 - normalize malformed upstream data with other ValueErrors
             return result
         except (OSError, http.client.HTTPException, ValueError):
             raise ValueError("upstream_unavailable") from None
@@ -1753,7 +1754,7 @@ class Runtime:
                 and 0 <= v <= 10**9
             }
             return row
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - sanitize all provider errors at the boundary
             row["error"] = self.safe_error(error)
             raise ValueError(row["error"]) from None
         finally:
@@ -1822,7 +1823,7 @@ class Runtime:
             match = next(((c, m) for id_, c, m in self.routes() if id_ == direct), None)
             if match is None:
                 raise ValueError("model_unavailable")
-            c, m = match
+            _c, m = match
             protocol = "responses" if "responses" in m["protocols"] else "chat"
             if protocol not in m["protocols"]:
                 raise ValueError("incompatible_protocol")

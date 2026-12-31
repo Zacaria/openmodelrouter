@@ -2,10 +2,10 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import tomllib
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
@@ -88,7 +88,7 @@ class NoticesTest(unittest.TestCase):
 
         class Distribution:
             version = "0.23.3"
-            files = []
+            files = []  # noqa: RUF012 - This fixture intentionally shares class data.
 
         with (
             tempfile.TemporaryDirectory() as directory,
@@ -165,7 +165,7 @@ class NoticesTest(unittest.TestCase):
 
         class Distribution:
             version = "0.23.3"
-            files = []
+            files = []  # noqa: RUF012 - This fixture intentionally shares class data.
 
         config = json.loads(
             (ROOT / "desktop/licenses/sidecar-notices.lock.json").read_text()

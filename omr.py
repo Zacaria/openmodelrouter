@@ -1,9 +1,9 @@
 """Loopback model router. Credentials and conversation text never enter receipts."""
 import argparse
+import copy
 import datetime
 import hashlib
 import hmac
-import copy
 import http.client
 import json
 import math
@@ -191,7 +191,7 @@ def trim_tool_outputs(data, threshold):
     for key in ('input', 'messages'):
         items = data.get(key)
         if not isinstance(items, list): continue
-        def real_user(item):
+        def real_user(item, key=key):
             if not isinstance(item, dict) or item.get('role') != 'user': return False
             if key == 'input': return item.get('type') in (None, 'message')
             content = item.get('content')
@@ -365,8 +365,8 @@ def validate_native_event(event, first, terminal):
             raise ValueError('invalid message phase')
         if item['type'] == 'function_call' and item.get('encrypted_function_args') is not None and any(type(arg) is not str for arg in item['encrypted_function_args']):
             raise ValueError('invalid encrypted function arguments')
-        if item['type'] == 'message':
-            if any(not isinstance(part, dict) or part.get('type') not in ('input_text', 'output_text') or not isinstance(part.get('text'), str) for part in item['content']): raise ValueError('invalid message content')
+        if item['type'] == 'message' and any(not isinstance(part, dict) or part.get('type') not in ('input_text', 'output_text') or not isinstance(part.get('text'), str) for part in item['content']):
+            raise ValueError('invalid message content')
         if item['type'] == 'reasoning':
             if any(not isinstance(part, dict) or part.get('type') != 'summary_text' or not isinstance(part.get('text'), str) for part in item['summary']): raise ValueError('invalid reasoning summary')
             content = item.get('content')
@@ -545,7 +545,7 @@ def handler(config, desktop=None):
                                 try:
                                     if time.monotonic() < deadline: outcome.append(classifier.route([data['prompt']])[0])
                                 finally: classifier_lock.release()
-                        except Exception:
+                        except Exception:  # noqa: BLE001, S110 - classifier failure leaves no outcome and fails closed
                             pass
                         finally: finished.set()
                     threading.Thread(target=classify, daemon=True).start()
@@ -562,16 +562,16 @@ def handler(config, desktop=None):
                 row.update(route=selected, model_selected=route['model'], effort_selected=route.get('effort'), rule=rule, status='decided')
                 status = 200
                 body = {'request_id': row['request_id'], 'route': selected, 'model': route['model'], 'effort': route.get('effort'), 'score': score, 'decider': decision['type'], 'rule': rule}
-            except Exception:
+            except Exception:  # noqa: BLE001 - return a sanitized decision failure to the client
                 if row['status'] == 'decision_failed':
                     status, body = 502, {'error': {'type': 'decision_failed', 'message': 'Decision failed; inspect the local receipt.'}}
             finally:
                 if 'decision_started' in locals(): row['decision_ms'] = (time.monotonic() - decision_started) * 1000
                 row['elapsed_ms'] = (time.monotonic() - started) * 1000
-                row['ts'] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds')
+                row['ts'] = datetime.datetime.now(datetime.UTC).isoformat(timespec='milliseconds')
                 if config.get('receipts'):
-                    with receipt_lock:
-                        with open(config['receipts'], 'a', encoding='utf-8') as out: out.write(json.dumps(row, allow_nan=False) + '\n')
+                    with receipt_lock, open(config['receipts'], 'a', encoding='utf-8') as out:
+                        out.write(json.dumps(row, allow_nan=False) + '\n')
             if status == 200: headers = {'X-OMR-Route': row['route'], 'X-OMR-Decision-Ms': row['decision_ms']}
             try: self.reply(status, json.dumps(body).encode(), headers=headers)
             except OSError: pass
@@ -585,9 +585,8 @@ def handler(config, desktop=None):
             started = self._accepted_at
             deadline = [started + timeout]
             self._body_started = True
-            if desktop:
-                if not desktop.begin(self.headers, self.server.server_port):
-                    return self.reply(401, b'{"error":"unauthorized"}')
+            if desktop and not desktop.begin(self.headers, self.server.server_port):
+                return self.reply(401, b'{"error":"unauthorized"}')
             self.connection.settimeout(timeout)
             row = {'request_id': str(uuid.uuid4()), 'session': None, 'route': None,
                    'model_requested': None, 'model_observed': None, 'effort_requested': None, 'effort_transmitted': None,
@@ -963,7 +962,7 @@ def handler(config, desktop=None):
                     row['status'] = 'completed'
                     row.pop('error', None)
                 row['elapsed_ms'] = (time.monotonic()-started)*1000
-                row['ts'] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds')
+                row['ts'] = datetime.datetime.now(datetime.UTC).isoformat(timespec='milliseconds')
                 if row.get('transport') == 'pi-ai':
                     # Encoder defaults are not observations; use only the
                     # adapter's raw-SSE callback metadata on the private IPC.
@@ -985,9 +984,8 @@ def handler(config, desktop=None):
                     finally:
                         with desktop.lock: desktop.active -= 1
                 if config.get('receipts'):
-                    with receipt_lock:
-                        with open(config['receipts'], 'a', encoding='utf-8') as out:
-                            out.write(json.dumps(row, allow_nan=False)+'\n')
+                    with receipt_lock, open(config['receipts'], 'a', encoding='utf-8') as out:
+                        out.write(json.dumps(row, allow_nan=False)+'\n')
     return Handler
 
 

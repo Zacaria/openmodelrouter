@@ -166,7 +166,7 @@ class ReasoningEffortTest(unittest.TestCase):
             runtime.save_config(config, 0)
             data = {"model": "omr/economy", "input": [{"role": "user", "content": "hi"}], "reasoning": {"effort": "high"}}
             for score, effort in [(0.05, "minimal"), (0.8, "high")]:
-                runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple", "score": score, "effort": effort}
+                runtime.classifier = lambda *args, effort=effort, score=score: {"required_quality": 1, "reason": "simple", "score": score, "effort": effort}
                 row = {}
                 _, route = runtime.select(data, "responses", "session", row, None, 0)
                 self.assertEqual((route["effort"], row["effort_transmitted"], row["effort_source"], row["decision_score"]), (effort, effort, "decider", score))
@@ -240,9 +240,10 @@ class DesktopPolicyTest(unittest.TestCase):
         self.assertIn('…', result['messages'][0]['content'])
 
     def test_real_responses_current_turn_is_clipped(self):
+        import copy
+
         from desktop_engine import decision_context, default_config
         from desktop_managed import prompt_text
-        import copy
         config = default_config()
         text = 'head' + 'x' * 4819 + 'tail'
         data = {'input': [
@@ -280,9 +281,10 @@ class DesktopPolicyTest(unittest.TestCase):
             decision_context(data, config, [])
 
     def test_profiles_reevaluate_cost_switch_tools_and_freeze(self):
-        from desktop_engine import Runtime, default_config
         import threading
         import time
+
+        from desktop_engine import Runtime, default_config
 
         calls = []
         requirement = [1]
@@ -360,6 +362,7 @@ class DesktopGatewayTest(unittest.TestCase):
     def test_config_and_discovery_with_non_localhost_http_provider(self):
         import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
         from desktop_engine import Runtime, default_config
 
         class Upstream(BaseHTTPRequestHandler):
@@ -393,6 +396,7 @@ class DesktopGatewayTest(unittest.TestCase):
         import threading
         import time
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
         import omr
         from desktop_engine import Runtime, default_config
 

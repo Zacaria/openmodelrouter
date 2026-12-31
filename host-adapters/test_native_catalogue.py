@@ -7,7 +7,6 @@ Use a real OMP executable (or local Bun wrapper), not a command string.
 import importlib.util
 import json
 import os
-from pathlib import Path
 import selectors
 import signal
 import subprocess
@@ -15,6 +14,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
     "native_adapter", Path(__file__).with_name("launch.py")
@@ -85,7 +85,7 @@ class NativeCatalogueTest(unittest.TestCase):
             env=self.env,
             text=True,
             capture_output=True,
-            timeout=40,
+            timeout=40, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("validation failed", result.stderr)

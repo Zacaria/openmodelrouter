@@ -1,8 +1,8 @@
 """Private Windows builds must not silently construct a redistribution kit."""
 
 import ast
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 
 class WindowsPrivateBuildTest(unittest.TestCase):

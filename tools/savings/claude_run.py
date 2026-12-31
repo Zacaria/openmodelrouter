@@ -109,7 +109,7 @@ def run_task(task, port, timeout):
         work = Path(temp) / "work"
         shutil.copytree(task, work, symlinks=True)
         prompt = (task / "prompt.txt").read_text().strip()
-        started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        started = datetime.datetime.now(datetime.UTC).isoformat()
         t0 = time.monotonic()
         data = None
         try:
@@ -118,7 +118,7 @@ def run_task(task, port, timeout):
                                      "--permission-mode", "acceptEdits", "--settings",
                                      '{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true}}'],
                                     cwd=work, env=child_env(port, session), stdin=subprocess.DEVNULL,
-                                    capture_output=True, text=True, timeout=timeout)
+                                    capture_output=True, text=True, timeout=timeout, check=False)
             agent = f"exit {result.returncode}"
             try:
                 data = json.loads(result.stdout)
@@ -133,7 +133,7 @@ def run_task(task, port, timeout):
             if (task / name).exists():
                 shutil.copy2(task / name, work / name)
         try:
-            passed = subprocess.run(["bash", "check.sh"], cwd=work, capture_output=True, timeout=90).returncode == 0
+            passed = subprocess.run(["bash", "check.sh"], cwd=work, capture_output=True, timeout=90, check=False).returncode == 0
         except subprocess.TimeoutExpired:
             passed = False
         usage = data.get("modelUsage", {}) if data else {}

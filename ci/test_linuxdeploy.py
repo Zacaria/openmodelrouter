@@ -1,12 +1,12 @@
 """Real Linux relocation regression; a fixture pass is not an OMR release."""
 
 import argparse
-from pathlib import Path
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 import desktop as ci
 

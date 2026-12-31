@@ -1,9 +1,23 @@
 #!/usr/bin/env python3
 """Run a host against a trusted loopback OMR gateway without changing user config."""
-import argparse, http.client, http.server, os, pathlib, subprocess, tempfile, threading, uuid, socket, select, signal, time, math, sys
-import json
+import argparse
 import hmac
+import http.client
+import http.server
+import json
+import math
+import os
+import pathlib
 import secrets
+import select
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
 from typing import cast
 
 HOST_PROTOCOL = {'hermes': 'chat', 'omp': 'chat', 'codex': 'responses', 'claude': 'anthropic'}
@@ -21,7 +35,7 @@ def desktop_catalogue(port, key, protocol):
             raise ValueError('catalogue_unavailable')
         rows = json.loads(data)['data']
         if not isinstance(rows, list):
-            raise ValueError('catalogue_unavailable')
+            raise TypeError('catalogue_unavailable')
         selected = []
         seen = set()
         for row in rows:

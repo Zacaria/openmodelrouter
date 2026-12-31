@@ -14,7 +14,14 @@ scored 1 and the receipts of that mode written during the job are all `completed
 check`). The table also shows the models OMR served and the size of the candidate list, because the harness's own
 reasoning effort does not narrow candidates (USE-WITH-HERMES.md section 3). Results: JOBS/summary.json.
 """
-import argparse, json, os, shutil, socket, subprocess, sys, time
+import argparse
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -77,9 +84,9 @@ def listening(port, host="127.0.0.1"):
 def start_engine(args):
     if listening(args.port):
         sys.exit(f"port {args.port} is busy: stop the other engine or pass --port")
-    log = open(args.state / "engine.log", "a")
-    engine = subprocess.Popen([args.python, "-B", str(HERE / "hermes_omr.py"), "serve", "--state", str(args.state),
-                               "--port", str(args.port), "--reasoning-effort", args.reasoning_effort], stdout=log, stderr=subprocess.STDOUT)
+    with open(args.state / "engine.log", "a") as log:
+        engine = subprocess.Popen([args.python, "-B", str(HERE / "hermes_omr.py"), "serve", "--state", str(args.state),
+                                   "--port", str(args.port), "--reasoning-effort", args.reasoning_effort], stdout=log, stderr=subprocess.STDOUT)
     for _ in range(600):
         if engine.poll() is not None:
             sys.exit(f"engine exited, see {args.state / 'engine.log'}")
@@ -157,9 +164,9 @@ def run_harness(name, spec, args, env):
     path.write_text(json.dumps(config, indent=1))
     before = len(receipts(args.state))
     print(f"== {name}: {config['job_name']}", flush=True)
-    log = open(args.jobs / f"{config['job_name']}.log", "w")
-    subprocess.run(["sg", "docker", "-c", f"{shutil.which('harbor')} run -c {path} -y"], env=env,
-                   stdout=log, stderr=subprocess.STDOUT)
+    with open(args.jobs / f"{config['job_name']}.log", "w") as log:
+        subprocess.run(["sg", "docker", "-c", f"{shutil.which('harbor')} run -c {path} -y"], env=env,
+                       stdout=log, stderr=subprocess.STDOUT, check=False)
     time.sleep(1)
     new = [json.loads(line) for line in receipts(args.state)[before:]]
     done = list(trials(args.jobs / config["job_name"]))

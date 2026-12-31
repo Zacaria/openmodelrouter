@@ -11,13 +11,17 @@ unsolved, and its exception is listed. Every dollar comes from Langfuse: each re
 derived from the receipt's request id, so a generation maps to its trial through the receipt's session, which OMR
 stores as sha256(Codex thread id)[:16]; the thread id is in the trial's codex.txt. Nothing here prices a token.
 """
-import argparse, hashlib, json, re, sys
+import argparse
+import hashlib
+import json
+import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-import omr_langfuse  # noqa: E402
+import omr_langfuse
 
 THREAD = re.compile(r'"thread_id":"([^"]+)"')
 

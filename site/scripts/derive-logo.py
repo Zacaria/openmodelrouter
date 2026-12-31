@@ -1,5 +1,6 @@
 """Regenerate the supplied logo's site derivatives; requires Pillow, not used at build."""
 from pathlib import Path
+
 from PIL import Image
 
 SITE = Path(__file__).resolve().parents[1]

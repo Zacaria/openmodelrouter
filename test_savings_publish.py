@@ -1,4 +1,5 @@
 import unittest
+
 from tools.savings import publish
 
 
@@ -25,8 +26,8 @@ class ReceiptUsageTest(unittest.TestCase):
 
 class ShapeTest(unittest.TestCase):
     def test_tbench_report_with_no_requests(self):
-        import tempfile
         import json
+        import tempfile
         from pathlib import Path
         with tempfile.TemporaryDirectory() as tmp:
             runs = Path(tmp)

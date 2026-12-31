@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent / 'tools' / 'savings'))
 import run as savings
+
 from desktop_engine import Runtime
 
 

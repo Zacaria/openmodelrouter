@@ -3,14 +3,15 @@ import contextlib
 import http.client
 import json
 import select
-import tempfile
 import sys
-import uuid
+import tempfile
 import threading
 import time
 import unittest
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
 import omr
 
 

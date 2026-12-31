@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
                         s.connect(str(root / 'state/sock/omr.sock'))
                         body = b'{"model":"gpt-6-luna","input":"private prompt"}'
                         s.sendall(b'POST ' + path.encode() + b' HTTP/1.1\r\nHost: local\r\nAuthorization: Bearer ' + key.encode() + b'\r\nContent-Length: ' + str(len(body)).encode() + b'\r\n\r\n' + body)
-                        f = s.makefile('rb'); r = http.client.HTTPResponse(s); r.begin(); data = r.read(); s.close(); return r.status, data
+                        f = s.makefile('rb'); r = http.client.HTTPResponse(s); r.begin(); data = r.read(); s.close(); return r.status, data  # noqa: F841 - retain socket file lifetime
                     self.assertEqual(request('/bad', 'dummy')[0], 404)
                     self.assertEqual(request('/v1/responses', 'wrong')[0], 401)
                     self.assertEqual(request('/v1/responses', 'dummy')[0], 200)
@@ -70,7 +70,7 @@ class Tests(unittest.TestCase):
                 provider = cfg['model_providers']['omr_desktop']
                 (root / 'config.toml').write_text('model_provider = "omr_desktop"\nmodel_reasoning_effort = "medium"\n[features]\nmulti_agent = true\n[model_providers.omr_desktop]\n' + '\n'.join(f'{k} = {json.dumps(v)}' for k,v in provider.items()) + '\n[agents.reader]\ndescription = "Read the repository and run tests for the main agent."\nconfig_file = ' + json.dumps(str(root / 'reader.toml')) + '\n')
                 env = {'PATH':os.environ['PATH'], 'HOME':d, 'CODEX_HOME':d, 'OMR_DESKTOP_KEY':'dummy', 'NO_PROXY':'*'}
-                subprocess.run([shutil.which('codex'), 'exec', '--skip-git-repo-check', '--json', '-m', 'gpt-6.1-sol', 'offline probe'], cwd=d, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+                subprocess.run([shutil.which('codex'), 'exec', '--skip-git-repo-check', '--json', '-m', 'gpt-6.1-sol', 'offline probe'], cwd=d, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60, check=False)
                 self.assertTrue(captured)
                 def objects(value):
                     if isinstance(value, dict):

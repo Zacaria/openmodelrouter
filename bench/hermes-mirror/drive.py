@@ -37,7 +37,7 @@ def env_lines(values):
 
 def run(argv, cwd, timeout, env=None):
     try:
-        p = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='replace', timeout=timeout)
+        p = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='replace', timeout=timeout, check=False)
         return p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         return 124, (e.stdout or b'').decode(errors='replace'), 'timeout'
@@ -57,7 +57,7 @@ def usage_lines(calls, seen, wait=30, quiet=3):
 
 def judge(turn, answer, repo, checks):
     """Missing expected strings and failed hidden tests. Empty list: the turn passes."""
-    missing = [f'answer: {pattern}' for pattern in turn.get('expect', []) if not re.search(pattern, answer, re.I)]
+    missing = [f'answer: {pattern}' for pattern in turn.get('expect', []) if not re.search(pattern, answer, re.IGNORECASE)]
     if turn.get('check'):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'checks.py').write_text(checks)
@@ -100,7 +100,7 @@ def main():
         if n > 1 and not session:
             sys.exit('cannot resume without a session')
         argv = ['hermes', 'chat', '--format', 'stream-json', '--yolo', '-q', turn['ask'], *(['--resume', session] if session else [])]
-        started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        started = datetime.datetime.now(datetime.UTC).isoformat()
         clock = time.monotonic()
         code, out, err = run(argv, repo, 600)
         seconds = round(time.monotonic() - clock, 1)

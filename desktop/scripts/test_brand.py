@@ -1,13 +1,15 @@
 """Brand provenance and native-container regression checks (Pillow 12.0.0)."""
 
 import hashlib
-from pathlib import Path
 import struct
 import subprocess
 import sys
 import unittest
-from typing import Iterable, cast
-from PIL import Image, IcoImagePlugin
+from collections.abc import Iterable
+from pathlib import Path
+from typing import cast
+
+from PIL import IcoImagePlugin, Image
 
 ROOT = Path(__file__).resolve().parents[1]
 

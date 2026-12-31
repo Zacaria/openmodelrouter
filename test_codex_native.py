@@ -12,7 +12,7 @@ class CodexNativeTests(unittest.TestCase):
         config = {'routes': {'local': {'url': 'https://chatgpt.com/backend-api/codex',
                                       'model': 'example', 'protocol': 'responses'}},
                   'default_route': 'local', 'gateway_key_env': 'OMR_CODEX_GATEWAY_KEY'}
-        with patch.dict('os.environ', {'OMR_CODEX_GATEWAY_KEY': 's' * 32}):
+        with patch.dict('os.environ', {'OMR_CODEX_GATEWAY_KEY': 's' * 32}):  # noqa: SIM117 - Keep environment patch active for the server lifetime.
             with serve(omr.handler(config)) as port:
                 client = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
                 try:
@@ -25,9 +25,10 @@ class CodexNativeTests(unittest.TestCase):
 
 class OfflineNativeTests(unittest.TestCase):
     def test_end_to_end_and_boundaries(self):
-        import json, tempfile
-        from pathlib import Path
+        import json
+        import tempfile
         from http.server import BaseHTTPRequestHandler
+        from pathlib import Path
         seen = []
         model = {'slug':'actual','display_name':'real metadata','default_reasoning_level':'low', 'supported_reasoning_levels':[{'effort':'low','description':'genuine'},{'effort':'high','description':'deep'}]}
         class Backend(BaseHTTPRequestHandler):
@@ -103,7 +104,7 @@ class OfflineNativeTests(unittest.TestCase):
                 with self.assertRaises(ValueError): omr.handler(cfg)
             cfg=copy.deepcopy(base); cfg['routes']['b']={**cfg['routes']['a'],'model':'different'}
             with self.assertRaises(ValueError): omr.handler(cfg)
-        with patch.dict('os.environ',{'TEST_GATEWAY_KEY':'short'}):
+        with patch.dict('os.environ',{'TEST_GATEWAY_KEY':'short'}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(ValueError): omr.handler(base)
         local={'routes':{'a':{'url':'http://127.0.0.1:1/v1','model':'a','protocol':'responses'}},'default_route':'a'}
         with serve(omr.handler(local)) as port:
@@ -126,7 +127,9 @@ class OfflineNativeTests(unittest.TestCase):
                 self.assertEqual(seen,['/backend-api/codex/models'])
 
     def test_native_stream_disconnect_cancels_upstream(self):
-        import json, select, threading
+        import json
+        import select
+        import threading
         from http.server import BaseHTTPRequestHandler
         closed=threading.Event()
         class Backend(BaseHTTPRequestHandler):
@@ -149,7 +152,8 @@ class OfflineNativeTests(unittest.TestCase):
                 c=real('127.0.0.1',gateway,timeout=2); c.request('POST','/backend-api/codex/responses',json.dumps({'model':'open-model-router','stream':True}),{**headers,'Content-Type':'application/json','session_id':'12345678-1234-4234-8234-123456789abc'}); r=c.getresponse(); self.assertEqual(r.status,200); self.assertIn(b'response.created',r.readline()); r.close(); c.close(); self.assertTrue(closed.wait(1.5))
 
     def test_session_routing_is_isolated_by_account(self):
-        import json, uuid
+        import json
+        import uuid
         from http.server import BaseHTTPRequestHandler
         class Backend(BaseHTTPRequestHandler):
             def log_message(self,*args): pass
@@ -172,9 +176,13 @@ class OfflineNativeTests(unittest.TestCase):
 
 
     def test_review_security_boundaries(self):
-        import contextlib, io, json, tempfile, time
-        from pathlib import Path
+        import contextlib
+        import io
+        import json
+        import tempfile
+        import time
         from http.server import BaseHTTPRequestHandler
+        from pathlib import Path
         markers = ('synthetic-bearer-marker', 'synthetic-account-marker', 'synthetic-key-marker-' + 'K'*32)
         seen = []
         class Backend(BaseHTTPRequestHandler):

@@ -7,12 +7,12 @@ No account details, prompts, replies or raw native errors are persisted.
 
 import json
 import os
-from pathlib import Path
 import selectors
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 

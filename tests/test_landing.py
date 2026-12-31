@@ -1,12 +1,12 @@
 """Offline contract for the supplied Landing Ready; no browser or network."""
-from html.parser import HTMLParser
-from hashlib import sha256
-from pathlib import Path
 import json
 import os
 import re
 import sys
 import unittest
+from hashlib import sha256
+from html.parser import HTMLParser
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -223,7 +223,7 @@ class LandingContract(unittest.TestCase):
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
                 else:
                     self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md") or (link.startswith("#") and link[1:] in page.ids), link)
-            release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.S)
+            release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.DOTALL)
             if release_match is None: self.fail("Missing built release data")
             release = json.loads(release_match[1])
             for package in release["packages"]:

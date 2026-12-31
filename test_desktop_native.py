@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop_native import NativeController, safe_receipt, isolated_command
 from desktop_engine import Runtime
+from desktop_native import NativeController, isolated_command, safe_receipt
 
 
 class FakeSession:
@@ -286,6 +286,7 @@ class NativeTests(unittest.TestCase):
     def test_sidecar_shutdown_finishes_native_cleanup_before_ack(self):
         import io
         from types import SimpleNamespace
+
         import desktop_sidecar
 
         output = io.StringIO()

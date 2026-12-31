@@ -1,5 +1,6 @@
 """Calcul des devis."""
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+
 from .catalog import BASE_RATES, FUEL, PER_KG, REMOTE_PREFIXES
 
 

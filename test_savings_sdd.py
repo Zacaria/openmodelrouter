@@ -14,6 +14,7 @@ class RunTest(unittest.TestCase):
         import json
         import tempfile
         from types import SimpleNamespace
+
         from tools.savings import sdd_bench as b
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
@@ -48,6 +49,7 @@ class RunTest(unittest.TestCase):
     def test_trial_loop_skips_finished_and_stops_at_quota(self):
         import tempfile
         from types import SimpleNamespace
+
         from tools.savings import sdd_bench as b
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -77,6 +79,7 @@ class SchedulingTest(unittest.TestCase):
         import json
         import tempfile
         from types import SimpleNamespace
+
         from tools.savings.sdd_bench import trajectory
         with tempfile.TemporaryDirectory() as directory:
             trial = Path(directory)
@@ -89,6 +92,7 @@ class SchedulingTest(unittest.TestCase):
 
     def test_item_is_unique_per_arm_and_keeps_the_key_out_of_the_command(self):
         from types import SimpleNamespace
+
         from tools.savings.sdd_bench import build_item
         command = 'PYTHONPATH=x harbor run -a sdd.agents:SddClaudeCode -m claude-opus -o jobs --job-name old'
         cli = SimpleNamespace(docker_shell=lambda c: c, matrix=lambda *a, **k: iter(
@@ -116,6 +120,7 @@ class ReportTest(unittest.TestCase):
     def test_incomplete_rep_excluded_and_orphans_refused(self):
         import json
         import tempfile
+
         from tools.savings.sdd_bench import report
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -145,9 +150,10 @@ class ReportTest(unittest.TestCase):
 
 class EngineTest(unittest.TestCase):
     def test_bench_authorization_keeps_host_and_origin_guards(self):
-        from email.message import Message
-        from tools.savings.sdd_bench import BenchRuntime
         import tempfile
+        from email.message import Message
+
+        from tools.savings.sdd_bench import BenchRuntime
         with tempfile.TemporaryDirectory() as directory:
             runtime = BenchRuntime(Path(directory), 'fixture')
             headers = Message()
@@ -167,13 +173,14 @@ class RoutingTest(unittest.TestCase):
         import json
         import tempfile
         import threading
-        import urllib.request
         import urllib.error
+        import urllib.request
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        import omr
         from desktop_engine import default_config
         from test_desktop import connection
         from tools.savings.sdd_bench import BenchRuntime
-        import omr
         seen = []
         class Upstream(BaseHTTPRequestHandler):
             def log_message(self, *args):

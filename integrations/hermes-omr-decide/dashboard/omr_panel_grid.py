@@ -1,7 +1,7 @@
 """Read Routage's grid without exposing its path or contents on failure."""
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 EFFORTS = (None, 'none', 'low', 'medium', 'high', 'xhigh', 'max')
 LEVELS = {'haiku': 'easy', 'sonnet': 'medium', 'opus': 'hard'}

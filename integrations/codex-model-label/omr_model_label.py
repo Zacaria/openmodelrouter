@@ -6,10 +6,10 @@ so a stopped OMR never blocks Codex. Usage: omr_model_label.py [receipts.jsonl]
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 
 def main():
@@ -73,7 +73,7 @@ def main():
                 finally:
                     if name is not None:
                         os.unlink(name)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - state persistence must not prevent the label
                 pass
             if label != previous[1]:
                 print(json.dumps({'systemMessage': label}))
@@ -84,5 +84,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except BaseException:
+    except BaseException:  # noqa: BLE001, S110 - this stop hook must never block Codex
         pass

@@ -24,7 +24,8 @@ class HeaderlessNativeTests(unittest.TestCase):
                 r=c.getresponse(); self.assertEqual(r.status,502); r.read(); c.close()
 
     def test_first_frame_is_delayed_until_complete(self):
-        import select, threading
+        import select
+        import threading
         partial=threading.Event(); release=threading.Event()
         created=b'data: {"type":"response.created","response":{"id":"r"}}\n\n'
         complete=b'data: {"type":"response.completed","response":{"id":"r","error":null}}\n\n'
@@ -166,7 +167,8 @@ class HeaderlessNativeTests(unittest.TestCase):
             with self.subTest(event=event): self.assertEqual(omr.validate_native_event(event,False,False),event['type'])
 
     def test_live_delivery_and_cancel(self):
-        import select, threading
+        import select
+        import threading
         sent=threading.Event(); closed=threading.Event()
         created=b'data: {"type":"response.created","response":{"id":"r"}}\n\n'
         class Backend(BaseHTTPRequestHandler):

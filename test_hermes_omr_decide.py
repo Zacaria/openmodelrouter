@@ -1,19 +1,19 @@
 import copy
 import hashlib
 import importlib.util
-import tempfile
 import json
 import logging
 import os
 import subprocess
 import sys
-import types
+import tempfile
 import threading
+import types
 import unittest
-from unittest import mock
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 
 class Context:
@@ -155,7 +155,7 @@ class PluginTests(unittest.TestCase):
         usage = types.SimpleNamespace(prompt_tokens=20, completion_tokens=5, prompt_tokens_details=types.SimpleNamespace(cached_tokens=10))
         response = types.SimpleNamespace(usage=usage)
         create = mock.Mock(return_value=response)
-        modules, resolve, account = self.fake_client(create)
+        modules, _resolve, account = self.fake_client(create)
         next_call = mock.Mock()
         with modules:
             self.assertIs(self.ctx.execution(request, next_call, api_mode='chat_completions', **kw), response)
@@ -273,7 +273,7 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(self.turn(HARD, requests=3), 'claude-opus')
         self.assertEqual(len(logs.records), 1)
         self.assertNotIn('private grid content', str(logs.output))
-        with mock.patch.object(self.plugin.json, 'load', side_effect=ValueError('bad')):
+        with mock.patch.object(self.plugin.json, 'load', side_effect=ValueError('bad')):  # noqa: SIM117 - Capture only the log emitted while the JSON loader is patched.
             with self.assertLogs(self.plugin.__name__, level='WARNING') as logs:
                 self.assertIsNone(self.turn(HARD, requests=3))
         self.assertEqual(len(logs.records), 1)
@@ -333,7 +333,7 @@ class PluginTests(unittest.TestCase):
             self.assertIsNone(self.turn(HARD))
             self.assertFalse((Path(tmp) / 'usage.jsonl').exists())
             self.ctx.settings['providers'] = 'claude-subscription-directsdk-experimental'
-            with mock.patch.object(self.plugin.json, 'load', side_effect=ValueError('bad')):
+            with mock.patch.object(self.plugin.json, 'load', side_effect=ValueError('bad')):  # noqa: SIM117 - Capture only the log emitted while the JSON loader is patched.
                 with self.assertLogs(self.plugin.__name__, level=logging.WARNING):
                     self.assertIsNone(self.turn(HARD))
             row = json.loads((Path(tmp) / 'usage.jsonl').read_text())

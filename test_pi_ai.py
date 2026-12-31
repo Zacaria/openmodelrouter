@@ -575,7 +575,7 @@ class PiAiTest(unittest.TestCase):
             sock = None
             status = 400
             error_body = b'{"error":{"type":"unsupported_effort"}}'
-            metadata = {}
+            metadata = {}  # noqa: RUF012 - This fixture intentionally shares class data.
             def __init__(self, *args, **kwargs): pass
             def connect(self): pass
             def request(self, *args): pass
@@ -953,7 +953,7 @@ class PiAiTest(unittest.TestCase):
                     cwd=root,
                     capture_output=True,
                     text=True,
-                    timeout=20,
+                    timeout=20, check=False,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 packets = [json.loads(line) for line in result.stdout.splitlines()]
@@ -1001,7 +1001,7 @@ class PiAiTest(unittest.TestCase):
             [str(bun), "--preload", str(preload), str(root / "bridge.ts")],
             input=json.dumps(request),
             env=bridge_env(self.directory.name, PI_REQUEST_COMPRESSION="0"),
-            cwd=root, capture_output=True, text=True, timeout=30,
+            cwd=root, capture_output=True, text=True, timeout=30, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         packets = [json.loads(line) for line in result.stdout.splitlines()]
@@ -1099,7 +1099,7 @@ class PiAiTest(unittest.TestCase):
         token, packets, wire = self.run_native_codex(copy.deepcopy(body))
         self.assertEqual(packets[0]["status"], 200, packets)
         self.assertEqual(len(self.calls), before + 1)
-        path, headers, sent = self.calls[-1]
+        _path, headers, sent = self.calls[-1]
         self.assertEqual(sent, body)
         headers = {k.lower(): v for k, v in headers.items()}
         self.assertEqual(headers["authorization"], "Bearer " + token)

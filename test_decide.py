@@ -1,17 +1,17 @@
-import json
 import http.client
+import json
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
 import uuid
-import threading
-import time
-from unittest import mock
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 import omr
 

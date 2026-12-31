@@ -6,7 +6,6 @@ src/vision_decision/jev_api.py. The server owns readout-code inference.
 
 import math
 
-
 # What each quality level is for, written for the decider. Candidate model ids are prefixed per request.
 LEVELS = {
     1: "Fast, low-cost model. Enough for short answers, lookups, one-command fixes and simple edits with an obvious path.",

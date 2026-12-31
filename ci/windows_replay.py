@@ -18,11 +18,9 @@ from urllib.parse import urlsplit
 
 # Read the checked-out product's public checkpoint pins, never downloaded claims.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from desktop_managed import (
-    CHECKPOINT as PUBLIC_CHECKPOINT,
-    FILES as PUBLIC_MODEL_FILES,
-    MAX_FILE as PUBLIC_MODEL_MAX_SIZE,
-)
+from desktop_managed import CHECKPOINT as PUBLIC_CHECKPOINT
+from desktop_managed import FILES as PUBLIC_MODEL_FILES
+from desktop_managed import MAX_FILE as PUBLIC_MODEL_MAX_SIZE
 
 try:
     from .windows_candidate import digest, verify
@@ -313,7 +311,7 @@ def managed_inference(view, backend):
             {"model": "omr/economy", "messages": [{"role": "user", "content": task}]},
         )
         wait_for(
-            lambda: len(view.read("snapshot")["receipts"]) > before,
+            lambda before=before: len(view.read("snapshot")["receipts"]) > before,
             "managed_receipt_missing",
         )
         receipt = view.read("snapshot")["receipts"][-1]
@@ -901,7 +899,7 @@ def perform(args, report):
             report["managed"] = managed_inference(view, backend)
             report["passes"].append("managed-local-inference")
             screenshot("managed-ready")
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - record any scope failure before continuing the replay
             report.setdefault("scope_errors", []).append(
                 {"phase": "managed-local-inference", "error": error_code(error)}
             )

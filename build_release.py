@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build and offline-certify a source-only Git commit archive."""
 import argparse
 import gzip
@@ -6,12 +5,12 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
 import tarfile
 import venv
+from pathlib import Path, PurePosixPath
 
 if sys.flags.optimize:
     raise SystemExit('Certification/build refuses Python -O and -OO')
@@ -162,7 +161,7 @@ def main():
     c.add_argument('--bundle', required=True)
     c.add_argument('--scratch', required=True)
     args = parser.parse_args()
-    if sys.version_info < (3, 11):
+    if sys.version_info < (3, 11):  # noqa: UP036 - keep the explicit runtime version error
         parser.error('Python 3.11+ required')
     try:
         if args.action == 'build':

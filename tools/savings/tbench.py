@@ -36,7 +36,14 @@ GitHub release downloads of the verifiers go through release_cache.py (same file
 first, once for all arms: `python3 release_cache.py ~/.cache/omr-tbench-releases 172.17.0.1 47655`.
 Receipts land in STATE_DIR/receipts.jsonl; costs come from Langfuse (tbench_report.py).
 """
-import argparse, json, os, random, shutil, subprocess, sys, tomllib
+import argparse
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -140,7 +147,7 @@ def run(args):
     bridge = subprocess.Popen(["socat", f"UNIX-LISTEN:{sock.name},fork,mode=777",
                                f"TCP:127.0.0.1:{port}"], cwd=sock_dir)
     try:
-        code = subprocess.run([shutil.which("harbor"), "run", "-c", str(config), "-y"], env=env).returncode
+        code = subprocess.run([shutil.which("harbor"), "run", "-c", str(config), "-y"], env=env, check=False).returncode
     finally:
         bridge.terminate()
         if front is not server:

@@ -8,12 +8,12 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-import omr
 import desktop_benchmarks
+import omr
 from desktop_chat import CHAT_ERRORS, ChatService
 from desktop_engine import Runtime
-from desktop_subscriptions import CodexLogin
 from desktop_portal import PortalConnector
+from desktop_subscriptions import CodexLogin
 
 
 def main():

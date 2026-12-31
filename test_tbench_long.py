@@ -98,9 +98,9 @@ class LongBench(unittest.TestCase):
             with patch.object(longbench, 'weekly_quota', return_value=(80, None)), patch.object(longbench.swebench, 'quota'), \
                  patch('omr_langfuse.load_credentials', return_value={}), patch.dict(os.environ, {'OMR_MAX_WEEKLY_PCT': '75'}), \
                  patch.object(longbench.subprocess, 'Popen', side_effect=AssertionError('must not launch')) as popen, \
-                 patch.object(longbench.shutil, 'disk_usage', return_value=Namespace(used=0)):
-                with self.assertRaises(SystemExit) as exc:
-                    longbench.drive(args)
+                 patch.object(longbench.shutil, 'disk_usage', return_value=Namespace(used=0)), \
+                 self.assertRaises(SystemExit) as exc:
+                longbench.drive(args)
             self.assertEqual(exc.exception.code, 4)
             self.assertIn('80', (args.runs / 'STOPPED-quota').read_text())
             popen.assert_not_called()
@@ -144,9 +144,9 @@ class LongBench(unittest.TestCase):
                  patch.object(longbench.time, 'monotonic', side_effect=lambda: next(clock)), \
                  patch.object(longbench.subprocess, 'Popen', side_effect=Process), \
                  patch.object(longbench, 'remove_images'), \
-                 patch.object(longbench.shutil, 'disk_usage', return_value=Namespace(used=0)):
-                with self.assertRaises(SystemExit) as exc:
-                    longbench.drive(args)
+                 patch.object(longbench.shutil, 'disk_usage', return_value=Namespace(used=0)), \
+                 self.assertRaises(SystemExit) as exc:
+                longbench.drive(args)
             self.assertEqual(exc.exception.code, 5)
             self.assertEqual(launched, ['alpha'])
             self.assertIn('150.0 credits spent (cap 100.0)', (args.runs / 'STOPPED-credits').read_text())

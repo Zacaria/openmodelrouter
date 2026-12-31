@@ -2,12 +2,11 @@ import json
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from threading import Thread
 from pathlib import Path
+from threading import Thread
 
 
 class GatewayTest(unittest.TestCase):

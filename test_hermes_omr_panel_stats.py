@@ -4,7 +4,7 @@ import sys
 import tempfile
 import types
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -157,7 +157,7 @@ class StatsTests(unittest.TestCase):
     def test_default_price_tiers_and_missing_rates(self):
         fields = {k + '_cost_per_million': Decimal(v) for k, v in [('input', '1'), ('output', '2'), ('cache_read', '.1'), ('cache_write', '.5')]}
         fields.update({k + '_cost_per_million_above': None for k in ('input', 'output', 'cache_read', 'cache_write')})
-        fields.update(input_cost_per_million_above=Decimal('3'), source='test', request_cost=Decimal('.25'), tier_threshold_tokens=100)
+        fields.update(input_cost_per_million_above=Decimal(3), source='test', request_cost=Decimal('.25'), tier_threshold_tokens=100)
         entry = types.SimpleNamespace(**fields)
         calls = []
         module = types.ModuleType('agent.usage_pricing')

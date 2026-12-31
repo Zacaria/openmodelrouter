@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop_engine import Runtime, default_config, decider_identity
+from desktop_engine import Runtime, decider_identity, default_config
 from test_desktop import connection
 
 
@@ -133,7 +133,7 @@ class ProviderFileTest(unittest.TestCase):
             validate(value)
             self.write(changed)
 
-        with patch.object(desktop_engine, "validate_config", race):
+        with patch.object(desktop_engine, "validate_config", race):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaisesRegex(ValueError, "configuration_conflict"):
                 self.runtime.reload_config(0)
         self.assertEqual(self.runtime.revision, 0)
@@ -152,7 +152,7 @@ class ProviderFileTest(unittest.TestCase):
             self.write(changed)
             fsync(fd)
 
-        with patch("desktop_engine.os.fsync", edit_then_flush):
+        with patch("desktop_engine.os.fsync", edit_then_flush):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaisesRegex(ValueError, "configuration_conflict"):
                 self.runtime.save_config(config, 0)
         self.assertEqual(self.runtime.revision, 0)
@@ -169,7 +169,7 @@ class ProviderFileTest(unittest.TestCase):
                 raise OSError("synthetic private write failure")
             return replace(source, target)
 
-        with patch("desktop_engine.os.replace", fail_private):
+        with patch("desktop_engine.os.replace", fail_private):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(OSError):
                 self.runtime.save_config(config, 0)
         self.assertEqual(self.runtime.config, default_config())

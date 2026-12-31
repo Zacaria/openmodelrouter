@@ -1,12 +1,11 @@
 """Exercise the CI whitespace step against disposable local Git histories."""
 
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 WORKFLOW = Path(__file__).parent / '.github/workflows/tests.yml'
 
@@ -40,7 +39,7 @@ class WhitespaceCheckTests(unittest.TestCase):
 
     def check_step(self):
         return subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', whitespace_command()],
-                              cwd=self.repo, env=self.env, text=True, capture_output=True)
+                              cwd=self.repo, env=self.env, text=True, capture_output=True, check=False)
 
     def test_clean_root(self):
         self.commit('clean\n')

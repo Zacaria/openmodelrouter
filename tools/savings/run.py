@@ -19,7 +19,19 @@ judged afterwards from what --keep preserved (the work tree and Codex's last mes
 Receipts land in STATE_DIR/receipts.jsonl; costs come from Langfuse afterwards (omr_langfuse.py export + report), not from this script.
 Needs the repo's Python deps for the decider (requirements-s1d1.txt) and ~/.codex/auth.json.
 """
-import argparse, base64, datetime, json, os, secrets, shutil, subprocess, sys, tempfile, threading, time, uuid
+import argparse
+import base64
+import datetime
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -36,10 +48,9 @@ LADDER = [
 ]
 sys.path.insert(0, str(REPO))
 os.chdir(REPO)  # desktop_pi.executable() resolves the pi-ai adapter next to the sources
-import omr
 import desktop_managed
+import omr
 from desktop_engine import Runtime, decider_identity, default_config
-
 
 # Remote SystemOne deciders: (mode, name, url, model). Imajev is the tower GPU through the VM's SSH tunnel.
 DECIDERS = {"jev": ("byok", "TypeSafe Jev", "https://api.typesafe.ai/v1", "jev-1.13.0"),
@@ -47,11 +58,12 @@ DECIDERS = {"jev": ("byok", "TypeSafe Jev", "https://api.typesafe.ai/v1", "jev-1
 
 
 def now():
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def subscription_credentials():
-    auth = json.load(open(Path.home() / ".codex" / "auth.json"))["tokens"]
+    with open(Path.home() / ".codex" / "auth.json") as auth_file:
+        auth = json.load(auth_file)["tokens"]
     claims = json.loads(base64.urlsafe_b64decode(auth["access_token"].split(".")[1] + "=="))
     return {
         "access": auth["access_token"],
@@ -63,7 +75,7 @@ def subscription_credentials():
 
 def headless_codex(runtime, connection_id):
     """Copy the Codex login and re-read ~/.codex/auth.json whenever the copied JWT has expired."""
-    load = lambda: json.dumps(subscription_credentials())  # noqa: E731
+    load = lambda: json.dumps(subscription_credentials())
     runtime.secrets[connection_id] = load()
     runtime.subscription_reload[connection_id] = load
 
@@ -176,8 +188,8 @@ def run_task(task, port, key, model, scratch, codex_timeout):
     try:
         agent = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--sandbox", "workspace-write",
                                 "--output-last-message", str(scratch / "work" / f"{task.name}.last.txt"), prompt],
-                               cwd=work, env=env, capture_output=True, text=True, timeout=codex_timeout)
-        agent_status = "exit %d" % agent.returncode
+                               cwd=work, env=env, capture_output=True, text=True, timeout=codex_timeout, check=False)
+        agent_status = f"exit {agent.returncode}"
     except subprocess.TimeoutExpired:
         agent_status = "timeout"
     seconds = round(time.monotonic() - t0, 1)
@@ -188,7 +200,7 @@ def run_task(task, port, key, model, scratch, codex_timeout):
     if not (task / "check.sh").exists():
         return {"task": task.name, "passed": None, "agent": agent_status, "seconds": seconds, "started": started, "ended": ended}
     try:
-        check = subprocess.run(["bash", "check.sh"], cwd=work, capture_output=True, text=True, timeout=90)
+        check = subprocess.run(["bash", "check.sh"], cwd=work, capture_output=True, text=True, timeout=90, check=False)
         passed = check.returncode == 0
     except subprocess.TimeoutExpired:
         passed = False
@@ -228,7 +240,7 @@ def main():
                                                else "omr/economy" if args.arm in ("routed", "ladder") else model,
                                                "set": "external" if args.task_dir else args.set,
                                                "tasks": results}, indent=1))
-    print("passed %d/%d" % (sum(bool(r["passed"]) for r in results), len(results)), flush=True)
+    print(f"passed {sum(bool(r['passed']) for r in results)}/{len(results)}", flush=True)
     server.shutdown()
 
 

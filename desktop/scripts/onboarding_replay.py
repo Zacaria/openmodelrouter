@@ -7,19 +7,21 @@ OMR_TEST_APP. No credentials or transcripts are written to evidence.
 import hashlib
 import json
 import os
-from pathlib import Path
 import threading
 import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import ClassVar
+
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 
 class API(BaseHTTPRequestHandler):
-    calls = []
+    calls: ClassVar[list] = []
     fail = False
 
     def log_message(self, *_):
@@ -460,7 +462,7 @@ try:
             + str(len(results)),
             generated["model"] == "synthetic-responder",
         )
-        wait.until(lambda _: len(snapshot()["receipts"]) > before_rows)
+        wait.until(lambda _, before_rows=before_rows: len(snapshot()["receipts"]) > before_rows)
         qualities.append(snapshot()["receipts"][-1]["required_quality"])
     check("native managed classifier is not constant", qualities == [1, 2])
     screen("02-managed-ready")
