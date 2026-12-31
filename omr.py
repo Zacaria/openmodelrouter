@@ -854,7 +854,8 @@ def handler(config, desktop=None):
                     self.send_header('X-OMR-Request', row['request_id'])
                     self.end_headers()
                     self.close_connection = True
-                if not headerless_native:
+                # Non-streaming replies must be complete and valid JSON before any success bytes are sent.
+                if is_stream and not headerless_native:
                     send_upstream_headers()
                     headers_sent = True
                 total = 0
@@ -872,8 +873,6 @@ def handler(config, desktop=None):
                     total += len(chunk)
                     if total > 16_000_000:
                         raise ValueError('response limit')
-                    if not is_stream:
-                        self.wfile.write(chunk); self.wfile.flush()
                     buffered += chunk
                     if is_stream:
                         while b'\n' in buffered:
@@ -930,6 +929,10 @@ def handler(config, desktop=None):
                     observe(json.loads(buffered), row)
                 if not stopped.is_set() and (response.length not in (None, 0) or (is_stream and (not terminal_seen or provider_failed or (headerless_native and (buffered or event_frame))))):
                     raise ValueError('incomplete or failed upstream response')
+                if not stopped.is_set():
+                    if not is_stream:
+                        send_upstream_headers(); headers_sent = True
+                        self.wfile.write(buffered); self.wfile.flush()
                 if not stopped.is_set(): row['status'] = 'completed'
             except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as exc:
                 if desktop: row['error'] = desktop.safe_error(exc)
@@ -949,7 +952,7 @@ def handler(config, desktop=None):
                         error['message'] = f"Request failed ({row['error']}); inspect the local receipt."
                     try: self.reply(status, json.dumps({'error': error}).encode())
                     except OSError: pass
-                elif row['status'] != 'cancelled':
+                elif is_stream and row['status'] != 'cancelled':
                     error = {'type': 'error', 'error': {'type': row['status'], 'message': 'Upstream stream failed or ended before its terminal event.'}}
                     try:
                         self.wfile.write(('event: error\ndata: '+json.dumps(error)+'\n\n').encode()); self.wfile.flush()
