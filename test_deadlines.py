@@ -3,6 +3,8 @@ import http.client
 import json
 import select
 import threading
+import tempfile
+from pathlib import Path
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler
@@ -128,13 +130,32 @@ class DeadlineTests(unittest.TestCase):
         class Backend(BaseHTTPRequestHandler):
             def log_message(self, format, *args): pass
             def do_POST(self): calls.append(1); self.send_error(500)
-        with serve(Backend) as upstream:
-            config = {'routes': {'default':{'url':f'http://127.0.0.1:{upstream}/v1','model':'actual','protocol':'chat'}},'default_route':'default', 'decision':{'type':'command','public_prompts':True,'command':[sys.executable,'-c','print(\'{"route":"not-allowed"}\')']}}
-            with serve(omr.handler(config)) as gateway:
-                client = http.client.HTTPConnection('127.0.0.1',gateway,timeout=2)
-                client.request('POST','/v1/chat/completions',json.dumps({'model':'open-model-router','messages':[{'role':'user','content':'hello'}]}),{'Content-Type':'application/json'})
-                response = client.getresponse(); self.assertEqual(response.status,400);response.read();client.close()
-                self.assertEqual(calls,[])
+        with serve(Backend) as upstream, tempfile.TemporaryDirectory() as directory:
+            for index, command in enumerate((
+                'print(__import__("json").dumps({"route":"not-allowed"}))',
+                'raise SystemExit(1)',
+                'print("not JSON")',
+                'print("[]")',
+                'print("{}")',
+            )):
+                with self.subTest(command=command):
+                    receipt = Path(directory, str(index))
+                    config = {'routes': {'default':{'url':f'http://127.0.0.1:{upstream}/v1','model':'actual','protocol':'chat'}},'default_route':'default', 'decision':{'type':'command','public_prompts':True,'command':[sys.executable,'-c',command]}, 'receipts': str(receipt)}
+                    with serve(omr.handler(config)) as gateway:
+                        for path, data, expected in (
+                            ('/v1/chat/completions', {'model':'open-model-router','messages':[{'role':'user','content':'hello'}]}, (502, 'decision_failed')),
+                            ('/v1/chat/completions', {'model':'open-model-router','messages':[]}, (400, 'invalid_request')),
+                            ('/v1/chat/completions', {'model':'wrong','messages':[{'role':'user','content':'hello'}]}, (400, 'invalid_request')),
+                        ):
+                            client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=2)
+                            client.request('POST', path, json.dumps(data), {'Content-Type':'application/json'})
+                            response = client.getresponse()
+                            actual = response.status, json.load(response)['error']['type']
+                            client.close()
+                            self.assertEqual(actual, expected)
+                    rows = [json.loads(line) for line in receipt.read_text().splitlines()]
+                    self.assertEqual([row['status'] for row in rows], ['decision_failed', 'invalid_request', 'invalid_request'])
+                    self.assertEqual(calls, [])
 
 
 if __name__ == '__main__': unittest.main()

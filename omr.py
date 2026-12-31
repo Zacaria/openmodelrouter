@@ -617,6 +617,7 @@ def handler(config, desktop=None):
             route = {}
             headers_sent = False
             watcher = None
+            command_pending = False
 
             def watch():
                 while not done.wait(.025):
@@ -725,7 +726,9 @@ def handler(config, desktop=None):
                         if decision['type'] == 'fixed':
                             selected = config['default_route']
                         elif decision['type'] == 'command':
-                            result = command_decision(decision, first_prompt(data), stopped, started+timeout)
+                            prompt = first_prompt(data)
+                            command_pending = True
+                            result = command_decision(decision, prompt, stopped, started+timeout)
                             selected = result['route']
                             if isinstance(result.get('usage'), dict):
                                 row['decision_usage'] = {k: result['usage'][k] for k in ('input_tokens', 'output_tokens') if type(result['usage'].get(k)) is int and result['usage'][k] >= 0}
@@ -748,6 +751,7 @@ def handler(config, desktop=None):
                             raise ValueError('unknown decider')
                         if not isinstance(selected, str) or selected not in config['routes']:
                             raise ValueError('unknown selected route; no fallback')
+                        command_pending = False
                         state['route'] = selected
                         row['decision_ms'] = (time.monotonic()-decision_started)*1000
                     if not desktop: selected = state['route']
@@ -952,7 +956,12 @@ def handler(config, desktop=None):
                     row['status'] = 'cancelled'
                     return
                 if not stopped.is_set():
-                    row['status'] = 'timeout' if isinstance(exc, TimeoutError) else ('invalid_request' if connection is None else 'upstream_error')
+                    if isinstance(exc, TimeoutError):
+                        row['status'] = 'timeout'
+                    elif command_pending:
+                        row['status'] = 'decision_failed'
+                    else:
+                        row['status'] = 'invalid_request' if connection is None else 'upstream_error'
                 if desktop and connection is not None and row['status'] == 'timeout':
                     row['error'] = 'upstream_timeout'
                 if not headers_sent:
