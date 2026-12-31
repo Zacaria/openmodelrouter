@@ -34,12 +34,24 @@ S1D1_FILES = {
 }
 
 
+def decision_command(decision):
+    command = decision.get('command')
+    if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
+        raise ValueError('decision.command must be a non-empty list of non-empty strings')
+    return command
+
+
 def configure(config):
     if not isinstance(config, dict) or set(config) - {'routes', 'default_route', 'decision', 'receipts', 'timeout_seconds', 'max_sessions', 'gateway_key_env'}:
         raise ValueError('unsupported configuration')
-    routes = config['routes']
+    routes = config.get('routes')
     if not isinstance(routes, dict) or not routes or config['default_route'] not in routes:
         raise ValueError('invalid routes')
+    for name, route in routes.items():
+        if not isinstance(route, dict):
+            raise ValueError(f'route {name!r} must be an object')
+        if 'url' in route and 'protocol' not in route:
+            raise ValueError(f'route {name!r} requires protocol')
     native = any(urlsplit(r.get('url', '')).path.startswith('/backend-api/codex') for r in routes.values())
     if native:
         key_env = config.get('gateway_key_env')
@@ -90,6 +102,7 @@ def configure(config):
     if decision['type'] == 'command':
         if decision.get('public_prompts') is not True:
             raise ValueError('public prompt consent required')
+        decision_command(decision)
         seconds = decision.get('timeout_seconds', 10)
         if type(seconds) not in (float, int) or not 0 < seconds <= 60:
             raise ValueError('invalid decision timeout')
@@ -115,6 +128,8 @@ def configure(config):
             raise ValueError('explicit threshold required')
         if any(decision.get(k) not in routes for k in ('low_route', 'high_route')):
             raise ValueError('s1d1 routes required')
+    if 'weights' not in decision:
+        raise ValueError('s1d1 requires decision.weights')
     weights = Path(decision['weights'])
     wrapper = Path(__file__).with_name('s1d1_upstream.py')
     def verify():
@@ -231,9 +246,7 @@ def first_prompt(data):
 def command_decision(decision, prompt, stopped, deadline):
     if decision.get('public_prompts') is not True:
         raise ValueError('public prompt consent required')
-    command = decision['command']
-    if not isinstance(command, list) or not command or any(not isinstance(x, str) or not x for x in command):
-        raise ValueError('invalid decision command')
+    command = decision_command(decision)
     env = {'PATH': os.defpath}
     for name in decision.get('allow_env', []):
         if name in os.environ: env[name] = os.environ[name]
@@ -998,10 +1011,14 @@ def main():
     serve.add_argument('--config', required=True)
     serve.add_argument('--port', type=int, required=True)
     args = parser.parse_args()
-    with open(args.config, encoding='utf-8') as f:
-        config = json.load(f)
+    try:
+        with open(args.config, encoding='utf-8') as f:
+            config = json.load(f)
+        request_handler = handler(config)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
 
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(config))
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), request_handler)
     print(server.server_port, flush=True)
     server.serve_forever()
 
