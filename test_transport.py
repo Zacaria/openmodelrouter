@@ -26,6 +26,190 @@ def serve(handler):
 
 
 class TransportTests(unittest.TestCase):
+    def test_nonstreaming_transport_error_is_json_not_sse(self):
+        # The truncated body is itself valid JSON: only HTTP framing exposes the failure.
+        cases = (
+            (b'{"id":"x","choices":', 0),
+            (b'{"model":"actual","choices":[]}', 23),
+        )
+        for body, extra in cases:
+            with self.subTest(extra=extra):
+                class Backend(BaseHTTPRequestHandler):
+                    def log_message(self, *args): pass
+                    def do_POST(self):
+                        self.rfile.read(int(self.headers['Content-Length']))
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Length', str(len(body) + extra))
+                        self.end_headers()
+                        self.wfile.write(body)
+                with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+                    receipt = Path(directory, 'receipts.jsonl')
+                    config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'local', 'receipts': str(receipt)}
+                    with serve(omr.handler(config)) as gateway:
+                        client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                        try:
+                            client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': [{'role':'user','content':'SYNTHETIC'}]}), {'Content-Type':'application/json'})
+                            response = client.getresponse()
+                            result = response.read()
+                            self.assertEqual(response.status, 502)
+                            self.assertEqual(response.getheader('Content-Type'), 'application/json')
+                            self.assertNotIn(b'event: error', result)
+                            self.assertEqual(json.loads(result)['error']['type'], 'upstream_error')
+                        finally:
+                            client.close()
+                    for _ in range(100):
+                        if receipt.exists() and receipt.stat().st_size: break
+                        time.sleep(.01)
+                    row = json.loads(receipt.read_text())
+                    self.assertEqual(row['status'], 'upstream_error')
+                    self.assertEqual(row['upstream_status'], 200)
+
+    def test_valid_nonstreaming_multichunk_response_is_unchanged(self):
+        body = json.dumps({'model': 'actual', 'choices': [{'message': {'content': 'synthetic ' * 7000}}]}).encode()
+        for with_length in (False, True):
+            with self.subTest(with_length=with_length):
+                class Backend(BaseHTTPRequestHandler):
+                    def log_message(self, *args): pass
+                    def do_POST(self):
+                        self.rfile.read(int(self.headers['Content-Length']))
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        if with_length: self.send_header('Content-Length', str(len(body)))
+                        self.end_headers()
+                        for i in range(0, len(body), 4096):
+                            self.wfile.write(body[i:i+4096])
+                            self.wfile.flush()
+                with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+                    receipt = Path(directory, 'receipts.jsonl')
+                    config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'local', 'receipts': str(receipt)}
+                    with serve(omr.handler(config)) as gateway:
+                        client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                        try:
+                            client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': [{'role':'user','content':'SYNTHETIC'}]}), {'Content-Type':'application/json'})
+                            response = client.getresponse()
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.getheader('Content-Type'), 'application/json')
+                            self.assertEqual(response.getheader('X-OMR-Model'), 'actual')
+                            self.assertEqual(response.read(), body)
+                        finally:
+                            client.close()
+                    for _ in range(100):
+                        if receipt.exists() and receipt.stat().st_size: break
+                        time.sleep(.01)
+                    row = json.loads(receipt.read_text())
+                    self.assertEqual(row['status'], 'completed')
+                    self.assertEqual(row['model_observed'], 'actual')
+
+    def test_nonstreaming_body_timeout_returns_json_error(self):
+        closed = threading.Event()
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', '100')
+                self.end_headers()
+                self.wfile.write(b'{"choices":')
+                self.wfile.flush()
+                if select.select([self.connection], [], [], 3)[0] and not self.connection.recv(1):
+                    closed.set()
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'local', 'timeout_seconds': .35, 'receipts': str(receipt)}
+            with serve(omr.handler(config)) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                try:
+                    client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': []}), {'Content-Type':'application/json'})
+                    response = client.getresponse()
+                    result = response.read()
+                    self.assertEqual(response.status, 504)
+                    self.assertEqual(response.getheader('Content-Type'), 'application/json')
+                    self.assertEqual(json.loads(result)['error']['type'], 'timeout')
+                    self.assertNotIn(b'event: error', result)
+                    self.assertTrue(closed.wait(1))
+                finally:
+                    client.close()
+            for _ in range(100):
+                if receipt.exists() and receipt.stat().st_size: break
+                time.sleep(.01)
+            self.assertEqual(json.loads(receipt.read_text())['status'], 'timeout')
+
+    def test_nonstreaming_downstream_write_does_not_overwrite_timeout(self):
+        body = b'{"model":"actual","choices":[]}'
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'local', 'timeout_seconds': .4, 'receipts': str(receipt)}
+            class DelayedGateway(omr.handler(config)):
+                def setup(self):
+                    super().setup()
+                    write = self.wfile.write
+                    def delayed(data):
+                        if data == body:
+                            # Deterministically exceed the watchdog deadline during the downstream write.
+                            time.sleep(.8)
+                        return write(data)
+                    self.wfile.write = delayed
+            with serve(DelayedGateway) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=3)
+                try:
+                    client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': []}), {'Content-Type':'application/json'})
+                    response = client.getresponse()
+                    # Success headers were already sent; do not append an SSE error.
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.read(), body)
+                finally:
+                    client.close()
+            for _ in range(100):
+                if receipt.exists() and receipt.stat().st_size: break
+                time.sleep(.01)
+            self.assertEqual(json.loads(receipt.read_text())['status'], 'timeout')
+
+    def test_nonstreaming_response_limit_returns_json_error(self):
+        # Deliberately one byte beyond the existing 16,000,000-byte relay cap.
+        body = b'"' + b'x' * 15_999_999 + b'"'
+        class Backend(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except OSError:
+                    pass
+        with tempfile.TemporaryDirectory() as directory, serve(Backend) as upstream:
+            receipt = Path(directory, 'receipts.jsonl')
+            config = {'routes': {'local': {'url': f'http://127.0.0.1:{upstream}/v1', 'model': 'actual', 'protocol': 'chat'}}, 'default_route': 'local', 'receipts': str(receipt)}
+            with serve(omr.handler(config)) as gateway:
+                client = http.client.HTTPConnection('127.0.0.1', gateway, timeout=10)
+                try:
+                    client.request('POST', '/v1/chat/completions', json.dumps({'model': 'open-model-router', 'messages': []}), {'Content-Type':'application/json'})
+                    response = client.getresponse()
+                    result = response.read()
+                    self.assertEqual(response.status, 502)
+                    self.assertEqual(response.getheader('Content-Type'), 'application/json')
+                    self.assertEqual(json.loads(result)['error']['type'], 'upstream_error')
+                    self.assertNotIn(b'event: error', result)
+                finally:
+                    client.close()
+            for _ in range(100):
+                if receipt.exists() and receipt.stat().st_size: break
+                time.sleep(.01)
+            self.assertEqual(json.loads(receipt.read_text())['status'], 'upstream_error')
+
     def test_passthrough_effort_is_reported_for_each_protocol(self):
         seen = []
         class Backend(BaseHTTPRequestHandler):
