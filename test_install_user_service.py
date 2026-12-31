@@ -1,10 +1,10 @@
 """Test the user-service installer in a temporary HOME, without systemd."""
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
