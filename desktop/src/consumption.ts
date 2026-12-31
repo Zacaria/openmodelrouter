@@ -5,11 +5,7 @@ type Cuts = [number, number];
 
 // Routes get new ids when a connection is recreated; the upstream name is stable.
 export function modelName(row: Receipt, models: Model[]): string | null {
-  return (
-    models.find((m) => m.id === row.route)?.upstream ??
-    row.model_requested ??
-    null
-  );
+  return models.find((m) => m.id === row.route)?.upstream ?? row.model_requested ?? null;
 }
 export function formatCost(value: number | null): string {
   if (value == null) return "Non mesuré";
@@ -23,23 +19,13 @@ export function formatCost(value: number | null): string {
 
 export function priceCost(
   row: Receipt,
-  prices:
-    | { input_price: number | null; output_price: number | null }
-    | null
-    | undefined,
+  prices: { input_price: number | null; output_price: number | null } | null | undefined,
 ): number | null {
   const input = row.observed_input_tokens,
     output = row.observed_output_tokens;
-  if (
-    input == null ||
-    output == null ||
-    prices?.input_price == null ||
-    prices.output_price == null
-  )
+  if (input == null || output == null || prices?.input_price == null || prices.output_price == null)
     return null;
-  return (
-    (input * prices.input_price + output * prices.output_price) / 1_000_000
-  );
+  return (input * prices.input_price + output * prices.output_price) / 1_000_000;
 }
 export function receiptCost(row: Receipt): number | null {
   return priceCost(row, row.prices);
@@ -52,18 +38,12 @@ export function sumCosts(rows: Receipt[]) {
     unmeasured: values.length - known.length,
   };
 }
-export function strongestModel(
-  models: Model[],
-  qualities: Qualities,
-): Model | null {
+export function strongestModel(models: Model[], qualities: Qualities): Model | null {
   const enabled = models.filter((m) => m.enabled);
   if (!enabled.length) return null;
   const highest = Math.max(...enabled.map((m) => qualities[m.id] ?? m.quality));
-  const tied = enabled.filter(
-    (m) => (qualities[m.id] ?? m.quality) === highest,
-  );
-  if (tied.some((m) => m.input_price == null || m.output_price == null))
-    return null;
+  const tied = enabled.filter((m) => (qualities[m.id] ?? m.quality) === highest);
+  if (tied.some((m) => m.input_price == null || m.output_price == null)) return null;
   return tied.sort(
     (a, b) =>
       b.input_price! + b.output_price! - (a.input_price! + a.output_price!) ||
@@ -109,18 +89,10 @@ export function buckets(rows: Receipt[], period: number, now = Date.now()) {
 const continuation = (r: Receipt) =>
   r.reason === "tool_continuity" || r.reason === "reevaluation_disabled";
 const choice = (r: Receipt) =>
-  r.mode === "automatic" &&
-  !!r.model_requested &&
-  !!r.route &&
-  !continuation(r);
-export function catchups(
-  rows: Receipt[],
-  qualities: Qualities,
-  models: Model[] = [],
-) {
+  r.mode === "automatic" && !!r.model_requested && !!r.route && !continuation(r);
+export function catchups(rows: Receipt[], qualities: Qualities, models: Model[] = []) {
   const byName: Qualities = {};
-  for (const m of models)
-    if (m.enabled) byName[m.upstream] = qualities[m.id] ?? m.quality;
+  for (const m of models) if (m.enabled) byName[m.upstream] = qualities[m.id] ?? m.quality;
   const quality = (r: Receipt): number | undefined =>
     r.route_quality ?? qualities[r.route!] ?? byName[r.model_requested!];
   const sessions = new Map<string, Receipt[]>();
@@ -201,27 +173,19 @@ export function simulate(
   }
   const cache = new Map<number, Model | null>();
   const modelFor = (level: number) => {
-    if (!cache.has(level))
-      cache.set(level, chooseModel(models, qualities, level, expectedOutput));
+    if (!cache.has(level)) cache.set(level, chooseModel(models, qualities, level, expectedOutput));
     return cache.get(level) ?? null;
   };
   for (const group of groups.values())
     for (let i = 0; i < group.length; i++) {
       const r = group[i];
       if (!choice(r) || r.decision_score == null) continue;
-      const floor =
-        r.profile === "quality" ? 3 : r.profile === "balanced" ? 2 : 1;
+      const floor = r.profile === "quality" ? 3 : r.profile === "balanced" ? 2 : 1;
       const modelAt = (cuts: Cuts) =>
         modelFor(
           Math.max(
             floor,
-            levels[
-              r.decision_score! < cuts[0]
-                ? 0
-                : r.decision_score! < cuts[1]
-                  ? 1
-                  : 2
-            ],
+            levels[r.decision_score! < cuts[0] ? 0 : r.decision_score! < cuts[1] ? 1 : 2],
           ),
         );
       const before = modelAt(current),

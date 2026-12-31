@@ -43,9 +43,7 @@ export function NativeStrategies({
       await run({
         action,
         ...(action === "connect" ? { consent, context, instructions } : {}),
-        ...(["maintain", "switch", "delegate"].includes(action)
-          ? { prompt }
-          : {}),
+        ...(["maintain", "switch", "delegate"].includes(action) ? { prompt } : {}),
         ...(action === "switch" ? { model: model || state.model } : {}),
       });
       if (action === "connect") {
@@ -55,9 +53,7 @@ export function NativeStrategies({
       }
       if (action === "close") setPrompt("");
     } catch {
-      setError(
-        "Commande refusée. Vérifiez l’état de la session avant de réessayer.",
-      );
+      setError("Commande refusée. Vérifiez l’état de la session avant de réessayer.");
     } finally {
       setSending(false);
     }
@@ -67,9 +63,9 @@ export function NativeStrategies({
       <Card>
         <h2>Stratégies natives indisponibles</h2>
         <p>
-          Les stratégies natives permettent de continuer ou de déléguer dans une
-          session Codex isolée. Elles fonctionnent pour le moment uniquement sur
-          Linux x86_64 avec Codex 0.159.0 et Bubblewrap installés.
+          Les stratégies natives permettent de continuer ou de déléguer dans une session Codex
+          isolée. Elles fonctionnent pour le moment uniquement sur Linux x86_64 avec Codex 0.159.0
+          et Bubblewrap installés.
         </p>
       </Card>
     );
@@ -82,21 +78,20 @@ export function NativeStrategies({
           <Badge>{statuses[state.status] || state.status}</Badge>
         </div>
         <p>
-          Compacter ou déléguer dans une session appartenant à OMR. Le routage
-          API direct reste inchangé ; aucune session existante n’est ouverte.
+          Compacter ou déléguer dans une session appartenant à OMR. Le routage API direct reste
+          inchangé ; aucune session existante n’est ouverte.
         </p>
         <p className="muted">
-          Codex 0.159.0 · Linux x86_64 · Bubblewrap · souscription ChatGPT
-          native. Outils externes désactivés, permissions read-only / never.
-          Seul read_context peut lire le contexte saisi ici.
+          Codex 0.159.0 · Linux x86_64 · Bubblewrap · souscription ChatGPT native. Outils externes
+          désactivés, permissions read-only / never. Seul read_context peut lire le contexte saisi
+          ici.
         </p>
         {!connected && (
           <>
             {!available && (
               <p role="status">
-                Non disponible : installez Codex 0.159.0 et Bubblewrap sur Linux
-                x86_64, puis connectez Codex à votre souscription.
-                L’authentification reste gérée par Codex.
+                Non disponible : installez Codex 0.159.0 et Bubblewrap sur Linux x86_64, puis
+                connectez Codex à votre souscription. L’authentification reste gérée par Codex.
               </p>
             )}
             <Field label="Instructions de session">
@@ -110,9 +105,8 @@ export function NativeStrategies({
               />
             </Field>
             <p className="muted">
-              Langue, format et consignes à conserver entre les modèles. Ces
-              instructions restent distinctes des données ci-dessous et ne
-              peuvent pas élargir les permissions.
+              Langue, format et consignes à conserver entre les modèles. Ces instructions restent
+              distinctes des données ci-dessous et ne peuvent pas élargir les permissions.
             </p>
             <Field label="Contexte à transmettre à la nouvelle session">
               <textarea
@@ -158,14 +152,11 @@ export function NativeStrategies({
               />
             </Field>
             <p>
-              Modèle demandé : <code>{state.model}</code> · effort low. Le choix
-              du modèle enfant n’est pas garanti.
+              Modèle demandé : <code>{state.model}</code> · effort low. Le choix du modèle enfant
+              n’est pas garanti.
             </p>
             <div className="revision-list">
-              <Button
-                disabled={!ready || !prompt.trim()}
-                onClick={() => void send("maintain")}
-              >
+              <Button disabled={!ready || !prompt.trim()} onClick={() => void send("maintain")}>
                 Continuer sans changer
               </Button>
               <Button
@@ -175,11 +166,7 @@ export function NativeStrategies({
               >
                 Changer et envoyer
               </Button>
-              <Button
-                variant="secondary"
-                disabled={!ready}
-                onClick={() => void send("compact")}
-              >
+              <Button variant="secondary" disabled={!ready} onClick={() => void send("compact")}>
                 Compacter le contexte
               </Button>
               <Button
@@ -189,11 +176,7 @@ export function NativeStrategies({
               >
                 Déléguer à un enfant
               </Button>
-              <Button
-                variant="destructive"
-                disabled={!ready}
-                onClick={() => void send("close")}
-              >
+              <Button variant="destructive" disabled={!ready} onClick={() => void send("close")}>
                 Fermer et effacer la session
               </Button>
             </div>
@@ -212,8 +195,7 @@ export function NativeStrategies({
         )}
         {state.status === "connecting" && (
           <p>
-            Vérification du compte et du catalogue natifs. La connexion seule ne
-            génère aucun texte.
+            Vérification du compte et du catalogue natifs. La connexion seule ne génère aucun texte.
           </p>
         )}
         {(error || state.error) && (
@@ -222,16 +204,15 @@ export function NativeStrategies({
           </p>
         )}
         <p className="muted">
-          Coûts auxiliaires et facture non mesurés. Les compteurs natifs sont
-          consultables dans l’inspecteur, séparément des totaux API. Chaque
-          génération peut consommer le quota de votre souscription.
+          Coûts auxiliaires et facture non mesurés. Les compteurs natifs sont consultables dans
+          l’inspecteur, séparément des totaux API. Chaque génération peut consommer le quota de
+          votre souscription.
         </p>
         <p className="muted">
-          OMR garde le contexte et la réponse en mémoire. Codex écrit
-          l’historique de cette session dans un dossier temporaire sur disque,
-          effacé à la fermeture normale de la session. OMR n’exporte pas ce
-          transcript. Ces fichiers ne sont pas chiffrés par OMR ; un crash peut
-          les laisser sur disque. Fermer la fenêtre laisse le moteur actif.
+          OMR garde le contexte et la réponse en mémoire. Codex écrit l’historique de cette session
+          dans un dossier temporaire sur disque, effacé à la fermeture normale de la session. OMR
+          n’exporte pas ce transcript. Ces fichiers ne sont pas chiffrés par OMR ; un crash peut les
+          laisser sur disque. Fermer la fenêtre laisse le moteur actif.
         </p>
         {state.reply && (
           <section aria-label="Dernier résultat natif">
@@ -255,17 +236,11 @@ export function NativeStrategies({
           </div>
           <div>
             <dt>Claude Code</dt>
-            <dd>
-              Non disponible · délégation sémantique et permissions enfant non
-              qualifiées
-            </dd>
+            <dd>Non disponible · délégation sémantique et permissions enfant non qualifiées</dd>
           </div>
           <div>
             <dt>OMP</dt>
-            <dd>
-              Non disponible · préservation des outils et délégation non
-              qualifiées
-            </dd>
+            <dd>Non disponible · préservation des outils et délégation non qualifiées</dd>
           </div>
           <div>
             <dt>Hermes / autres OS</dt>

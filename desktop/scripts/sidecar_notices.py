@@ -102,9 +102,7 @@ def collect_python(destination):
         )
     )
     requirements.update({"certifi": None, "pyinstaller": None})
-    supplements = json.loads(
-        (ROOT / "desktop/licenses/sidecar-notices.lock.json").read_text()
-    )
+    supplements = json.loads((ROOT / "desktop/licenses/sidecar-notices.lock.json").read_text())
     rows = collect_packages(destination, requirements, supplements)
     license_file = Path(sysconfig.get_path("stdlib")) / "LICENSE.txt"
     if not license_file.is_file():
@@ -123,9 +121,7 @@ def collect_python(destination):
             source="stdlib/LICENSE.txt",
         )
     )
-    (destination / "PYTHON-NOTICES.json").write_text(
-        json.dumps({"schema": 1, "files": rows}, indent=2) + "\n"
-    )
+    (destination / "PYTHON-NOTICES.json").write_text(json.dumps({"schema": 1, "files": rows}, indent=2) + "\n")
     return rows
 
 
@@ -150,9 +146,7 @@ def collect_macos_rust(destination, target):
         )
     )
     resolved = {node["id"] for node in graph["resolve"]["nodes"]}
-    supplement = json.loads(
-        (ROOT / "desktop/licenses/macos-rust-supplements.json").read_text()
-    )
+    supplement = json.loads((ROOT / "desktop/licenses/macos-rust-supplements.json").read_text())
     raw = (ROOT / "desktop/licenses" / supplement["file"]).read_bytes()
     if sha256(raw) != supplement["sha256"]:
         raise ValueError("Rust notice supplement integrity failure")
@@ -181,9 +175,7 @@ def collect_macos_rust(destination, target):
                 )
         if not texts:
             if [package["name"], package["version"]] not in supplement["packages"]:
-                raise ValueError(
-                    f"missing Rust notice: {package['name']} {package['version']}"
-                )
+                raise ValueError(f"missing Rust notice: {package['name']} {package['version']}")
             texts = [shared]
         rows.append(
             {
@@ -194,9 +186,7 @@ def collect_macos_rust(destination, target):
                 "notices": texts,
             }
         )
-    toolchain = Path(
-        subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
-    )
+    toolchain = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
     docs = toolchain / "share/doc/rust"
     toolchain_texts = [
         docs / "COPYRIGHT-library.html",

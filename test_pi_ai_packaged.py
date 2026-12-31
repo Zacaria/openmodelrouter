@@ -14,18 +14,14 @@ from pathlib import Path
 import test_pi_ai
 
 
-@unittest.skipUnless(
-    os.environ.get("OMR_TEST_ENGINE"), "set OMR_TEST_ENGINE to the frozen engine"
-)
+@unittest.skipUnless(os.environ.get("OMR_TEST_ENGINE"), "set OMR_TEST_ENGINE to the frozen engine")
 class PackagedPiAiTest(unittest.TestCase):
     def test_embedded_adapter_stream_tools_errors_and_no_runtime_path(self):
         fixture = test_pi_ai.PiAiTest()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         with tempfile.TemporaryDirectory() as directory:
-            env = {
-                k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ
-            }
+            env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
             env.update(
                 HOME=directory,
                 USERPROFILE=directory,
@@ -44,11 +40,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 cwd=directory,
                 env=env,
             )
-            assert (
-                proc.stdin is not None
-                and proc.stdout is not None
-                and proc.stderr is not None
-            )
+            assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
             stdin, stdout, stderr = proc.stdin, proc.stdout, proc.stderr
             messages = queue.Queue()
 
@@ -67,9 +59,7 @@ class PackagedPiAiTest(unittest.TestCase):
 
             try:
                 state = command({"command": "init", "key": "k" * 48})
-                state = command(
-                    {"command": "save_config", "config": fixture.config, "revision": 0}
-                )
+                state = command({"command": "save_config", "config": fixture.config, "revision": 0})
                 command(
                     {
                         "command": "secrets",
@@ -78,9 +68,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 )
 
                 def request(_path="/v1/responses", **fields):
-                    client = http.client.HTTPConnection(
-                        "127.0.0.1", state["port"], timeout=30
-                    )
+                    client = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=30)
                     data = {
                         "model": f"direct/{fixture.conn['id']}/{fixture.conn['models'][0]['id']}",
                         **(
@@ -187,9 +175,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 configure()
                 # An unfinished request body has no provider child yet. If a
                 # bounded forced shutdown refuses it, authorization must recover.
-                partial = http.client.HTTPConnection(
-                    "127.0.0.1", state["port"], timeout=5
-                )
+                partial = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=5)
                 self.addCleanup(partial.close)
                 partial.putrequest("POST", "/v1/responses")
                 partial.putheader("Authorization", "Bearer " + "k" * 48)
@@ -198,22 +184,13 @@ class PackagedPiAiTest(unittest.TestCase):
                 partial.endheaders()
                 partial.send(b"{")
                 end = time.monotonic() + 2
-                while (
-                    command({"command": "snapshot"})["active"] == 0
-                    and time.monotonic() < end
-                ):
+                while command({"command": "snapshot"})["active"] == 0 and time.monotonic() < end:
                     time.sleep(0.01)
                 stdin.write(json.dumps({"command": "shutdown", "force": True}) + "\n")
                 stdin.flush()
-                self.assertEqual(
-                    json.loads(messages.get(timeout=5)), {"error": "requests_active"}
-                )
-                probe = http.client.HTTPConnection(
-                    "127.0.0.1", state["port"], timeout=5
-                )
-                probe.request(
-                    "GET", "/v1/models", headers={"Authorization": "Bearer " + "k" * 48}
-                )
+                self.assertEqual(json.loads(messages.get(timeout=5)), {"error": "requests_active"})
+                probe = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=5)
+                probe.request("GET", "/v1/models", headers={"Authorization": "Bearer " + "k" * 48})
                 response = probe.getresponse()
                 self.assertEqual(
                     response.status,
@@ -224,10 +201,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 probe.close()
                 partial.close()
                 end = time.monotonic() + 2
-                while (
-                    command({"command": "snapshot"})["active"]
-                    and time.monotonic() < end
-                ):
+                while command({"command": "snapshot"})["active"] and time.monotonic() < end:
                     time.sleep(0.01)
                 fixture.behavior = "stall"
                 fixture.arrived.clear()
@@ -250,9 +224,7 @@ class PackagedPiAiTest(unittest.TestCase):
                 self.assertTrue(fixture.arrived.wait(3))
                 stdin.write(json.dumps({"command": "shutdown", "force": False}) + "\n")
                 stdin.flush()
-                self.assertEqual(
-                    json.loads(messages.get(timeout=5)), {"error": "requests_active"}
-                )
+                self.assertEqual(json.loads(messages.get(timeout=5)), {"error": "requests_active"})
                 started = time.monotonic()
                 command({"command": "shutdown", "force": True})
                 self.assertLess(time.monotonic() - started, 3)

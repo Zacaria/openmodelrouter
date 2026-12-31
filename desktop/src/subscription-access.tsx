@@ -47,10 +47,7 @@ export function SubscriptionAccess({
     try {
       await invoke("open_subscription_login", { connection: connection.id });
     } catch (cause) {
-      if (
-        request === requestId.current &&
-        browserRequest === browserRequestId.current
-      )
+      if (request === requestId.current && browserRequest === browserRequestId.current)
         setError(errorMessage(cause));
     }
   }, [connection.id]);
@@ -83,8 +80,7 @@ export function SubscriptionAccess({
     const auth = codex
       ? login?.status === "waiting" && login.auth
       : portal?.logging_in && !portal.error && portal.auth;
-    if (!disabled && !pollError && openOnAuth.current && auth)
-      void openBrowser();
+    if (!disabled && !pollError && openOnAuth.current && auth) void openBrowser();
   }, [openBrowser, codex, disabled, login, portal, pollError]);
   useEffect(() => {
     if (disabled) return;
@@ -106,8 +102,7 @@ export function SubscriptionAccess({
           else setPortal(value as Portal);
         }
       } catch (cause) {
-        if (alive && request === requestId.current)
-          setPollError(errorMessage(cause));
+        if (alive && request === requestId.current) setPollError(errorMessage(cause));
       } finally {
         polling = false;
       }
@@ -119,9 +114,7 @@ export function SubscriptionAccess({
       clearInterval(timer);
     };
   }, [backend, codex, connection.id, disabled]);
-  const waiting = ["starting", "waiting", "authenticated"].includes(
-    login.status,
-  );
+  const waiting = ["starting", "waiting", "authenticated"].includes(login.status);
   useErrorToast(
     pollError ||
       error ||
@@ -133,17 +126,13 @@ export function SubscriptionAccess({
           : ""),
   );
   return (
-    <section
-      className="stack"
-      aria-label={codex ? "Connexion Codex" : "Connexion Nous Portal"}
-    >
+    <section className="stack" aria-label={codex ? "Connexion Codex" : "Connexion Nous Portal"}>
       {(pollError || error) && <p role="alert">{pollError || error}</p>}
       {codex ? (
         <>
           <p>
-            Connectez votre compte ChatGPT pour utiliser Codex. OMR ouvre une
-            connexion dédiée ; vos sessions Codex et oh-my-pi existantes ne sont
-            pas importées.
+            Connectez votre compte ChatGPT pour utiliser Codex. OMR ouvre une connexion dédiée ; vos
+            sessions Codex et oh-my-pi existantes ne sont pas importées.
           </p>
           {!pollError && (
             <p role="status">
@@ -153,8 +142,7 @@ export function SubscriptionAccess({
                   starting: "Préparation de la connexion…",
                   waiting: "Terminez la connexion dans votre navigateur.",
                   authenticated: "Enregistrement dans le coffre OS…",
-                  connected:
-                    "Compte connecté. Découvrez les modèles disponibles.",
+                  connected: "Compte connecté. Découvrez les modèles disponibles.",
                   expired: "Connexion expirée. Reconnectez le compte.",
                   failed: "La connexion a échoué. Vous pouvez recommencer.",
                   cancelled: "Connexion annulée.",
@@ -176,16 +164,10 @@ export function SubscriptionAccess({
               disabled={disabled || working || waiting}
               onClick={() => void run("start")}
             >
-              {login.status === "connected"
-                ? "Changer de compte Codex"
-                : "Connecter Codex"}
+              {login.status === "connected" ? "Changer de compte Codex" : "Connecter Codex"}
             </Button>
             {waiting && (
-              <Button
-                variant="ghost"
-                disabled={working}
-                onClick={() => void run("cancel")}
-              >
+              <Button variant="ghost" disabled={working} onClick={() => void run("cancel")}>
                 Annuler la connexion
               </Button>
             )}
@@ -209,10 +191,9 @@ export function SubscriptionAccess({
       ) : (
         <>
           <p>
-            Le connecteur Hermes doit être installé sur cet appareil. OMR
-            l’utilise dans un espace dédié pour votre abonnement Nous Portal,
-            sans changer vos réglages Hermes habituels. Aucune clé API Portal
-            n’est à coller ici.
+            Le connecteur Hermes doit être installé sur cet appareil. OMR l’utilise dans un espace
+            dédié pour votre abonnement Nous Portal, sans changer vos réglages Hermes habituels.
+            Aucune clé API Portal n’est à coller ici.
           </p>
           {!pollError && (
             <p role="status">
@@ -228,16 +209,12 @@ export function SubscriptionAccess({
                 : ""}
             </p>
           )}
-          {!pollError && portal?.error && (
-            <p role="alert">{errorMessage(portal.error)}</p>
-          )}
+          {!pollError && portal?.error && <p role="alert">{errorMessage(portal.error)}</p>}
           {!pollError && portal?.auth && (
             <div className="stack">
               <p>
                 Adresse de connexion :{" "}
-                <code style={{ overflowWrap: "anywhere" }}>
-                  {portal.auth.url}
-                </code>
+                <code style={{ overflowWrap: "anywhere" }}>{portal.auth.url}</code>
               </p>
               <p>
                 Code à saisir : <code>{portal.auth.code}</code>
@@ -256,28 +233,18 @@ export function SubscriptionAccess({
             </Button>
             <Button
               variant="secondary"
-              disabled={
-                disabled || working || portal?.running || portal?.logging_in
-              }
+              disabled={disabled || working || portal?.running || portal?.logging_in}
               onClick={() => void run("start")}
             >
               Démarrer le connecteur
             </Button>
             {portal?.logging_in && (
-              <Button
-                variant="ghost"
-                disabled={working}
-                onClick={() => void run("cancel")}
-              >
+              <Button variant="ghost" disabled={working} onClick={() => void run("cancel")}>
                 Annuler la connexion
               </Button>
             )}
             {portal?.running && (
-              <Button
-                variant="ghost"
-                disabled={working}
-                onClick={() => void run("stop")}
-              >
+              <Button variant="ghost" disabled={working} onClick={() => void run("stop")}>
                 Arrêter le connecteur
               </Button>
             )}
@@ -285,8 +252,8 @@ export function SubscriptionAccess({
         </>
       )}
       <p className="muted">
-        La connexion ne lance aucune génération. Les tests et les tâches
-        utilisent les limites de votre abonnement.
+        La connexion ne lance aucune génération. Les tests et les tâches utilisent les limites de
+        votre abonnement.
       </p>
     </section>
   );

@@ -19,9 +19,7 @@ export function Topology({
   receipts: Receipt[];
   revision: number;
 }) {
-  const count = config.connections
-    .flatMap((c) => c.models)
-    .filter((m) => m.enabled).length;
+  const count = config.connections.flatMap((c) => c.models).filter((m) => m.enabled).length;
   const latest = receipts
     .filter((row) => row.mode !== "native")
     .reduce<Receipt | undefined>(
@@ -51,10 +49,7 @@ export function Topology({
             <div
               className="topology-route"
               key={id}
-              data-selected={
-                (latest?.mode === "automatic" && latest.profile === id) ||
-                undefined
-              }
+              data-selected={(latest?.mode === "automatic" && latest.profile === id) || undefined}
             >
               <span>{name}</span>
               <code>omr/{id}</code>
@@ -66,8 +61,8 @@ export function Topology({
           >
             <span>Direct</span>
             <small>
-              {count} modèle{count > 1 ? "s" : ""} direct{count > 1 ? "s" : ""}{" "}
-              autorisé{count > 1 ? "s" : ""}
+              {count} modèle{count > 1 ? "s" : ""} direct{count > 1 ? "s" : ""} autorisé
+              {count > 1 ? "s" : ""}
             </small>
           </div>
         </div>
@@ -75,15 +70,12 @@ export function Topology({
       <div className="topology-caption">
         <span>
           {latest
-            ? "Dernière demande · " +
-              new Date(latest.timestamp * 1000).toLocaleString("fr-FR")
+            ? "Dernière demande · " + new Date(latest.timestamp * 1000).toLocaleString("fr-FR")
             : "Aucune demande pour l’instant"}
         </span>
         <span>
           <ShieldCheck size={13} />
-          {config.decider?.consent
-            ? "Décideur autorisé"
-            : "Décideur non configuré"}
+          {config.decider?.consent ? "Décideur autorisé" : "Décideur non configuré"}
         </span>
       </div>
     </Card>
@@ -105,9 +97,7 @@ export const statusNames: Record<string, string> = {
 export const statusLabel = (status: string) =>
   Object.hasOwn(statusNames, status) ? statusNames[status] : "État inconnu";
 export const profileLabel = (profile: string | null | undefined) =>
-  profile && Object.hasOwn(profileNames, profile)
-    ? profileNames[profile]
-    : "Profil inconnu";
+  profile && Object.hasOwn(profileNames, profile) ? profileNames[profile] : "Profil inconnu";
 const reasons: Record<string, string> = {
   continuity_cost: "Coût de continuité",
   task_requirement: "Exigence de la tâche",
@@ -132,15 +122,11 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
         value.totalTokens !== value.inputTokens + value.outputTokens,
     );
   const measured = (n: unknown, unit = "") =>
-    typeof n === "number"
-      ? `${n.toLocaleString("fr-FR")}${unit}`
-      : "Non mesuré";
+    typeof n === "number" ? `${n.toLocaleString("fr-FR")}${unit}` : "Non mesuré";
   return (
     <div className="receipt-detail">
       <div className="section-heading">
-        <Badge tone={r.status === "completed" ? "good" : "warn"}>
-          {statusLabel(r.status)}
-        </Badge>
+        <Badge tone={r.status === "completed" ? "good" : "warn"}>{statusLabel(r.status)}</Badge>
       </div>
       <dl className="detail-grid">
         <div>
@@ -168,8 +154,7 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
         <div>
           <dt>Tokens · entrée / sortie</dt>
           <dd>
-            {measured(r.observed_input_tokens)} /{" "}
-            {measured(r.observed_output_tokens)}
+            {measured(r.observed_input_tokens)} / {measured(r.observed_output_tokens)}
           </dd>
         </div>
         <div>
@@ -229,8 +214,7 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
           <div>
             <dt>Tokens entrée / sortie</dt>
             <dd>
-              {measured(r.observed_input_tokens)} /{" "}
-              {measured(r.observed_output_tokens)}
+              {measured(r.observed_input_tokens)} / {measured(r.observed_output_tokens)}
             </dd>
           </div>
           <div>
@@ -243,16 +227,13 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
             <h3>Opération native · {r.native.action}</h3>
             {unreconciledNative && (
               <p className="inline-error" role="note">
-                Le total natif ne correspond pas aux sous-compteurs. Ces valeurs
-                brutes ne prouvent pas une consommation nulle ; le coût de
-                l’opération reste non mesuré.
+                Le total natif ne correspond pas aux sous-compteurs. Ces valeurs brutes ne prouvent
+                pas une consommation nulle ; le coût de l’opération reste non mesuré.
               </p>
             )}
             <dl>
               <dt>Événements natifs</dt>
-              <dd>
-                {r.native.event_types.join(" · ") || "Aucun événement de tour"}
-              </dd>
+              <dd>{r.native.event_types.join(" · ") || "Aucun événement de tour"}</dd>
               <dt>Enfants terminés</dt>
               <dd>{r.native.completed_children}</dd>
               <dt>Permissions refusées · session</dt>
@@ -269,9 +250,8 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
               <dd>Non mesurés · aucun gain présumé</dd>
             </dl>
             <p className="muted">
-              Snapshots non additionnables entre tours, exclus des totaux API.
-              Modèle enfant non garanti ; aucun transcript conservé dans le
-              reçu.
+              Snapshots non additionnables entre tours, exclus des totaux API. Modèle enfant non
+              garanti ; aucun transcript conservé dans le reçu.
             </p>
           </div>
         )}
@@ -304,10 +284,7 @@ export function ReceiptDetails({ receipt: r }: { receipt: Receipt }) {
                 {formatDuration(r.decision_ms)} /{" "}
                 {typeof r.decision_usage?.input_tokens === "number" &&
                 typeof r.decision_usage?.output_tokens === "number"
-                  ? measured(
-                      r.decision_usage.input_tokens +
-                        r.decision_usage.output_tokens,
-                    )
+                  ? measured(r.decision_usage.input_tokens + r.decision_usage.output_tokens)
                   : "Non mesuré"}
               </dd>
             </dl>

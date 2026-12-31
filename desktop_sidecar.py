@@ -21,11 +21,7 @@ def main():
     # The shell writes UTF-8. Windows would decode it with its own code page.
     sys.stdin.reconfigure(encoding="utf-8")
     first = json.loads(sys.stdin.readline())
-    if (
-        first.get("command") != "init"
-        or not isinstance(first.get("key"), str)
-        or len(first["key"]) < 48
-    ):
+    if first.get("command") != "init" or not isinstance(first.get("key"), str) or len(first["key"]) < 48:
         raise SystemExit(2)
     runtime = Runtime(directory, first["key"])
     if os.environ.get("OMR_PRICE_REFRESH") != "off":
@@ -67,8 +63,7 @@ def main():
                         (
                             c
                             for c in runtime.config["connections"]
-                            if c["id"] == request.get("connection")
-                            and c.get("subscription") == "nous"
+                            if c["id"] == request.get("connection") and c.get("subscription") == "nous"
                         ),
                         None,
                     )
@@ -99,10 +94,7 @@ def main():
                         raise ValueError("invalid_command")
                     elif request["action"] == "start":
                         result = subscription.start(connection)
-                    elif (
-                        request["action"] == "cancel"
-                        and subscription.connection == connection
-                    ):
+                    elif request["action"] == "cancel" and subscription.connection == connection:
                         result = subscription.cancel()
                     elif request["action"] == "status":
                         result = (
@@ -135,18 +127,13 @@ def main():
                         for c in runtime.config["connections"]
                     ):
                         raise ValueError("model_unavailable")
-                    result = runtime.subscription_refresh.poll(
-                        connection, request["secret"]
-                    )
+                    result = runtime.subscription_refresh.poll(connection, request["secret"])
                 elif command == "price_refresh":
                     if set(request) != {"command"}:
                         raise ValueError("invalid_command")
                     result = runtime.prices.force()
                 elif command == "benchmark_refresh":
-                    if (
-                        set(request) != {"command", "force"}
-                        or type(request["force"]) is not bool
-                    ):
+                    if set(request) != {"command", "force"} or type(request["force"]) is not bool:
                         raise ValueError("invalid_command")
                     result = desktop_benchmarks.refresh(
                         directory,
@@ -170,17 +157,14 @@ def main():
                             request.get("consent_for"),
                         )
                     if subscription.connection is not None and not any(
-                        c["id"] == subscription.connection
-                        and c.get("subscription") == "codex"
+                        c["id"] == subscription.connection and c.get("subscription") == "codex"
                         for c in runtime.config["connections"]
                     ):
                         subscription.cancel()
                 elif command == "discover":
                     result = runtime.discover(request["connection"])
                 elif command == "test_generation":
-                    result = runtime.verify_generation(
-                        request["model"], request["consent"]
-                    )
+                    result = runtime.verify_generation(request["model"], request["consent"])
                 elif command == "native":
                     result = runtime.native.command(request["request"])
                 elif command == "managed":
@@ -196,9 +180,7 @@ def main():
                     result = True
                 elif command == "shutdown":
                     with runtime.lock:
-                        if (
-                            runtime.active or runtime.native.snapshot()["active"]
-                        ) and not request.get("force"):
+                        if (runtime.active or runtime.native.snapshot()["active"]) and not request.get("force"):
                             raise ValueError("requests_active")
                         runtime.stopping = True
                     # Tauri may kill the engine immediately after this acknowledgement.
@@ -235,11 +217,7 @@ def main():
                             "error": (
                                 "requests_active"
                                 if str(error) == "requests_active"
-                                else (
-                                    str(error)
-                                    if str(error) in CHAT_ERRORS
-                                    else runtime.safe_error(error)
-                                )
+                                else (str(error) if str(error) in CHAT_ERRORS else runtime.safe_error(error))
                             )
                         }
                     ),

@@ -14,9 +14,7 @@ class WindowsPrivateBuildTest(unittest.TestCase):
             if isinstance(node, ast.If)
             and ast.unparse(node.test) == "os.name != 'nt'"
             and any(
-                isinstance(child, ast.Call)
-                and isinstance(child.func, ast.Name)
-                and child.func.id == "prepare"
+                isinstance(child, ast.Call) and isinstance(child.func, ast.Name) and child.func.id == "prepare"
                 for child in ast.walk(node)
             )
         ]

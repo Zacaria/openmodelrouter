@@ -50,14 +50,10 @@ sys.stdin.read()
                     # Put the synchronous turn in its notification wait before cancel.
                     time.sleep(0.04)
                     cancel = pool.submit(adapter.cancel, "t", "turn")
-                    self.assertEqual(
-                        cancel.result(timeout=2)["status"], "interrupt_requested"
-                    )
+                    self.assertEqual(cancel.result(timeout=2)["status"], "interrupt_requested")
                     with self.assertRaisesRegex(StrategyError, "interrupted"):
                         turn.result(timeout=2)
-                    self.assertEqual(
-                        adapter.turn("t", "recovery")["status"], "completed"
-                    )
+                    self.assertEqual(adapter.turn("t", "recovery")["status"], "completed")
 
     def test_concurrent_requests_out_of_order(self):
         program = """import sys,json
@@ -98,9 +94,7 @@ sys.stdin.read()
 """
         with StdioRPC([sys.executable, "-u", "-c", program], timeout=2) as rpc:
             self.assertEqual(rpc.request("test", {}), {"denied": True})
-            self.assertEqual(
-                rpc.wait(lambda e: e["method"] == "event", 1)["params"]["threadId"], "t"
-            )
+            self.assertEqual(rpc.wait(lambda e: e["method"] == "event", 1)["params"]["threadId"], "t")
         self.assertIsNotNone(rpc.process.poll())
 
     def test_explicit_handler_does_not_authorize_other_tools(self):
@@ -117,9 +111,7 @@ sys.stdin.read()
         def handler(method, params):
             return {"value": "synthetic"} if method == "fixture/read" else None
 
-        with StdioRPC(
-            [sys.executable, "-u", "-c", program], timeout=2, handle_request=handler
-        ) as rpc:
+        with StdioRPC([sys.executable, "-u", "-c", program], timeout=2, handle_request=handler) as rpc:
             self.assertEqual(
                 rpc.request("test", {}),
                 {"value": {"value": "synthetic"}, "denied": True},
@@ -138,9 +130,7 @@ sys.stdin.read()
 
     def test_timeout_cleanup(self):
         with (
-            StdioRPC(
-                [sys.executable, "-c", "import time; time.sleep(20)"], timeout=0.05
-            ) as rpc,
+            StdioRPC([sys.executable, "-c", "import time; time.sleep(20)"], timeout=0.05) as rpc,
             self.assertRaises(TimeoutError),
         ):
             rpc.request("test", {})

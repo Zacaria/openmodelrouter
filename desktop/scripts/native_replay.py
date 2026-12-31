@@ -36,9 +36,7 @@ class API(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        body = json.dumps(
-            {"data": [{"id": "synthetic-small"}, {"id": "synthetic-large"}]}
-        ).encode()
+        body = json.dumps({"data": [{"id": "synthetic-small"}, {"id": "synthetic-large"}]}).encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -72,9 +70,7 @@ class API(BaseHTTPRequestHandler):
                 "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1},
             }
-            self.wfile.write(
-                b"data: " + json.dumps(terminal).encode() + b"\n\ndata: [DONE]\n\n"
-            )
+            self.wfile.write(b"data: " + json.dumps(terminal).encode() + b"\n\ndata: [DONE]\n\n")
             return
         if data["model"] == "synthetic-decider":
             content = json.dumps(
@@ -135,14 +131,10 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 evidence = Path(os.environ.get("OMR_EVIDENCE", "desktop/.evidence/native"))
 evidence.mkdir(parents=True, exist_ok=True)
 options = webdriver.common.options.ArgOptions()
-options.set_capability(
-    "tauri:options", {"application": str(Path(os.environ["OMR_TEST_APP"]).resolve())}
-)
+options.set_capability("tauri:options", {"application": str(Path(os.environ["OMR_TEST_APP"]).resolve())})
 options.set_capability("browserName", "wry")
 driver_port = int(os.environ.get("OMR_TEST_DRIVER_PORT", "4444"))
-driver = webdriver.Remote(
-    command_executor=f"http://127.0.0.1:{driver_port}", options=options
-)
+driver = webdriver.Remote(command_executor=f"http://127.0.0.1:{driver_port}", options=options)
 wait = WebDriverWait(driver, 20)
 results = []
 
@@ -188,9 +180,7 @@ def select(label, value):
         By.XPATH,
         f"//label[span[normalize-space(.)={json.dumps(label, ensure_ascii=False)}]]",
     )
-    option = field.find_element(
-        By.XPATH, f".//select/option[@value={json.dumps('value:' + value)}]"
-    )
+    option = field.find_element(By.XPATH, f".//select/option[@value={json.dumps('value:' + value)}]")
     text = option.get_attribute("textContent")
     field.find_element(By.CSS_SELECTOR, "button[role=combobox]").click()
     wait.until(
@@ -244,9 +234,7 @@ try:
     if os.environ.get("OMR_TEST_DARK") == "1":
         check(
             "native system dark preference reaches WebKit",
-            driver.execute_script(
-                'return matchMedia("(prefers-color-scheme: dark)").matches'
-            ),
+            driver.execute_script('return matchMedia("(prefers-color-scheme: dark)").matches'),
         )
     check(
         "native frozen engine ready and no fabricated usage",
@@ -254,37 +242,21 @@ try:
     )
     screen("01-overview-empty")
     button("Réglages")
-    auto = driver.find_element(
-        By.XPATH, "//label[contains(.,'Lancer OMR à l’ouverture de session')]//button"
-    )
+    auto = driver.find_element(By.XPATH, "//label[contains(.,'Lancer OMR à l’ouverture de session')]//button")
     if auto.is_enabled():
         auto.click()
-        wait.until(
-            lambda _: bool(
-                list(Path(os.environ["HOME"]).joinpath(".config").rglob("*.desktop"))
-            )
-        )
+        wait.until(lambda _: bool(list(Path(os.environ["HOME"]).joinpath(".config").rglob("*.desktop"))))
         check("autostart writes only isolated HOME configuration", True)
         wait.until(lambda _: auto.is_enabled())
         auto.click()
-        wait.until(
-            lambda _: (
-                not list(
-                    Path(os.environ["HOME"]).joinpath(".config").rglob("*.desktop")
-                )
-            )
-        )
+        wait.until(lambda _: not list(Path(os.environ["HOME"]).joinpath(".config").rglob("*.desktop")))
         check("autostart disable removes isolated entry", True)
     button("Fournisseurs")
     select("Type de fournisseur", "ollama")
-    driver.find_element(
-        By.XPATH, "//summary[.='Détails avancés · nouvelle connexion']"
-    ).click()
+    driver.find_element(By.XPATH, "//summary[.='Détails avancés · nouvelle connexion']").click()
     fill("URL de la nouvelle connexion", f"http://127.0.0.1:{server.server_port}/v1")
     button("Ajouter la connexion")
-    driver.find_element(
-        By.CSS_SELECTOR, ".connection > .form-grid details > summary"
-    ).click()
+    driver.find_element(By.CSS_SELECTOR, ".connection > .form-grid details > summary").click()
     check(
         "new connection selects pi-ai without changing saved connections",
         driver.find_element(
@@ -300,14 +272,12 @@ try:
     fill("Identifiant exact du modèle amont", "synthetic-small")
     check(
         "new manual model is enabled",
-        driver.find_element(
-            By.XPATH, "//label[contains(.,'Autoriser cette route')]//button"
-        ).get_attribute("aria-checked")
+        driver.find_element(By.XPATH, "//label[contains(.,'Autoriser cette route')]//button").get_attribute(
+            "aria-checked"
+        )
         == "true",
     )
-    driver.find_element(
-        By.XPATH, "//label[contains(.,'Outils compatibles')]//button"
-    ).click()
+    driver.find_element(By.XPATH, "//label[contains(.,'Outils compatibles')]//button").click()
     fill("Entrée · USD / M tokens", "1")
     fill("Sortie · USD / M tokens", "2")
     save()
@@ -321,14 +291,8 @@ try:
     ).click()
     model = driver.find_elements(By.CSS_SELECTOR, ".model")[-1]
     model.find_element(By.CSS_SELECTOR, "summary").click()
-    model.find_element(
-        By.XPATH, ".//label[span[.='Qualité déclarée']]//button[@role='combobox']"
-    ).click()
-    wait.until(
-        EC.element_to_be_clickable(
-            (By.XPATH, "//*[@role='option'][normalize-space(.)='3 · complexe']")
-        )
-    ).click()
+    model.find_element(By.XPATH, ".//label[span[.='Qualité déclarée']]//button[@role='combobox']").click()
+    wait.until(EC.element_to_be_clickable((By.XPATH, "//*[@role='option'][normalize-space(.)='3 · complexe']"))).click()
     for label, value in [
         ("Entrée · USD / M tokens", "10"),
         ("Sortie · USD / M tokens", "20"),
@@ -350,8 +314,7 @@ try:
     check("explicit generation exercises actual gateway", len(API.calls) == 1)
     check(
         "native UI generation traverses pi-ai in the frozen engine",
-        snapshot()["receipts"][-1].get("transport") == "pi-ai"
-        and API.calls[-1]["stream"] is True,
+        snapshot()["receipts"][-1].get("transport") == "pi-ai" and API.calls[-1]["stream"] is True,
     )
     screen("02-providers-verified")
     button("Profils & règles")
@@ -359,9 +322,7 @@ try:
     connection = config["connections"][0]
     select("Connexion du décideur", connection["id"])
     fill("Identifiant exact du modèle de décision", "synthetic-decider")
-    driver.find_element(
-        By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button"
-    ).click()
+    driver.find_element(By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button").click()
     select("Modèle de référence", connection["models"][1]["id"])
     save()
     screen("03-profiles")
@@ -397,9 +358,7 @@ try:
         response["model"] == "synthetic-small",
     )
     response = json.loads(chat("omr/economy", "COMPLEX SYNTHETIC-REQUEST-CANARY"))
-    check(
-        "same session reevaluates harder turn", response["model"] == "synthetic-large"
-    )
+    check("same session reevaluates harder turn", response["model"] == "synthetic-large")
     for profile in ("balanced", "quality"):
         response = json.loads(chat("omr/" + profile, "SYNTHETIC-REQUEST-CANARY simple"))
         check(
@@ -451,8 +410,7 @@ try:
     count = len(API.calls)
     check(
         "normal native tool continuation keeps route",
-        json.loads(gateway(turn, tool_session))["model"] == "synthetic-small"
-        and len(API.calls) == count + 1,
+        json.loads(gateway(turn, tool_session))["model"] == "synthetic-small" and len(API.calls) == count + 1,
     )
     base = snapshot()["config"]
     for name, model_field, value in (
@@ -481,8 +439,7 @@ try:
             "native changed continuation refuses without upstream: " + name,
             refused
             and len(API.calls) == count
-            and snapshot()["receipts"][-1].get("error")
-            == "continuity_route_unavailable",
+            and snapshot()["receipts"][-1].get("error") == "continuity_route_unavailable",
         )
         native(
             {
@@ -524,9 +481,7 @@ try:
             not snapshot()["config"]["decider"]["consent"],
         )
         button("Profils & règles")
-        consent_switch = lambda: driver.find_element(
-            By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button"
-        )
+        consent_switch = lambda: driver.find_element(By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button")
         check(
             "UI invalidates destination grant",
             consent_switch().get_attribute("aria-checked") == "false",
@@ -535,8 +490,7 @@ try:
         save()
         check(
             "fresh destination consent enables automatic request",
-            json.loads(chat("omr/economy", "synthetic fresh grant"))["model"]
-            == "synthetic-small",
+            json.loads(chat("omr/economy", "synthetic fresh grant"))["model"] == "synthetic-small",
         )
         # Model edits revoke both saved and unsaved grants, even if changed back.
         fill("Identifiant exact du modèle de décision", "other-decider")
@@ -551,13 +505,14 @@ try:
         )
         consent_switch().click()
         save()
-        more = driver.find_elements(By.XPATH, "//button[starts-with(normalize-space(.), 'Afficher les ') and contains(normalize-space(.), ' autres')]")
+        more = driver.find_elements(
+            By.XPATH,
+            "//button[starts-with(normalize-space(.), 'Afficher les ') and contains(normalize-space(.), ' autres')]",
+        )
         if more:
             more[0].click()
         button(f"Restaurer la version {original_revision}")
-        wait.until(
-            lambda _: snapshot()["config"]["connections"][0]["url"] == connection["url"]
-        )
+        wait.until(lambda _: snapshot()["config"]["connections"][0]["url"] == connection["url"])
         check(
             "restoring configuration revokes historical grant",
             not snapshot()["config"]["decider"]["consent"],
@@ -573,9 +528,7 @@ try:
             "restored destination receives no context before new consent",
             refused and len(API.calls) == count,
         )
-        driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center'})", consent_switch()
-        )
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", consent_switch())
         screen("08-consent-restored")
     finally:
         second.shutdown()
@@ -590,8 +543,7 @@ try:
     driver.find_elements(By.CSS_SELECTOR, ".receipt")[0].click()
     check(
         "inspector contains no transcript canary",
-        "SYNTHETIC-REQUEST-CANARY" not in text()
-        and "SYNTHETIC-RESPONSE-CANARY" not in text(),
+        "SYNTHETIC-REQUEST-CANARY" not in text() and "SYNTHETIC-RESPONSE-CANARY" not in text(),
     )
     screen("06-receipt")
     driver.find_element(By.CSS_SELECTOR, ".dialog .close").click()
@@ -614,22 +566,15 @@ try:
     (evidence / "minimum-layout.json").write_text(json.dumps(layout, indent=2))
     check(
         "minimum width keeps receipts and notices inside viewport",
-        all(
-            item["left"] >= 0 and item["right"] <= layout["width"] + 1
-            for item in layout["bounds"]
-        ),
+        all(item["left"] >= 0 and item["right"] <= layout["width"] + 1 for item in layout["bounds"]),
     )
     check(
         "minimum width has no document overflow",
-        driver.execute_script(
-            "return document.documentElement.scrollWidth <= window.innerWidth"
-        ),
+        driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth"),
     )
     check(
         "no secrets in webview persistence",
-        driver.execute_script(
-            "return localStorage.length === 0 && sessionStorage.length === 0"
-        ),
+        driver.execute_script("return localStorage.length === 0 && sessionStorage.length === 0"),
     )
     # Programmatic native IPC for conflict and vault failure paths, not claimed as UI typing.
     stale = snapshot()
@@ -679,9 +624,7 @@ try:
         button("Fournisseurs")
         API.fail_discovery = True
         button("Découvrir les modèles")
-        wait.until(
-            lambda _: bool(driver.find_elements(By.CSS_SELECTOR, ".alert.error"))
-        )
+        wait.until(lambda _: bool(driver.find_elements(By.CSS_SELECTOR, ".alert.error")))
         wait.until(lambda _: "Découverte échouée" in text())
         check(
             "provider state reflects the failed discovery",
@@ -694,9 +637,7 @@ try:
         screen("visual-discovery-error")
         API.fail_discovery = False
     button("Quitter OMR Desktop…")
-    check(
-        "quit requires explicit confirmation", "Arrêter le moteur et quitter" in text()
-    )
+    check("quit requires explicit confirmation", "Arrêter le moteur et quitter" in text())
     for dismissal in ("cancel", "escape", "close"):
         switch = driver.find_element(By.CSS_SELECTOR, '.dialog button[role="switch"]')
         check(
@@ -737,9 +678,7 @@ try:
         button("Quitter OMR Desktop…")
         check(
             "active request needs fresh force consent",
-            driver.find_element(
-                By.CSS_SELECTOR, '.dialog button[role="switch"]'
-            ).get_attribute("aria-checked")
+            driver.find_element(By.CSS_SELECTOR, '.dialog button[role="switch"]').get_attribute("aria-checked")
             == "false",
         )
         button("Arrêter le moteur et quitter")
@@ -748,12 +687,7 @@ try:
             "unconfirmed native quit refuses interruption",
             snapshot()["active"] == 1 and snapshot()["port"] == port,
         )
-        wait.until(
-            lambda _: (
-                "1 requête(s) en cours."
-                in driver.find_element(By.CSS_SELECTOR, ".dialog").text
-            )
-        )
+        wait.until(lambda _: "1 requête(s) en cours." in driver.find_element(By.CSS_SELECTOR, ".dialog").text)
         screen("09-quit-active-refused")
         button("Garder OMR ouvert")
     finally:

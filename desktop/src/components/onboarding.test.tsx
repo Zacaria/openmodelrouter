@@ -127,9 +127,7 @@ describe("resumable onboarding", () => {
         ],
       }),
     ).toBe(false);
-    expect(renderToStaticMarkup(<App />)).not.toContain(
-      "Reprendre la configuration",
-    );
+    expect(renderToStaticMarkup(<App />)).not.toContain("Reprendre la configuration");
   });
   it("keeps direct access unconsented and requires a separate explicit test", () => {
     const html = renderToStaticMarkup(<DeciderPanel {...props} />);

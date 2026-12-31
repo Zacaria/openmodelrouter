@@ -39,10 +39,9 @@ describe("shared Select callers", () => {
       "components/onboarding.tsx",
       "components/native-strategies.tsx",
     ]) {
-      expect(
-        /<select\b/.test(readFileSync(new URL(file, import.meta.url), "utf8")),
-        file,
-      ).toBe(false);
+      expect(/<select\b/.test(readFileSync(new URL(file, import.meta.url), "utf8")), file).toBe(
+        false,
+      );
     }
   });
   it("preserves selected transport and keeps model settings collapsed until opened", () => {
@@ -63,9 +62,7 @@ describe("shared Select callers", () => {
     expect(html).toContain("Réglages</span></summary>");
     expect(html).not.toContain("Effort transmis");
     expect(
-      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) =>
-        tag.includes('aria-hidden="true"'),
-      ),
+      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) => tag.includes('aria-hidden="true"')),
     ).toBe(true);
   });
 });

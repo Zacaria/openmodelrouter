@@ -20,12 +20,12 @@ systemctl --user is-active omr          # active
 ss -ltn | grep 8765                     # 127.0.0.1:8765 only
 ```
 
-| Path | Role |
-|---|---|
-| `~/.local/share/omr/omr.py` | Router copy. Re-run `install` after updating the repo. |
-| `~/.local/share/omr/hermes.json` | Config, seeded from `examples/hermes.json`, never overwritten. |
-| `~/.local/share/omr/omr-receipts.jsonl` | Receipts, mode 0600. |
-| `~/.config/systemd/user/omr.service` | Unit (`Restart=on-failure`, 256 MB cap). |
+| Path                                    | Role                                                           |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `~/.local/share/omr/omr.py`             | Router copy. Re-run `install` after updating the repo.         |
+| `~/.local/share/omr/hermes.json`        | Config, seeded from `examples/hermes.json`, never overwritten. |
+| `~/.local/share/omr/omr-receipts.jsonl` | Receipts, mode 0600.                                           |
+| `~/.config/systemd/user/omr.service`    | Unit (`Restart=on-failure`, 256 MB cap).                       |
 
 Restart with `systemctl --user restart omr`, read logs with `journalctl --user -u omr -n 20 --no-pager`. `./deploy/install-user-service.sh uninstall` removes the unit and keeps config and receipts. The service starts at login; for start at boot without a session, run `sudo loginctl enable-linger $USER` once.
 
@@ -60,11 +60,11 @@ Limits of the small local route:
 
 Hermes lists **Open Model Router → Economy, Balanced, Quality** (`omr/economy`, `omr/balanced`, `omr/quality`). Each message goes to the OMR Desktop engine, run headless, whose s1d1 decider picks `gpt-6-luna`, `gpt-6.1-terra` or `gpt-6.1-sol` on the ChatGPT subscription (`~/.codex/auth.json`), never below the mode's floor (Balanced: Terra or above, Quality: Sol).
 
-| Piece | Where |
-|---|---|
-| Engine | `tools/hermes_omr.py serve`, user service `deploy/omr-hermes.service` on `127.0.0.1:8766` (Responses). The unit expects this repository in `~/repos/openmodelrouter`; edit `ExecStart` otherwise. State, key and receipts: `~/.local/share/omr/hermes-engine/`. Python: `~/.local/share/omr/hermes-venv` with `requirements-s1d1.txt`. macOS: LaunchAgent template in `deploy/macos/` |
-| Subscription adapter | `desktop/provider-runtime/omr-pi`, built with `npm ci && npx bun build.mjs` in that directory. Without it every subscription request fails with `request_failed` (`pi_ai_unavailable`) |
-| Hermes | `providers.omr` in `~/.hermes/config.yaml`, set with `hermes config set`: `api: http://127.0.0.1:8766/v1`, `transport: codex_responses`, `key_cmd: cat ~/.local/share/omr/hermes-engine/key`, `session_affinity_header: session_id`, `discover_models: false`, `default_model: omr/economy`, `models.omr/{economy,balanced,quality}.context_length: 272000` |
+| Piece                | Where                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine               | `tools/hermes_omr.py serve`, user service `deploy/omr-hermes.service` on `127.0.0.1:8766` (Responses). The unit expects this repository in `~/repos/openmodelrouter`; edit `ExecStart` otherwise. State, key and receipts: `~/.local/share/omr/hermes-engine/`. Python: `~/.local/share/omr/hermes-venv` with `requirements-s1d1.txt`. macOS: LaunchAgent template in `deploy/macos/` |
+| Subscription adapter | `desktop/provider-runtime/omr-pi`, built with `npm ci && npx bun build.mjs` in that directory. Without it every subscription request fails with `request_failed` (`pi_ai_unavailable`)                                                                                                                                                                                                |
+| Hermes               | `providers.omr` in `~/.hermes/config.yaml`, set with `hermes config set`: `api: http://127.0.0.1:8766/v1`, `transport: codex_responses`, `key_cmd: cat ~/.local/share/omr/hermes-engine/key`, `session_affinity_header: session_id`, `discover_models: false`, `default_model: omr/economy`, `models.omr/{economy,balanced,quality}.context_length: 272000`                           |
 
 Replay the check after any change to OMR, Hermes or the subscription:
 

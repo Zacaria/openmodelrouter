@@ -23,10 +23,7 @@ const ok: ModelPriceInfo = {
   checked_at: "2026-12-22T12:00:00Z",
   stale: false,
 };
-const state = (
-  price = ok,
-  error: Snapshot["prices"]["error"] = null,
-): Snapshot =>
+const state = (price = ok, error: Snapshot["prices"]["error"] = null): Snapshot =>
   ({
     config: { connections: [{ id: "c", models: [model] }] },
     prices: {
@@ -56,9 +53,7 @@ describe("automatic model prices", () => {
     expect(html).toContain('value="4"');
     expect(html).toContain('value="20"');
     expect(html.match(/Actualiser les prix/g)).toHaveLength(1);
-    expect(html).toContain(
-      "Seul l’identifiant du modèle est envoyé à Token Ledger.",
-    );
+    expect(html).toContain("Seul l’identifiant du modèle est envoyé à Token Ledger.");
   });
   it("shows stale and retained price warnings", () => {
     const html = render(state({ ...ok, stale: true }, "price_unavailable"));
@@ -66,9 +61,7 @@ describe("automatic model prices", () => {
     expect(html).toContain(
       "Dernier prix connu, relevé sur Token Ledger le 22/12/2026 (Anthropic).",
     );
-    expect(html).toContain(
-      "Token Ledger ne répond pas, dernier prix conservé.",
-    );
+    expect(html).toContain("Token Ledger ne répond pas, dernier prix conservé.");
     expect(html).not.toContain('role="alert"');
   });
   it.each([
@@ -82,18 +75,11 @@ describe("automatic model prices", () => {
     ],
     ["unknown", "Recherche du prix…"],
   ] as const)("shows %s", (status, text) => {
-    expect(
-      render(state({ ...ok, status, input: null, output: null })),
-    ).toContain(text);
+    expect(render(state({ ...ok, status, input: null, output: null }))).toContain(text);
   });
   it("shows service failure without a price", () => {
     expect(
-      render(
-        state(
-          { ...ok, status: "unknown", input: null, output: null },
-          "price_unavailable",
-        ),
-      ),
+      render(state({ ...ok, status: "unknown", input: null, output: null }, "price_unavailable")),
     ).toContain(
       "Prix indisponible : Token Ledger ne répond pas. Nouvel essai automatique ; vous pouvez le saisir à la main.",
     );
@@ -109,9 +95,7 @@ describe("automatic model prices", () => {
     expect(html).not.toContain("Actualiser les prix");
   });
   it("does not reuse the saved model price for a different or empty upstream", () => {
-    expect(render(state(), { ...model, upstream: "other" })).toContain(
-      "Recherche du prix…",
-    );
+    expect(render(state(), { ...model, upstream: "other" })).toContain("Recherche du prix…");
     const html = render(state(), { ...model, upstream: "" });
     expect(html).not.toContain('role="status"');
     expect(html).toMatch(/disabled=""[^>]*>Actualiser les prix/);
@@ -121,10 +105,7 @@ describe("automatic model prices", () => {
     expect([manual.input_price, manual.output_price]).toEqual([7, 20]);
     const cleared = editPrice(manual, ok, "input_price", "");
     const automatic = editPrice(cleared, ok, "output_price", "");
-    expect([automatic.input_price, automatic.output_price]).toEqual([
-      null,
-      null,
-    ]);
+    expect([automatic.input_price, automatic.output_price]).toEqual([null, null]);
   });
   it("disables refresh during a snapshot refresh", () => {
     const s = state();
@@ -132,9 +113,9 @@ describe("automatic model prices", () => {
     expect(render(s)).toMatch(/disabled=""[^>]*>Actualisation…/);
   });
   it("ignores errors and prices belonging to a different or unsaved upstream", () => {
-    expect(
-      render(state(ok, "price_unavailable"), { ...model, upstream: "other" }),
-    ).toContain("Recherche du prix…");
+    expect(render(state(ok, "price_unavailable"), { ...model, upstream: "other" })).toContain(
+      "Recherche du prix…",
+    );
     const s = state();
     s.config.connections[0].models = [];
     expect(render(s)).toContain("Recherche du prix…");

@@ -84,7 +84,8 @@ def main():
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=30, check=False,
+            timeout=30,
+            check=False,
         )
         if result.returncode:
             raise RuntimeError(result.stderr[-2000:])

@@ -74,15 +74,26 @@ class DesktopConfigTest(unittest.TestCase):
         from desktop_engine import default_config, validate_config
 
         invalid = [
-            "ht\ttp://127.0.0.2:1234/v1", "\nhttp://127.0.0.2/v1",
-            "http://127.0.0.2\r/v1", "http://127.0.0.2\x7f/v1",
-            "http://@127.0.0.2/v1", "http://user@127.0.0.2/v1",
-            "http://127.0.0.2:/v1", "http://127.0.0.2:0/v1",
-            "http://127.0.0.2:99999/v1", "http://bad host/v1",
-            "http://127.0.0.2\\evil/v1", "http://127.0.0.2/v1?",
-            "http://127.0.0.2/v1#", "http:///v1", "ftp://host/v1",
-            "http://foo..bar/v1", "http://256.1.2.3/v1", "http://127.1/v1",
-            "http://-bad.example/v1", "http://" + "a" * 64 + ".test/v1",
+            "ht\ttp://127.0.0.2:1234/v1",
+            "\nhttp://127.0.0.2/v1",
+            "http://127.0.0.2\r/v1",
+            "http://127.0.0.2\x7f/v1",
+            "http://@127.0.0.2/v1",
+            "http://user@127.0.0.2/v1",
+            "http://127.0.0.2:/v1",
+            "http://127.0.0.2:0/v1",
+            "http://127.0.0.2:99999/v1",
+            "http://bad host/v1",
+            "http://127.0.0.2\\evil/v1",
+            "http://127.0.0.2/v1?",
+            "http://127.0.0.2/v1#",
+            "http:///v1",
+            "ftp://host/v1",
+            "http://foo..bar/v1",
+            "http://256.1.2.3/v1",
+            "http://127.1/v1",
+            "http://-bad.example/v1",
+            "http://" + "a" * 64 + ".test/v1",
         ]
         for transport in ("http", "pi-ai"):
             config = default_config()
@@ -94,7 +105,12 @@ class DesktopConfigTest(unittest.TestCase):
                     c["url"] = url
                     with self.assertRaisesRegex(ValueError, "invalid_config"):
                         validate_config(config)
-            for url in ("http://127.0.0.2:1234/v1", "HTTP://localhost/v1", "https://example.com/v1", "http://[::1]:1234/v1"):
+            for url in (
+                "http://127.0.0.2:1234/v1",
+                "HTTP://localhost/v1",
+                "https://example.com/v1",
+                "http://[::1]:1234/v1",
+            ):
                 with self.subTest(transport=transport, url=url):
                     c["url"] = url
                     validate_config(config)
@@ -156,6 +172,7 @@ class DesktopConfigTest(unittest.TestCase):
 class ReasoningEffortTest(unittest.TestCase):
     def test_automatic_effort_policy_and_continuity(self):
         from desktop_engine import Runtime, default_config
+
         with tempfile.TemporaryDirectory() as d:
             runtime = Runtime(Path(d), "k" * 48)
             config = default_config()
@@ -164,12 +181,24 @@ class ReasoningEffortTest(unittest.TestCase):
             config["connections"] = [c]
             config["reasoning_effort"] = "decider"
             runtime.save_config(config, 0)
-            data = {"model": "omr/economy", "input": [{"role": "user", "content": "hi"}], "reasoning": {"effort": "high"}}
+            data = {
+                "model": "omr/economy",
+                "input": [{"role": "user", "content": "hi"}],
+                "reasoning": {"effort": "high"},
+            }
             for score, effort in [(0.05, "minimal"), (0.8, "high")]:
-                runtime.classifier = lambda *args, effort=effort, score=score: {"required_quality": 1, "reason": "simple", "score": score, "effort": effort}
+                runtime.classifier = lambda *args, effort=effort, score=score: {
+                    "required_quality": 1,
+                    "reason": "simple",
+                    "score": score,
+                    "effort": effort,
+                }
                 row = {}
                 _, route = runtime.select(data, "responses", "session", row, None, 0)
-                self.assertEqual((route["effort"], row["effort_transmitted"], row["effort_source"], row["decision_score"]), (effort, effort, "decider", score))
+                self.assertEqual(
+                    (route["effort"], row["effort_transmitted"], row["effort_source"], row["decision_score"]),
+                    (effort, effort, "decider", score),
+                )
             data["input"].append({"type": "function_call_output", "call_id": "a", "output": "ok"})
             runtime.classifier = lambda *args: self.fail("pinned turn classified")
             row = {}
@@ -179,18 +208,22 @@ class ReasoningEffortTest(unittest.TestCase):
             runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple"}
             row = {}
             _, route = runtime.select(data, "responses", None, row, None, 0)
-            self.assertEqual((route["effort"], row["effort_transmitted"], row["effort_source"]), (None, "high", "harness"))
+            self.assertEqual(
+                (route["effort"], row["effort_transmitted"], row["effort_source"]), (None, "high", "harness")
+            )
             runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple", "effort": "bogus"}
             with self.assertRaisesRegex(ValueError, "invalid_decision"):
                 runtime.select(data, "responses", None, {}, None, 0)
 
     def test_managed_score_effort_tiers(self):
         from desktop_managed import decode_quality
+
         for score, effort in [(0.05, "minimal"), (0.3, "low"), (0.55, "medium"), (0.9, "high")]:
             self.assertEqual(decode_quality((score - 0.5) / 0.25)["effort"], effort)
 
     def test_old_saved_config_and_history_default_to_harness(self):
         from desktop_engine import Runtime, default_config
+
         with tempfile.TemporaryDirectory() as d:
             runtime = Runtime(Path(d), "k" * 48)
             runtime.save_config(default_config(), 0)
@@ -207,6 +240,7 @@ class ReasoningEffortTest(unittest.TestCase):
 
     def test_setting_validation(self):
         from desktop_engine import default_config, validate_config
+
         config = default_config()
         self.assertEqual(config["reasoning_effort"], "harness")
         config["reasoning_effort"] = "wrong"
@@ -231,53 +265,62 @@ class DesktopPolicyTest(unittest.TestCase):
         self.assertTrue(info["reduced"])
         self.assertLessEqual(info["total_estimated_tokens"], 1024)
         self.assertEqual(messages[1]["tool_calls"][0]["id"], "a")
-        result, info = decision_context(
-            {"messages": [{"role": "user", "content": "x" * 257}]}, config, []
-        )
-        self.assertTrue(info['clipped'])
-        self.assertLessEqual(info['conversation_estimated_tokens'], 256)
-        self.assertLessEqual(info['total_estimated_tokens'], 1024)
-        self.assertIn('…', result['messages'][0]['content'])
+        result, info = decision_context({"messages": [{"role": "user", "content": "x" * 257}]}, config, [])
+        self.assertTrue(info["clipped"])
+        self.assertLessEqual(info["conversation_estimated_tokens"], 256)
+        self.assertLessEqual(info["total_estimated_tokens"], 1024)
+        self.assertIn("…", result["messages"][0]["content"])
 
     def test_real_responses_current_turn_is_clipped(self):
         import copy
 
         from desktop_engine import decision_context, default_config
         from desktop_managed import prompt_text
+
         config = default_config()
-        text = 'head' + 'x' * 4819 + 'tail'
-        data = {'input': [
-            {'role': 'developer', 'content': 'd' * 2848},
-            {'role': 'user', 'content': 'u' * 746},
-            {'role': 'user', 'content': [{'type': 'input_text', 'text': text}]},
-        ]}
+        text = "head" + "x" * 4819 + "tail"
+        data = {
+            "input": [
+                {"role": "developer", "content": "d" * 2848},
+                {"role": "user", "content": "u" * 746},
+                {"role": "user", "content": [{"type": "input_text", "text": text}]},
+            ]
+        }
         original = copy.deepcopy(data)
-        context, info = decision_context(data, config, ['a', 'b', 'c'])
-        self.assertTrue(info['clipped'])
-        self.assertLessEqual(info['conversation_estimated_tokens'], config['context_tokens'])
-        self.assertLessEqual(info['total_estimated_tokens'], config['total_tokens'])
-        self.assertTrue(prompt_text(context).startswith('head'))
-        self.assertTrue(prompt_text(context).endswith('tail'))
+        context, info = decision_context(data, config, ["a", "b", "c"])
+        self.assertTrue(info["clipped"])
+        self.assertLessEqual(info["conversation_estimated_tokens"], config["context_tokens"])
+        self.assertLessEqual(info["total_estimated_tokens"], config["total_tokens"])
+        self.assertTrue(prompt_text(context).startswith("head"))
+        self.assertTrue(prompt_text(context).endswith("tail"))
         self.assertEqual(data, original)
-        context['candidates'].append('mutated')
+        context["candidates"].append("mutated")
         self.assertEqual(data, original)
 
     def test_clipping_images_total_budget_and_tiny_budget(self):
         from desktop_engine import decision_context, default_config
+
         config = default_config()
         config.update(context_tokens=4096, total_tokens=1000)
-        data = {'messages': [{'role': 'user', 'content': [
-            {'type': 'text', 'text': 'start' + 'é' * 3000 + 'end'},
-            {'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + 'a' * 10000}},
-        ]}]}
+        data = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "start" + "é" * 3000 + "end"},
+                        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + "a" * 10000}},
+                    ],
+                }
+            ]
+        }
         result, info = decision_context(data, config, [])
-        self.assertTrue(info['clipped'])
-        self.assertLessEqual(info['total_estimated_tokens'], 1000)
-        self.assertEqual(result['messages'][0]['content'][1]['image_url']['url'], '[image]')
-        self.assertTrue(result['messages'][0]['content'][0]['text'].startswith('start'))
-        self.assertTrue(result['messages'][0]['content'][0]['text'].endswith('end'))
-        config['context_tokens'] = 1
-        with self.assertRaisesRegex(ValueError, 'current_turn_over_budget'):
+        self.assertTrue(info["clipped"])
+        self.assertLessEqual(info["total_estimated_tokens"], 1000)
+        self.assertEqual(result["messages"][0]["content"][1]["image_url"]["url"], "[image]")
+        self.assertTrue(result["messages"][0]["content"][0]["text"].startswith("start"))
+        self.assertTrue(result["messages"][0]["content"][0]["text"].endswith("end"))
+        config["context_tokens"] = 1
+        with self.assertRaisesRegex(ValueError, "current_turn_over_budget"):
             decision_context(data, config, [])
 
     def test_profiles_reevaluate_cost_switch_tools_and_freeze(self):
@@ -299,9 +342,7 @@ class DesktopPolicyTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             runtime = Runtime(Path(d), "k" * 48)
-            runtime.classifier = (
-                classify  # synthetic contract test, not a shipped classifier
-            )
+            runtime.classifier = classify  # synthetic contract test, not a shipped classifier
             config = default_config()
             small, large = connection(price=1), connection("synthetic-large", 3, 10)
             config["connections"] = [small, large]
@@ -315,9 +356,7 @@ class DesktopPolicyTest(unittest.TestCase):
                     "messages": [{"role": "user", "content": "synthetic task"}],
                 }
                 if tools:
-                    payload["messages"].append(
-                        {"role": "tool", "tool_call_id": "a", "content": "result"}
-                    )
+                    payload["messages"].append({"role": "tool", "tool_call_id": "a", "content": "result"})
                 route = runtime.select(
                     payload,
                     "chat",
@@ -414,22 +453,12 @@ class DesktopGatewayTest(unittest.TestCase):
                 self.wfile.write(body)
 
             def do_POST(self):
-                payload = json.loads(
-                    self.rfile.read(int(self.headers["Content-Length"]))
-                )
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 seen.append((payload, self.headers.get("Authorization")))
                 if payload["model"] == "synthetic-decider":
                     body = {
                         "model": payload["model"],
-                        "choices": [
-                            {
-                                "message": {
-                                    "content": json.dumps(
-                                        {"required_quality": 1, "reason": "simple"}
-                                    )
-                                }
-                            }
-                        ],
+                        "choices": [{"message": {"content": json.dumps({"required_quality": 1, "reason": "simple"})}}],
                         "usage": {"prompt_tokens": 10, "completion_tokens": 4},
                     }
                 else:
@@ -501,9 +530,7 @@ class DesktopGatewayTest(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
 
             def request(method, path, data=None, auth=True, origin=False):
-                client = http.client.HTTPConnection(
-                    "127.0.0.1", server.server_port, timeout=4
-                )
+                client = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=4)
                 headers = {"Content-Type": "application/json"}
                 if auth:
                     headers["Authorization"] = "Bearer " + runtime.key
@@ -530,9 +557,7 @@ class DesktopGatewayTest(unittest.TestCase):
                     "messages": [{"role": "user", "content": "private-request-canary"}],
                     "tools": [{"type": "function", "function": {"name": "synthetic"}}],
                 }
-                self.assertEqual(
-                    request("POST", "/v1/chat/completions", payload)[0], 200
-                )
+                self.assertEqual(request("POST", "/v1/chat/completions", payload)[0], 200)
                 self.assertEqual(len(seen), 1)
                 self.assertEqual(seen[0][1], "Bearer provider-secret-canary")
                 self.assertEqual(seen[0][0]["tools"], payload["tools"])
@@ -565,9 +590,7 @@ class DesktopGatewayTest(unittest.TestCase):
                 self.assertEqual(discovery, ["synthetic-small"])
                 runtime.verify_generation(direct, True)
                 self.assertEqual(
-                    runtime.snapshot()["model_states"][c["models"][0]["id"]][
-                        "generation"
-                    ],
+                    runtime.snapshot()["model_states"][c["models"][0]["id"]]["generation"],
                     "verified",
                 )
             finally:

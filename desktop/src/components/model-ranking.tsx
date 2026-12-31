@@ -13,14 +13,12 @@ import type { Config, Model } from "../types";
 import { Button, Card, Field, Input, Select } from "./ui";
 
 const errors: Record<string, string> = {
-  benchmark_key_required:
-    "Ajoutez votre clé Artificial Analysis pour récupérer les scores.",
+  benchmark_key_required: "Ajoutez votre clé Artificial Analysis pour récupérer les scores.",
   benchmark_access_denied:
     "La clé n’a pas accès au catalogue gratuit. Vérifiez-la dans votre compte Artificial Analysis.",
   benchmark_rate_limited:
     "Le quota du benchmark est atteint. Les dernières données sont conservées.",
-  benchmark_unavailable:
-    "Le benchmark est indisponible. Les dernières données sont conservées.",
+  benchmark_unavailable: "Le benchmark est indisponible. Les dernières données sont conservées.",
   benchmark_storage_unavailable:
     "Le cache n’a pas pu être enregistré. Les dernières données sont conservées.",
 };
@@ -119,32 +117,23 @@ export function ModelRanking({
               {data?.version ? ` v${data.version}` : ""}
             </p>
           </div>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void refresh(true)}
-          >
+          <Button variant="secondary" disabled={busy} onClick={() => void refresh(true)}>
             {busy ? "Actualisation…" : "Actualiser le classement"}
           </Button>
         </div>
         <p className="muted">
-          Le niveau aide OMR à choisir un modèle selon la difficulté de la
-          demande ; votre choix manuel reste prioritaire.
+          Le niveau aide OMR à choisir un modèle selon la difficulté de la demande ; votre choix
+          manuel reste prioritaire.
         </p>
         <p role="status">
           {data?.fetched_at
             ? `Données récupérées le ${new Date(data.fetched_at * 1000).toLocaleString("fr-FR")}.`
             : "Aucune donnée de benchmark chargée."}
         </p>
-        {data?.error && (
-          <p role="alert">
-            {errors[data.error] ?? errors.benchmark_unavailable}
-          </p>
-        )}
+        {data?.error && <p role="alert">{errors[data.error] ?? errors.benchmark_unavailable}</p>}
         {Boolean(data?.retry_at) && (
           <p>
-            Prochain accès possible le{" "}
-            {new Date(data!.retry_at * 1000).toLocaleString("fr-FR")}.
+            Prochain accès possible le {new Date(data!.retry_at * 1000).toLocaleString("fr-FR")}.
           </p>
         )}
         <details>
@@ -154,9 +143,8 @@ export function ModelRanking({
               : "Connecter Artificial Analysis"}
           </summary>
           <p className="muted">
-            Utilisez une clé de l’API gratuite pour votre usage interne. Elle
-            reste dans le coffre OS ; aucune conversation ni liste de modèles
-            n’est envoyée au benchmark.
+            Utilisez une clé de l’API gratuite pour votre usage interne. Elle reste dans le coffre
+            OS ; aucune conversation ni liste de modèles n’est envoyée au benchmark.
           </p>
           <Field label="Clé API Artificial Analysis">
             <Input
@@ -220,15 +208,10 @@ export function ModelRanking({
                         <Select
                           aria-label={`Niveau de ${model.upstream}`}
                           value={
-                            model.quality_mode === "benchmark"
-                              ? "benchmark"
-                              : String(model.quality)
+                            model.quality_mode === "benchmark" ? "benchmark" : String(model.quality)
                           }
                           onValueChange={(value) =>
-                            update(
-                              connection.id,
-                              chooseQuality(model, value, record),
-                            )
+                            update(connection.id, chooseQuality(model, value, record))
                           }
                           options={[
                             {
@@ -262,9 +245,7 @@ export function ModelRanking({
             </table>
           </div>
         )}
-        {!rows.length && (
-          <p>Ajoutez des modèles depuis vos fournisseurs pour les classer.</p>
-        )}
+        {!rows.length && <p>Ajoutez des modèles depuis vos fournisseurs pour les classer.</p>}
       </Card>
     </section>
   );

@@ -14,17 +14,17 @@ Le logo produit est `design/originals/upload_3smffdyj.png`. Aucun chiffre, fourn
 
 ## Langage visuel
 
-| Rôle | Sombre | Clair |
-| --- | --- | --- |
-| Fond | `#090d0f` | `#f0f3ea` |
-| Fond secondaire | `#0f1516` | `#e8ede3` |
-| Panneau | `#131a1b` | `#fafcf6` |
+| Rôle               | Sombre    | Clair     |
+| ------------------ | --------- | --------- |
+| Fond               | `#090d0f` | `#f0f3ea` |
+| Fond secondaire    | `#0f1516` | `#e8ede3` |
+| Panneau            | `#131a1b` | `#fafcf6` |
 | Surface secondaire | `#192122` | `#e4ebdf` |
-| Texte | `#f0f3ea` | `#17251e` |
-| Texte secondaire | `#a3afa8` | `#536458` |
-| Action citron | `#cff66a` | `#cff66a` |
-| Survol citron | `#ddff84` | `#ddff84` |
-| Sélection texte | `#cff66a` | `#38551b` |
+| Texte              | `#f0f3ea` | `#17251e` |
+| Texte secondaire   | `#a3afa8` | `#536458` |
+| Action citron      | `#cff66a` | `#cff66a` |
+| Survol citron      | `#ddff84` | `#ddff84` |
+| Sélection texte    | `#cff66a` | `#38551b` |
 
 Le gris secondaire est éclairci par rapport au token landing `#8f9a95` pour les petites légendes desktop. Les contrôles ont des bordures distinctes, un focus visible et des libellés ; couleur seule et animation ne portent aucune information. Sans nouveaux fichiers de fontes licenciés disponibles, utiliser les fontes locales : titres/sans `Segoe UI`, `SF Pro Display`, système ; métadonnées `SFMono-Regular`, `Cascadia Code`, `Consolas`, monospace. Aucune requête de fonte externe.
 

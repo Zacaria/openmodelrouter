@@ -29,9 +29,7 @@ class ContractTests(unittest.TestCase):
             (desktop / "src-tauri/Cargo.lock").write_text("# fixture")
             package = {
                 "version": "0.1.0",
-                "scripts": dict.fromkeys(
-                    ["check", "test", "build", "format:check"], "fixture"
-                ),
+                "scripts": dict.fromkeys(["check", "test", "build", "format:check"], "fixture"),
                 "dependencies": {"react": "19.3.1"},
             }
             package["scripts"]["native:build"] = "tauri build"
@@ -46,16 +44,12 @@ class ContractTests(unittest.TestCase):
             }
             config_path = desktop / "src-tauri/tauri.conf.json"
             config_path.write_text(json.dumps(config))
-            (desktop / "src-tauri/Cargo.toml").write_text(
-                '[package]\nversion = "0.1.0"\n'
-            )
+            (desktop / "src-tauri/Cargo.toml").write_text('[package]\nversion = "0.1.0"\n')
             target = "x86_64-unknown-linux-gnu"
             with (
                 patch.object(ci.platform, "system", return_value="Linux"),
                 patch.object(ci.platform, "machine", return_value="x86_64"),
-                patch.object(
-                    ci.subprocess, "check_output", return_value=f"host: {target}\n"
-                ),
+                patch.object(ci.subprocess, "check_output", return_value=f"host: {target}\n"),
                 patch.object(ci.subprocess, "run"),
             ):
                 self.assertEqual(ci.contract(target, root), "0.1.0")
@@ -73,14 +67,8 @@ class ExecutableTests(unittest.TestCase):
         samples = {
             "aarch64-apple-darwin": struct.pack("<II", 0xFEEDFACF, 0x0100000C),
             "x86_64-apple-darwin": struct.pack("<II", 0xFEEDFACF, 0x01000007),
-            "x86_64-unknown-linux-gnu": b"\x7fELF\x02\x01"
-            + bytes(12)
-            + struct.pack("<H", 62),
-            "x86_64-pc-windows-msvc": b"MZ"
-            + bytes(58)
-            + struct.pack("<I", 64)
-            + b"PE\0\0"
-            + struct.pack("<H", 0x8664),
+            "x86_64-unknown-linux-gnu": b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62),
+            "x86_64-pc-windows-msvc": b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0" + struct.pack("<H", 0x8664),
         }
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "binary"
@@ -96,9 +84,7 @@ class ExecutableTests(unittest.TestCase):
 
     def test_ipc_smoke_rejects_failed_missing_or_secret_output(self):
         good = {"config": {"connections": []}, "port": 12345}
-        reply = "\n".join(
-            json.dumps(x) for x in [{"ok": good}, {"ok": good}, {"ok": True}]
-        )
+        reply = "\n".join(json.dumps(x) for x in [{"ok": good}, {"ok": good}, {"ok": True}])
         ci.check_replies(reply, "synthetic-key")
         for invalid in [
             "",
@@ -112,9 +98,7 @@ class ExecutableTests(unittest.TestCase):
 
     def test_smoke_uses_private_state_no_python_or_path_and_timeout(self):
         good = {"config": {"connections": []}, "port": 12345}
-        reply = "\n".join(
-            json.dumps(x) for x in [{"ok": good}, {"ok": good}, {"ok": True}]
-        )
+        reply = "\n".join(json.dumps(x) for x in [{"ok": good}, {"ok": good}, {"ok": True}])
         with tempfile.TemporaryDirectory() as directory:
             binary = Path(directory) / "binary"
             binary.write_bytes(b"not-executed")
@@ -129,9 +113,7 @@ class ExecutableTests(unittest.TestCase):
                 self.assertFalse(any(k.startswith("PYTHON") for k in kwargs["env"]))
                 self.assertEqual(kwargs["timeout"], 60)
                 commands = [json.loads(x) for x in kwargs["input"].splitlines()]
-                self.assertEqual(
-                    [x["command"] for x in commands], ["init", "snapshot", "shutdown"]
-                )
+                self.assertEqual([x["command"] for x in commands], ["init", "snapshot", "shutdown"])
                 self.assertFalse(commands[-1].get("force", False))
                 self.assertNotEqual(args[0][-1], str(Path.home()))
                 self.assertFalse(Path(args[0][-1]).exists())
@@ -139,9 +121,7 @@ class ExecutableTests(unittest.TestCase):
 
 class PackageTests(unittest.TestCase):
     def test_generated_and_runtime_pyinstaller_notices_do_not_hide_invalid_copies(self):
-        spec = importlib.util.spec_from_file_location(
-            "sidecar_notices", ROOT / "desktop/scripts/sidecar_notices.py"
-        )
+        spec = importlib.util.spec_from_file_location("sidecar_notices", ROOT / "desktop/scripts/sidecar_notices.py")
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -210,7 +190,9 @@ class PackageTests(unittest.TestCase):
             with self.assertRaises(ci.subprocess.CalledProcessError):
                 ci.verify_package(Path("fixture.dmg"), Path("engine"), "aarch64-apple-darwin")
             verify.assert_not_called()
-            self.assertTrue(any(c.args[0][:4] == ["codesign", "--verify", "--deep", "--strict"] for c in run.call_args_list))
+            self.assertTrue(
+                any(c.args[0][:4] == ["codesign", "--verify", "--deep", "--strict"] for c in run.call_args_list)
+            )
 
     def test_macos_embedded_sidecar_strict_signature_is_required(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -238,9 +220,7 @@ class PackageTests(unittest.TestCase):
                 patch.object(ci, "verify_tree", return_value={"ipc": "pass"}) as verify,
             ):
                 ci.verify_package(package, Path("original"), "x86_64-unknown-linux-gnu")
-                self.assertEqual(
-                    verify.call_args.kwargs, {"package_format": "AppImage"}
-                )
+                self.assertEqual(verify.call_args.kwargs, {"package_format": "AppImage"})
 
     def test_relocation_rejects_unpinned_tool_before_execution(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -272,23 +252,17 @@ class PackageTests(unittest.TestCase):
             patch.object(ci.subprocess, "run") as run,
         ):
             with self.assertRaisesRegex(ValueError, "GitHub Actions job"):
-                ci.verify_package(
-                    Path("fixture.exe"), Path("engine.exe"), "x86_64-pc-windows-msvc"
-                )
+                ci.verify_package(Path("fixture.exe"), Path("engine.exe"), "x86_64-pc-windows-msvc")
             run.assert_not_called()
 
     def test_package_tree_requires_notices(self):
         with tempfile.TemporaryDirectory() as directory:
             tree = Path(directory)
             (tree / "omr-engine").write_bytes(b"engine")
-            (tree / "omr-desktop").write_bytes(
-                b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62)
-            )
+            (tree / "omr-desktop").write_bytes(b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62))
             with patch.object(ci, "smoke", return_value={"ipc": "pass"}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaisesRegex(ValueError, "license"):
-                    ci.verify_tree(
-                        tree, tree / "omr-engine", "x86_64-unknown-linux-gnu"
-                    )
+                    ci.verify_tree(tree, tree / "omr-engine", "x86_64-unknown-linux-gnu")
 
     def test_package_tree_requires_native_app_executable(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -296,9 +270,7 @@ class PackageTests(unittest.TestCase):
             (tree / "omr-engine").write_bytes(b"engine")
             with patch.object(ci, "smoke", return_value={"ipc": "pass"}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaisesRegex(ValueError, "application executable"):
-                    ci.verify_tree(
-                        tree, tree / "omr-engine", "x86_64-unknown-linux-gnu"
-                    )
+                    ci.verify_tree(tree, tree / "omr-engine", "x86_64-unknown-linux-gnu")
 
     def test_bundle_selection_requires_exactly_one_of_every_format(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -324,18 +296,14 @@ class PackageTests(unittest.TestCase):
             package.mkdir()
             for name in ci.LICENSES:
                 (package / name).write_text("fixture license")
-            (package / "omr-desktop").write_bytes(
-                b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62)
-            )
+            (package / "omr-desktop").write_bytes(b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62))
             with self.assertRaises(ValueError):
                 ci.verify_tree(package, expected, "x86_64-unknown-linux-gnu")
             sidecar = package / "omr-engine"
             sidecar.write_bytes(b"frozen-engine")
             with patch.object(ci, "smoke", return_value={"ipc": "pass"}):
                 result = ci.verify_tree(package, expected, "x86_64-unknown-linux-gnu")
-                self.assertEqual(
-                    result["sha256"], hashlib.sha256(b"frozen-engine").hexdigest()
-                )
+                self.assertEqual(result["sha256"], hashlib.sha256(b"frozen-engine").hexdigest())
                 sidecar.write_bytes(b"changed")
                 with self.assertRaises(ValueError):
                     ci.verify_tree(package, expected, "x86_64-unknown-linux-gnu")
@@ -381,9 +349,7 @@ class PackageTests(unittest.TestCase):
                         }
                     )
                 )
-                (dest / "SHA256SUMS").write_text(
-                    "".join(f"{p['sha256']}  {p['name']}\n" for p in packages)
-                )
+                (dest / "SHA256SUMS").write_text("".join(f"{p['sha256']}  {p['name']}\n" for p in packages))
             self.assertEqual(len(ci.verify_download(root, "a" * 40)), 4)
             with self.assertRaises(ValueError):
                 ci.verify_download(root, "b" * 40)
@@ -443,7 +409,7 @@ class WorkflowTests(unittest.TestCase):
         prerequisite = """      - name: Setup Node for the pinned provider adapter
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.21.0'
+          node-version: "24.21.0"
       - name: Build pi-ai transport (synthetic tests; no credentials)
         run: |
           python -m pip install --require-hashes --only-binary=:all: -r desktop/sidecar-requirements.txt

@@ -1,4 +1,5 @@
 """Regenerate the supplied logo's site derivatives; requires Pillow, not used at build."""
+
 from pathlib import Path
 
 from PIL import Image
@@ -12,7 +13,5 @@ with Image.open(SITE / "brand/originals/upload_3smffdyj.png") as original:
     assets = SITE / "assets"
     assets.mkdir(exist_ok=True)
     for size in (32, 128):
-        image.resize((size, size), Image.Resampling.LANCZOS).save(
-            assets / f"logo-{size}.png", optimize=True
-        )
+        image.resize((size, size), Image.Resampling.LANCZOS).save(assets / f"logo-{size}.png", optimize=True)
     image.save(SITE / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])

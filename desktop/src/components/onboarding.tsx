@@ -20,10 +20,7 @@ export function readOnboarding(): { open: boolean; step: number } | null {
     return null;
   }
 }
-export function writeOnboarding(
-  open: boolean,
-  step = readOnboarding()?.step ?? 0,
-) {
+export function writeOnboarding(open: boolean, step = readOnboarding()?.step ?? 0) {
   try {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({ open, step }));
   } catch {
@@ -42,9 +39,7 @@ export function deciderTarget(config?: Config) {
         model: d.model,
         ...(d.mode ? { mode: d.mode } : {}),
         ...(d.protocol ? { protocol: d.protocol } : {}),
-        ...(d.conversation !== undefined
-          ? { conversation: d.conversation }
-          : {}),
+        ...(d.conversation !== undefined ? { conversation: d.conversation } : {}),
       }
     : null;
 }
@@ -81,10 +76,7 @@ export function DeciderPanel({
   busy: boolean;
   change: (config: Config) => void;
   grant: (target: Grant) => void;
-  act: <T>(
-    action: () => Promise<T>,
-    success?: string,
-  ) => Promise<T | undefined>;
+  act: <T>(action: () => Promise<T>, success?: string) => Promise<T | undefined>;
 }) {
   const d = config.decider;
   const [downloadConsent, setDownloadConsent] = useState(false);
@@ -101,8 +93,7 @@ export function DeciderPanel({
             : {
                 mode: value as "byok" | "server",
                 protocol: "chat-json",
-                connection:
-                  config.connections.find((c) => !c.subscription)?.id ?? "",
+                connection: config.connections.find((c) => !c.subscription)?.id ?? "",
                 model: "",
                 consent: false,
               },
@@ -111,8 +102,7 @@ export function DeciderPanel({
     <Card>
       <h2>Décideur</h2>
       <p>
-        Le décideur classe la demande pour choisir un modèle. L’accès direct
-        fonctionne sans lui.
+        Le décideur classe la demande pour choisir un modèle. L’accès direct fonctionne sans lui.
       </p>
       <Field label="Mode du décideur">
         <Select
@@ -162,8 +152,7 @@ export function DeciderPanel({
                     ...config,
                     decider: {
                       ...d,
-                      protocol: value as
-                        "chat-json" | "jev" | "imajev" | "ollama-systemone",
+                      protocol: value as "chat-json" | "jev" | "imajev" | "ollama-systemone",
                       model: value === "jev" ? "jev-1.13.0" : "",
                     },
                   })
@@ -229,17 +218,15 @@ export function DeciderPanel({
           )}
           {d?.protocol === "imajev" && (
             <p className="muted">
-              Le serveur Imajev doit charger son véritable décodeur de
-              décisions, pas une API chat Ollama. OMR utilise /systemone et
-              refuse les abstentions ou une probabilité « unknown » supérieure à
-              0,25. Les poids Imajev ne sont pas gérés ni qualifiés ici.
+              Le serveur Imajev doit charger son véritable décodeur de décisions, pas une API chat
+              Ollama. OMR utilise /systemone et refuse les abstentions ou une probabilité « unknown
+              » supérieure à 0,25. Les poids Imajev ne sont pas gérés ni qualifiés ici.
             </p>
           )}
           {d?.protocol === "ollama-systemone" && (
             <p className="muted">
-              Pour un modèle de décision natif Ollama, comme d3:4b. OMR utilise
-              /systemone ; une abstention ou une réponse invalide refuse le
-              routage.
+              Pour un modèle de décision natif Ollama, comme d3:4b. OMR utilise /systemone ; une
+              abstention ou une réponse invalide refuse le routage.
             </p>
           )}
         </details>
@@ -252,25 +239,21 @@ export function DeciderPanel({
             </Badge>
           </div>
           <p>
-            Le modèle est téléchargé sur cet appareil sans envoyer vos messages.
-            Aucun démarrage automatique. Arrêter interrompt les décisions
-            locales en cours.
-            {managed?.supported === false &&
-              " Le mode géré est indisponible sur cet appareil."}
+            Le modèle est téléchargé sur cet appareil sans envoyer vos messages. Aucun démarrage
+            automatique. Arrêter interrompt les décisions locales en cours.
+            {managed?.supported === false && " Le mode géré est indisponible sur cet appareil."}
           </p>
           <details>
             <summary>Détails techniques</summary>
             <p className="muted">
-              s1d1 ONNX INT8 · révision dac13b5 · CPU. Six fichiers publics
-              téléchargés depuis Hugging Face et vérifiés par SHA-256. Messages
-              utilisateur textuels, 1024 tokens maximum. Les seuils de
-              complexité sont expérimentaux et ne garantissent pas la qualité.
+              s1d1 ONNX INT8 · révision dac13b5 · CPU. Six fichiers publics téléchargés depuis
+              Hugging Face et vérifiés par SHA-256. Messages utilisateur textuels, 1024 tokens
+              maximum. Les seuils de complexité sont expérimentaux et ne garantissent pas la
+              qualité.
             </p>
           </details>
           <p aria-live="polite">
-            {managed?.downloaded_bytes
-              ? `${managed.downloaded_bytes} octets reçus`
-              : ""}
+            {managed?.downloaded_bytes ? `${managed.downloaded_bytes} octets reçus` : ""}
             {managed?.error ? ` · ${errorMessage(managed.error)}` : ""}
           </p>
           <Switch
@@ -310,9 +293,7 @@ export function DeciderPanel({
                 ["absent", "downloading"].includes(managed.status)
               }
               onClick={() =>
-                void act(() =>
-                  command({ command: "managed", request: { action: "start" } }),
-                )
+                void act(() => command({ command: "managed", request: { action: "start" } }))
               }
             >
               Démarrer le modèle géré
@@ -349,8 +330,8 @@ export function DeciderPanel({
         />
       )}
       <p className="muted">
-        Enregistrer ne lance aucun test. Le test envoie la question publique «
-        What is the capital of France? » au décideur sélectionné.
+        Enregistrer ne lance aucun test. Le test envoie la question publique « What is the capital
+        of France? » au décideur sélectionné.
       </p>
       <Button
         variant="secondary"
@@ -389,14 +370,9 @@ export function Onboarding({
   grant: (target: Grant) => void;
   persist: Persist;
   close: () => void;
-  act: <T>(
-    action: () => Promise<T>,
-    success?: string,
-  ) => Promise<T | undefined>;
+  act: <T>(action: () => Promise<T>, success?: string) => Promise<T | undefined>;
 }) {
-  const [step, setStep] = useState(
-    () => readOnboarding()?.step ?? initialStep(config),
-  );
+  const [step, setStep] = useState(() => readOnboarding()?.step ?? initialStep(config));
   useEffect(() => {
     writeOnboarding(true, step);
   }, [step]);
@@ -432,10 +408,7 @@ export function Onboarding({
     };
     const next = {
       ...config,
-      connections: [
-        ...config.connections.filter((item) => item.id !== c.id),
-        c,
-      ],
+      connections: [...config.connections.filter((item) => item.id !== c.id), c],
     };
     if (!(await persist(next))) return;
     setConnectionId(c.id);
@@ -458,12 +431,7 @@ export function Onboarding({
     setModel("");
     if (respondent) setStep(1);
   }
-  const titles = [
-    "Modèles répondants",
-    "Décideur",
-    "Routage",
-    "Test explicite",
-  ];
+  const titles = ["Modèles répondants", "Décideur", "Routage", "Test explicite"];
   return (
     <section aria-label="Premier démarrage" className="stack">
       <Card>
@@ -477,8 +445,8 @@ export function Onboarding({
           </Button>
         </div>
         <p>
-          Les réglages enregistrés sont conservés. Aucun appel, téléchargement
-          ou test ne démarre à votre place.
+          Les réglages enregistrés sont conservés. Aucun appel, téléchargement ou test ne démarre à
+          votre place.
         </p>
         <nav aria-label="Étapes de configuration" className="actions">
           {titles.map((title, index) => (
@@ -527,10 +495,7 @@ export function Onboarding({
             {step === 0 && (
               <>
                 <Field label="Modèle répondant · identifiant exact">
-                  <Input
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                  />
+                  <Input value={model} onChange={(e) => setModel(e.target.value)} />
                 </Field>
                 <Field label="Qualité déclarée du répondant">
                   <Select
@@ -556,23 +521,16 @@ export function Onboarding({
           </div>
           {url.trim().toLowerCase().startsWith("http://") && (
             <p className="muted">
-              HTTP ne chiffre ni les requêtes ni la clé API. Utilisez HTTPS sur
-              un réseau non fiable.
+              HTTP ne chiffre ni les requêtes ni la clé API. Utilisez HTTPS sur un réseau non
+              fiable.
             </p>
           )}
           {localError && <p role="alert">{localError}</p>}
           <Button
-            disabled={
-              busy ||
-              !name.trim() ||
-              !url.trim() ||
-              (step === 0 && !model.trim())
-            }
+            disabled={busy || !name.trim() || !url.trim() || (step === 0 && !model.trim())}
             onClick={() => void addConnection(step === 0)}
           >
-            {step === 0
-              ? "Enregistrer le répondant"
-              : "Enregistrer la connexion du décideur"}
+            {step === 0 ? "Enregistrer le répondant" : "Enregistrer la connexion du décideur"}
           </Button>
           <ul>
             {state.config.connections.flatMap((c) =>
@@ -628,15 +586,12 @@ export function Onboarding({
             <Input
               type="number"
               value={config.context_tokens}
-              onChange={(e) =>
-                change({ ...config, context_tokens: Number(e.target.value) })
-              }
+              onChange={(e) => change({ ...config, context_tokens: Number(e.target.value) })}
             />
           </Field>
           <p>
-            Économie, Équilibré et Qualité respectent un plancher de qualité.
-            Sans décideur consenti, utilisez une route directe. Les cycles
-            d’outils restent attachés au répondant.
+            Économie, Équilibré et Qualité respectent un plancher de qualité. Sans décideur
+            consenti, utilisez une route directe. Les cycles d’outils restent attachés au répondant.
           </p>
           <Button
             disabled={busy}
@@ -652,8 +607,8 @@ export function Onboarding({
         <Card>
           <h2>Lancer un test, explicitement</h2>
           <p>
-            Chaque clic ci-dessous envoie une requête. Une API distante peut la
-            facturer. Aucun test n’est exécuté à l’ouverture de cette étape.
+            Chaque clic ci-dessous envoie une requête. Une API distante peut la facturer. Aucun test
+            n’est exécuté à l’ouverture de cette étape.
           </p>
           {config.connections.flatMap((c) =>
             c.models

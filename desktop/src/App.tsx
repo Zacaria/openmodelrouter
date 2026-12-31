@@ -18,16 +18,7 @@ import {
   ShieldCheck,
   Unplug,
 } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Card,
-  Field,
-  Input,
-  Modal,
-  Select,
-  Switch,
-} from "./components/ui";
+import { Badge, Button, Card, Field, Input, Modal, Select, Switch } from "./components/ui";
 import { version } from "../package.json";
 import { command, errorMessage } from "./api";
 import { useErrorToast, useNotify } from "./notifications";
@@ -77,10 +68,9 @@ export function ReasoningEffortSettings({
     <Card>
       <h2>Niveau de réflexion</h2>
       <p>
-        Celui de l’agent : OMR transmet au modèle choisi l’effort demandé par
-        Codex, Hermes ou Claude Code. Choisi par OMR : le décideur choisit
-        l’effort de chaque demande. Si le décideur n’en choisit pas, celui de
-        l’agent est transmis.
+        Celui de l’agent : OMR transmet au modèle choisi l’effort demandé par Codex, Hermes ou
+        Claude Code. Choisi par OMR : le décideur choisit l’effort de chaque demande. Si le décideur
+        n’en choisit pas, celui de l’agent est transmis.
       </p>
       <Field label="Effort transmis au modèle">
         <Select
@@ -112,23 +102,8 @@ const pages = [
   "Réglages",
 ] as const;
 type Page = (typeof pages)[number];
-const everydayPages: Page[] = [
-  "État",
-  "Fournisseurs",
-  "Chat",
-  "Consommation",
-  "Réglages",
-];
-const pageIcons = [
-  Activity,
-  Unplug,
-  GitBranch,
-  Layers,
-  MessageSquare,
-  Gauge,
-  Search,
-  Settings2,
-];
+const everydayPages: Page[] = ["État", "Fournisseurs", "Chat", "Consommation", "Réglages"];
+const pageIcons = [Activity, Unplug, GitBranch, Layers, MessageSquare, Gauge, Search, Settings2];
 const descriptions: Record<Page, string> = {
   État: "Le routage, sur votre appareil.",
   Fournisseurs: "Vos connexions. Vos modèles.",
@@ -151,24 +126,18 @@ export function AttentionNeeded({
   const failed = state.config.connections.filter(
     (c) => state.connection_states[c.id]?.discovery === "failed",
   );
-  const decider =
-    state.config.connections.length > 0 && !state.config.decider?.consent;
+  const decider = state.config.connections.length > 0 && !state.config.decider?.consent;
   if (!decider && !failed.length) return null;
   return (
     <Card className="attention">
       <h2>À régler</h2>
       {decider && (
         <Button variant="ghost" onClick={() => navigate("Profils & règles")}>
-          Les profils automatiques attendent un décideur{" "}
-          <ArrowRight size={14} />
+          Les profils automatiques attendent un décideur <ArrowRight size={14} />
         </Button>
       )}
       {failed.map((c) => (
-        <Button
-          key={c.id}
-          variant="ghost"
-          onClick={() => navigate("Fournisseurs")}
-        >
+        <Button key={c.id} variant="ghost" onClick={() => navigate("Fournisseurs")}>
           {c.name} ne répond pas <ArrowRight size={14} />
         </Button>
       ))}
@@ -276,10 +245,7 @@ export default function App() {
     }
   }, []);
   useEffect(() => {
-    const id = setInterval(
-      () => void refresh(),
-      state?.prices.refreshing ? 1000 : 4000,
-    );
+    const id = setInterval(() => void refresh(), state?.prices.refreshing ? 1000 : 4000);
     return () => clearInterval(id);
   }, [refresh, state?.prices.refreshing]);
   useEffect(() => {
@@ -303,9 +269,7 @@ export default function App() {
   }, [state, draft, autosave.reset]);
   useEffect(() => () => autosave.dispose(), [autosave]);
   useEffect(() => {
-    const unlisten = listen("quit-requested", () => setQuitOpen(true)).catch(
-      () => () => {},
-    );
+    const unlisten = listen("quit-requested", () => setQuitOpen(true)).catch(() => () => {});
     const navigation = listen<string>("navigate", (event) => {
       if (pages.includes(event.payload as Page)) setPage(event.payload as Page);
     }).catch(() => () => {});
@@ -340,9 +304,7 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const result = await (leaving
-        ? autosave.leave(action)
-        : autosave.run(action));
+      const result = await (leaving ? autosave.leave(action) : autosave.run(action));
       await refresh();
       if (success) notify(success);
       return result;
@@ -385,9 +347,7 @@ export default function App() {
       setBusy(false);
     }
   };
-  const models =
-    state?.config.connections.flatMap((c) => c.models.map((m) => ({ c, m }))) ??
-    [];
+  const models = state?.config.connections.flatMap((c) => c.models.map((m) => ({ c, m }))) ?? [];
   const receipts = state?.receipts ?? [];
   async function loadConfigFile() {
     if (dirty || reloadLock.current) return;
@@ -406,9 +366,7 @@ export default function App() {
         setDraft(structuredClone(next.config));
         setBaseRevision(next.revision);
         consentFor.current = null;
-        notify(
-          "Fichier chargé. Les prochaines demandes utilisent ces réglages.",
-        );
+        notify("Fichier chargé. Les prochaines demandes utilisent ces réglages.");
       });
     } finally {
       reloadLock.current = false;
@@ -428,9 +386,7 @@ export default function App() {
       : null;
     edit({
       ...current,
-      connections: current.connections.map((c) =>
-        c.id === connection.id ? connection : c,
-      ),
+      connections: current.connections.map((c) => (c.id === connection.id ? connection : c)),
       baseline: baseline ? null : current.baseline,
     });
     if (removed.length)
@@ -444,9 +400,7 @@ export default function App() {
           run: () => {
             const latest = draftRef.current;
             if (!latest) return;
-            const target = latest.connections.find(
-              (c) => c.id === connection.id,
-            );
+            const target = latest.connections.find((c) => c.id === connection.id);
             if (!target) return;
             const models = [...target.models];
             for (const { model, index } of removed)
@@ -469,8 +423,7 @@ export default function App() {
     const index = current.connections.findIndex((c) => c.id === id);
     if (index < 0) return;
     const connection = clone(current.connections[index]);
-    const decider =
-      current.decider?.connection === id ? clone(current.decider) : null;
+    const decider = current.decider?.connection === id ? clone(current.decider) : null;
     const baseline = connection.models.some((m) => m.id === current.baseline)
       ? current.baseline
       : null;
@@ -481,31 +434,21 @@ export default function App() {
       decider: decider ? null : current.decider,
       baseline: baseline ? null : current.baseline,
     });
-    notify(
-      `${connection.name} retirée. Sa clé reste dans le coffre OS.`,
-      "success",
-      {
-        label: "Annuler",
-        run: () => {
-          const latest = draftRef.current;
-          if (!latest || latest.connections.some((c) => c.id === id)) return;
-          const restoringDecider = !!decider && !latest.decider;
-          const next = restoreConnection(
-            latest,
-            connection,
-            index,
-            decider,
-            baseline,
-          );
-          if (restoringDecider && grant) consentFor.current = grant;
-          edit(next, restoringDecider);
-          if (restoringDecider && grant) {
-            consentFor.current = grant;
-            autosave.edit(next, grant);
-          }
-        },
+    notify(`${connection.name} retirée. Sa clé reste dans le coffre OS.`, "success", {
+      label: "Annuler",
+      run: () => {
+        const latest = draftRef.current;
+        if (!latest || latest.connections.some((c) => c.id === id)) return;
+        const restoringDecider = !!decider && !latest.decider;
+        const next = restoreConnection(latest, connection, index, decider, baseline);
+        if (restoringDecider && grant) consentFor.current = grant;
+        edit(next, restoringDecider);
+        if (restoringDecider && grant) {
+          consentFor.current = grant;
+          autosave.edit(next, grant);
+        }
       },
-    );
+    });
   };
   const [selected, setSelected] = useState<Receipt>();
   const [period, setPeriod] = useState(30);
@@ -514,14 +457,10 @@ export default function App() {
     (r) =>
       r.timestamp * 1000 >= Date.now() - period * 86400000 &&
       (mode === "all" ||
-        (mode === "direct" || mode === "native"
-          ? r.mode === mode
-          : r.profile === mode)),
+        (mode === "direct" || mode === "native" ? r.mode === mode : r.profile === mode)),
   );
   const totals = usageTotals(filtered.filter((r) => r.mode !== "native"));
-  const comparisons = comparisonTotals(
-    filtered.filter((r) => r.mode !== "native"),
-  );
+  const comparisons = comparisonTotals(filtered.filter((r) => r.mode !== "native"));
   function navigationItem(name: Page) {
     const Icon = pageIcons[pages.indexOf(name)];
     return (
@@ -544,13 +483,7 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <img
-            className="brand-icon"
-            src="/brand/app-128.png"
-            alt=""
-            width="40"
-            height="40"
-          />
+          <img className="brand-icon" src="/brand/app-128.png" alt="" width="40" height="40" />
           <div>
             <b>Open Model Router</b>
             <small>ESPACE LOCAL</small>
@@ -558,14 +491,9 @@ export default function App() {
         </div>
         <nav aria-label="Navigation principale">
           {everydayPages.map(navigationItem)}
-          <details
-            className="nav-advanced"
-            open={!everydayPages.includes(page)}
-          >
+          <details className="nav-advanced" open={!everydayPages.includes(page)}>
             <summary>Avancé</summary>
-            {pages
-              .filter((name) => !everydayPages.includes(name))
-              .map(navigationItem)}
+            {pages.filter((name) => !everydayPages.includes(name)).map(navigationItem)}
           </details>
         </nav>
         <div className="sidebar-bottom">
@@ -609,11 +537,7 @@ export default function App() {
           </div>
         </header>
         {tour !== null && state && (
-          <SetupTour
-            initialStep={tour}
-            navigate={setPage}
-            close={() => setTour(null)}
-          />
+          <SetupTour initialStep={tour} navigate={setPage} close={() => setTour(null)} />
         )}
         <div className="page-intro">
           <h1>{page === "État" ? "Votre routage, en un regard." : page}</h1>
@@ -622,9 +546,8 @@ export default function App() {
 
         {state?.receipt_storage === "unavailable" && (
           <div className="alert error" role="alert">
-            Le stockage des reçus est indisponible. Les mesures restent en
-            mémoire et peuvent être perdues à la fermeture. Vérifiez l’espace et
-            les droits du dossier de l’application.
+            Le stockage des reçus est indisponible. Les mesures restent en mémoire et peuvent être
+            perdues à la fermeture. Vérifiez l’espace et les droits du dossier de l’application.
           </div>
         )}
 
@@ -639,17 +562,11 @@ export default function App() {
                   error: "Réglages non enregistrés",
                 }[saveStatus]
               }
-              {dirty && state?.revision !== baseRevision
-                ? " · une autre révision existe"
-                : ""}
+              {dirty && state?.revision !== baseRevision ? " · une autre révision existe" : ""}
             </span>
             {saveError && <span role="alert">{saveError}</span>}
             {dirty && (
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void reload()}
-              >
+              <Button variant="ghost" disabled={busy} onClick={() => void reload()}>
                 Abandonner le brouillon
               </Button>
             )}
@@ -663,9 +580,7 @@ export default function App() {
         {!state || !draft ? (
           <Card className="empty" role="status" aria-busy={!error}>
             <Unplug size={32} />
-            <h2>
-              {error ? "Le moteur ne répond pas" : "Démarrage du moteur…"}
-            </h2>
+            <h2>{error ? "Le moteur ne répond pas" : "Démarrage du moteur…"}</h2>
             {error && (
               <>
                 <p>Réessayez ou quittez OMR Desktop avant de le relancer.</p>
@@ -700,23 +615,12 @@ export default function App() {
                 <AttentionNeeded state={state} navigate={setPage} />
                 <div className="overview-heading">
                   <section className="service-strip" aria-label="État du service">
-                    <span
-                      className={
-                        healthy ? "service-state" : "service-state unavailable"
-                      }
-                    >
+                    <span className={healthy ? "service-state" : "service-state unavailable"}>
                       <CircleDot size={15} />
                       {healthy ? "Moteur disponible" : "Moteur indisponible"}
                     </span>
-                    <span>
-                      {plural(state.config.connections.length, "fournisseur")}
-                    </span>
-                    <span>
-                      {plural(
-                        models.filter(({ m }) => m.enabled).length,
-                        "modèle",
-                      )}
-                    </span>
+                    <span>{plural(state.config.connections.length, "fournisseur")}</span>
+                    <span>{plural(models.filter(({ m }) => m.enabled).length, "modèle")}</span>
                     <span title="Fermer la fenêtre n’arrête pas les demandes">
                       {state.active} en cours
                     </span>
@@ -732,34 +636,21 @@ export default function App() {
                       }}
                     >
                       <MessageSquare size={15} />
-                      {state.config.connections.length
-                        ? "Ouvrir le Chat"
-                        : "Configurer OMR"}
+                      {state.config.connections.length ? "Ouvrir le Chat" : "Configurer OMR"}
                       <ArrowRight size={14} />
                     </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => setPage("Fournisseurs")}
-                    >
+                    <Button variant="secondary" onClick={() => setPage("Fournisseurs")}>
                       <Plus size={15} />
                       Ajouter un fournisseur
                     </Button>
                   </div>
                 </div>
-                <Topology
-                  config={state.config}
-                  receipts={receipts}
-                  revision={state.revision}
-                />
+                <Topology config={state.config} receipts={receipts} revision={state.revision} />
                 <div className="columns overview-panels">
                   <Card>
                     <div className="section-heading">
                       <h2>Activité récente</h2>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setPage("Inspecteur")}
-                      >
+                      <Button variant="ghost" size="sm" onClick={() => setPage("Inspecteur")}>
                         Tout voir <ArrowRight size={14} />
                       </Button>
                     </div>
@@ -768,14 +659,10 @@ export default function App() {
                         <Activity size={25} />
                         <h3>Aucune demande observée</h3>
                         <p>
-                          Essayez un modèle dans le Chat. Les reçus apparaîtront
-                          ici, sans enregistrer le contenu de vos échanges.
+                          Essayez un modèle dans le Chat. Les reçus apparaîtront ici, sans
+                          enregistrer le contenu de vos échanges.
                         </p>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setPage("Chat")}
-                        >
+                        <Button variant="secondary" size="sm" onClick={() => setPage("Chat")}>
                           Ouvrir le Chat
                           <ArrowRight size={14} />
                         </Button>
@@ -800,8 +687,7 @@ export default function App() {
                             <span>
                               <b>
                                 {row.native ? `${row.native.action} · ` : ""}
-                                {row.model_requested ||
-                                  "Modèle non sélectionné"}
+                                {row.model_requested || "Modèle non sélectionné"}
                               </b>
                               <small>
                                 {row.mode === "direct"
@@ -810,9 +696,7 @@ export default function App() {
                                     ? profileLabel(row.profile)
                                     : "Automatique"}{" "}
                                 · {statusLabel(row.status)} ·{" "}
-                                {new Date(
-                                  row.timestamp * 1000,
-                                ).toLocaleTimeString("fr-FR", {
+                                {new Date(row.timestamp * 1000).toLocaleTimeString("fr-FR", {
                                   hour: "2-digit",
                                   minute: "2-digit",
                                 })}
@@ -831,10 +715,7 @@ export default function App() {
                     <div className="connection-list">
                       {state.config.connections.length ? (
                         state.config.connections.map((connection) => (
-                          <div
-                            className="connection-summary"
-                            key={connection.id}
-                          >
+                          <div className="connection-summary" key={connection.id}>
                             <span className="connection-icon">
                               <Unplug size={17} />
                             </span>
@@ -842,9 +723,7 @@ export default function App() {
                               <strong>{connection.name}</strong>
                               <small>
                                 {plural(
-                                  connection.models.filter(
-                                    (model) => model.enabled,
-                                  ).length,
+                                  connection.models.filter((model) => model.enabled).length,
                                   "modèle autorisé",
                                   "modèles autorisés",
                                 )}
@@ -853,16 +732,13 @@ export default function App() {
                             <Badge
                               tone={
                                 { reachable: "good", failed: "warn" }[
-                                  state.connection_states[connection.id]
-                                    ?.discovery ?? ""
+                                  state.connection_states[connection.id]?.discovery ?? ""
                                 ] ?? ""
                               }
                             >
-                              {state.connection_states[connection.id]
-                                ?.discovery === "reachable"
+                              {state.connection_states[connection.id]?.discovery === "reachable"
                                 ? "Joignable"
-                                : state.connection_states[connection.id]
-                                      ?.discovery === "failed"
+                                : state.connection_states[connection.id]?.discovery === "failed"
                                   ? "Ne répond pas"
                                   : "Non testée"}
                             </Badge>
@@ -870,16 +746,12 @@ export default function App() {
                         ))
                       ) : (
                         <p>
-                          Aucun fournisseur. Ajoutez votre serveur local ou
-                          votre API pour commencer.
+                          Aucun fournisseur. Ajoutez votre serveur local ou votre API pour
+                          commencer.
                         </p>
                       )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setPage("Fournisseurs")}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setPage("Fournisseurs")}>
                       Gérer les fournisseurs <ArrowRight size={14} />
                     </Button>
                   </Card>
@@ -894,19 +766,12 @@ export default function App() {
                         <h2>Accès sur cet appareil</h2>
                         <ShieldCheck size={18} />
                       </div>
-                      <p>
-                        Chat Completions, Responses ou Messages. Accès limité à
-                        cet appareil.
-                      </p>
+                      <p>Chat Completions, Responses ou Messages. Accès limité à cet appareil.</p>
                       <Field label="URL de base">
-                        <Input
-                          readOnly
-                          value={`http://127.0.0.1:${state.port}/v1`}
-                        />
+                        <Input readOnly value={`http://127.0.0.1:${state.port}/v1`} />
                       </Field>
                       <p className="muted">
-                        La clé et le port changent au redémarrage. Ne partagez
-                        pas la clé.
+                        La clé et le port changent au redémarrage. Ne partagez pas la clé.
                       </p>
                       <Button
                         variant="secondary"
@@ -931,18 +796,14 @@ export default function App() {
                             value={credentials.key}
                             onFocus={(e) => e.currentTarget.select()}
                           />
-                          <Button
-                            variant="ghost"
-                            onClick={() => setCredentials(undefined)}
-                          >
+                          <Button variant="ghost" onClick={() => setCredentials(undefined)}>
                             Masquer
                           </Button>
                         </Field>
                       )}
                       <p className="muted">
-                        Continuité : envoyez X-OMR-Session avec un UUID par
-                        conversation. Sans cet en-tête, chaque demande est
-                        indépendante.
+                        Continuité : envoyez X-OMR-Session avec un UUID par conversation. Sans cet
+                        en-tête, chaque demande est indépendante.
                       </p>
                     </Card>
                     <Card>
@@ -963,10 +824,7 @@ export default function App() {
                             : "Non configuré · profils bloqués"}
                         </dd>
                       </dl>
-                      <Button
-                        variant="secondary"
-                        onClick={() => setPage("Profils & règles")}
-                      >
+                      <Button variant="secondary" onClick={() => setPage("Profils & règles")}>
                         Modifier les règles <ArrowRight size={16} />
                       </Button>
                     </Card>
@@ -975,16 +833,12 @@ export default function App() {
                 </details>
               </>
             )}
-            {page === "Chat" && (
-              <ChatPlayground config={state.config} revision={state.revision} />
-            )}
+            {page === "Chat" && <ChatPlayground config={state.config} revision={state.revision} />}
             {page === "Réglages" && (
               <>
                 <Card>
                   <h2>Apparence</h2>
-                  <p>
-                    Le thème système suit les préférences de votre appareil.
-                  </p>
+                  <p>Le thème système suit les préférences de votre appareil.</p>
                   <Field label="Thème de l’interface">
                     <Select
                       value={theme}
@@ -996,15 +850,12 @@ export default function App() {
                       ]}
                     />
                   </Field>
-                  <small>
-                    Le choix manuel reste actif jusqu’au prochain lancement.
-                  </small>
+                  <small>Le choix manuel reste actif jusqu’au prochain lancement.</small>
                 </Card>
                 <Card>
                   <h2>Fonctionnement en arrière-plan</h2>
                   <p>
-                    {typeof navigator !== "undefined" &&
-                    /Linux/i.test(navigator.userAgent)
+                    {typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent)
                       ? "Sous Linux, fermer minimise la fenêtre."
                       : "La fenêtre est masquée si l’icône système est disponible ; sinon, l’arrêt est proposé avec confirmation."}
                   </p>
@@ -1020,9 +871,7 @@ export default function App() {
                     }
                   />
                   {autostart === undefined && (
-                    <p className="muted">
-                      OMR n’a pas pu lire ce réglage sur cet appareil.
-                    </p>
+                    <p className="muted">OMR n’a pas pu lire ce réglage sur cet appareil.</p>
                   )}
                 </Card>
                 <ReasoningEffortSettings draft={draft} edit={edit} />
@@ -1142,10 +991,7 @@ export default function App() {
                     <div className="empty">
                       <Gauge size={30} />
                       <h3>Aucune consommation observée</h3>
-                      <p>
-                        Les appels de vos clients et les tests explicites
-                        apparaîtront ici.
-                      </p>
+                      <p>Les appels de vos clients et les tests explicites apparaîtront ici.</p>
                     </div>
                   </Card>
                 )}
@@ -1172,20 +1018,14 @@ export default function App() {
                         </div>
                       </div>
                       <p className="muted">
-                        Référence configurée · écart :{" "}
-                        {money(comparisons.difference)} ·{" "}
-                        {plural(
-                          comparisons.measured,
-                          "reçu comparable",
-                          "reçus comparables",
-                        )}
-                        , hors décideur.
+                        Référence configurée · écart : {money(comparisons.difference)} ·{" "}
+                        {plural(comparisons.measured, "reçu comparable", "reçus comparables")}, hors
+                        décideur.
                       </p>
                       <p className="muted">
-                        Cache et raisonnement ne sont pas ajoutés aux totaux. Un
-                        écart négatif signifie que le modèle choisi est plus
-                        cher que la référence. Les tarifs cache inconnus ne sont
-                        pas déduits.
+                        Cache et raisonnement ne sont pas ajoutés aux totaux. Un écart négatif
+                        signifie que le modèle choisi est plus cher que la référence. Les tarifs
+                        cache inconnus ne sont pas déduits.
                       </p>
                     </Card>
                     <Card>
@@ -1194,10 +1034,7 @@ export default function App() {
                         <div className="empty">
                           <Gauge size={30} />
                           <h3>Aucune consommation observée</h3>
-                          <p>
-                            Les appels de vos clients et les tests explicites
-                            apparaîtront ici.
-                          </p>
+                          <p>Les appels de vos clients et les tests explicites apparaîtront ici.</p>
                         </div>
                       ) : (
                         <div className="table-scroll">
@@ -1212,52 +1049,42 @@ export default function App() {
                               </tr>
                             </thead>
                             <tbody>
-                              {routeStats(
-                                filtered.filter((r) => r.mode !== "native"),
-                              ).map((group) => (
-                                <tr key={group.key}>
-                                  <td>
-                                    <b>{group.model}</b>
-                                    <small>{group.confirmed}</small>
-                                    <small>
-                                      {state.config.connections.find(
-                                        (c) =>
-                                          c.id === group.rows[0].connection,
-                                      )?.name ?? "Connexion inconnue"}
-                                    </small>
-                                  </td>
-                                  <td>
-                                    {profileNames[group.mode] ??
-                                      (group.mode === "Direct"
-                                        ? "Direct"
-                                        : "Automatique")}
-                                  </td>
-                                  <td>
-                                    {group.calls} / {group.failures}
-                                  </td>
-                                  <td>
-                                    {number(usageTotals(group.rows).input)} /{" "}
-                                    {number(usageTotals(group.rows).output)}
-                                  </td>
-                                  <td>
-                                    {formatDuration(
-                                      group.rows.some(
-                                        (r) => r.elapsed_ms != null,
-                                      )
-                                        ? group.rows
-                                            .filter((r) => r.elapsed_ms != null)
-                                            .reduce(
-                                              (sum, r) => sum + r.elapsed_ms!,
-                                              0,
-                                            ) /
-                                            group.rows.filter(
-                                              (r) => r.elapsed_ms != null,
-                                            ).length
-                                        : null,
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
+                              {routeStats(filtered.filter((r) => r.mode !== "native")).map(
+                                (group) => (
+                                  <tr key={group.key}>
+                                    <td>
+                                      <b>{group.model}</b>
+                                      <small>{group.confirmed}</small>
+                                      <small>
+                                        {state.config.connections.find(
+                                          (c) => c.id === group.rows[0].connection,
+                                        )?.name ?? "Connexion inconnue"}
+                                      </small>
+                                    </td>
+                                    <td>
+                                      {profileNames[group.mode] ??
+                                        (group.mode === "Direct" ? "Direct" : "Automatique")}
+                                    </td>
+                                    <td>
+                                      {group.calls} / {group.failures}
+                                    </td>
+                                    <td>
+                                      {number(usageTotals(group.rows).input)} /{" "}
+                                      {number(usageTotals(group.rows).output)}
+                                    </td>
+                                    <td>
+                                      {formatDuration(
+                                        group.rows.some((r) => r.elapsed_ms != null)
+                                          ? group.rows
+                                              .filter((r) => r.elapsed_ms != null)
+                                              .reduce((sum, r) => sum + r.elapsed_ms!, 0) /
+                                              group.rows.filter((r) => r.elapsed_ms != null).length
+                                          : null,
+                                      )}
+                                    </td>
+                                  </tr>
+                                ),
+                              )}
                             </tbody>
                           </table>
                         </div>
@@ -1307,8 +1134,7 @@ export default function App() {
                     ...current,
                     connections: [...current.connections, connection],
                     decider:
-                      !current.decider &&
-                      connection.url === "https://api.typesafe.ai/v1"
+                      !current.decider && connection.url === "https://api.typesafe.ai/v1"
                         ? {
                             connection: connection.id,
                             model: "jev-1.13.0",
@@ -1344,10 +1170,7 @@ export default function App() {
             Vos messages ne sont pas conservés
           </span>
           <span>
-            OMR Desktop ·{" "}
-            {state
-              ? `version ${state.revision} des réglages`
-              : "moteur non connecté"}
+            OMR Desktop · {state ? `version ${state.revision} des réglages` : "moteur non connecté"}
           </span>
         </footer>
       </main>
@@ -1386,11 +1209,7 @@ export default function App() {
             onClick={() => {
               const confirmed = force;
               setForce(false);
-              void act(
-                () => invoke("quit", { force: confirmed }),
-                undefined,
-                true,
-              );
+              void act(() => invoke("quit", { force: confirmed }), undefined, true);
             }}
           >
             Arrêter le moteur et quitter

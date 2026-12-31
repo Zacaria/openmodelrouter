@@ -1,21 +1,11 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useChat } from "@ai-sdk/react";
 import { errorMessage } from "./api";
 import { formatDuration } from "./metrics";
 import { Select as SelectPrimitive } from "radix-ui";
 import { ChevronDown, MessageSquare, Send, Square } from "lucide-react";
 import { Button, Field } from "./components/ui";
-import {
-  NativeChatTransport,
-  chatError,
-  type NativeChatEvent,
-} from "./chat-transport";
+import { NativeChatTransport, chatError, type NativeChatEvent } from "./chat-transport";
 import type { Config } from "./types";
 import "./chat.css";
 
@@ -31,17 +21,13 @@ export function chatRoutes(config: Config) {
           route: `direct/${connection.id}/${model.id}`,
           upstream: model.upstream,
           protocol:
-            ["chat", "responses", "anthropic"].find((p) =>
-              model.protocols.includes(p),
-            ) ?? "",
+            ["chat", "responses", "anthropic"].find((p) => model.protocols.includes(p)) ?? "",
         }))
         .filter((model) => model.protocol),
     }))
     .filter((group) => group.models.length);
   const protocol = ["chat", "responses", "anthropic"].find((p) =>
-    config.connections.some((c) =>
-      c.models.some((m) => m.enabled && m.protocols.includes(p)),
-    ),
+    config.connections.some((c) => c.models.some((m) => m.enabled && m.protocols.includes(p))),
   );
   if (config.decider?.consent && protocol)
     groups.unshift({
@@ -60,13 +46,7 @@ export function chatRoutes(config: Config) {
   return groups;
 }
 
-export function ChatPlayground({
-  config,
-  revision,
-}: {
-  config: Config;
-  revision: number;
-}) {
+export function ChatPlayground({ config, revision }: { config: Config; revision: number }) {
   const groups = chatRoutes(config);
   const [selection, setSelection] = useState<{
     model: ChatModel;
@@ -95,11 +75,10 @@ export function ChatPlayground({
       <details className="chat-privacy">
         <summary>Ce qui est envoyé et gardé</summary>
         <p>
-          Chaque envoi transmet la conversation au modèle sélectionné et, en
-          mode automatique, au décideur configuré. Votre accès peut être
-          facturé. Aucun historique n’est enregistré. Le texte reste en mémoire
-          jusqu’à la fermeture du Chat ou une nouvelle conversation. Changer de
-          modèle ou de profil efface la conversation.
+          Chaque envoi transmet la conversation au modèle sélectionné et, en mode automatique, au
+          décideur configuré. Votre accès peut être facturé. Aucun historique n’est enregistré. Le
+          texte reste en mémoire jusqu’à la fermeture du Chat ou une nouvelle conversation. Changer
+          de modèle ou de profil efface la conversation.
         </p>
       </details>
       {!groups.length ? (
@@ -117,10 +96,7 @@ export function ChatPlayground({
                 onValueChange={choose}
                 disabled={busy}
               >
-                <SelectPrimitive.Trigger
-                  className="select-trigger"
-                  aria-label="Modèle du Chat"
-                >
+                <SelectPrimitive.Trigger className="select-trigger" aria-label="Modèle du Chat">
                   <SelectPrimitive.Value placeholder="Choisir un modèle" />
                   <SelectPrimitive.Icon>
                     <ChevronDown size={14} />
@@ -189,8 +165,7 @@ export function ChatPlayground({
               <MessageSquare size={32} />
               <h3>Choisissez un modèle</h3>
               <p>
-                Le texte reste en mémoire jusqu’à la fermeture du Chat ou une
-                nouvelle conversation.
+                Le texte reste en mémoire jusqu’à la fermeture du Chat ou une nouvelle conversation.
               </p>
             </div>
           )}
@@ -205,12 +180,7 @@ export function handleComposerKey(
   canSend: boolean,
   send: () => void,
 ) {
-  if (
-    event.key === "Enter" &&
-    !event.shiftKey &&
-    !event.nativeEvent.isComposing &&
-    canSend
-  ) {
+  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && canSend) {
     event.preventDefault();
     send();
   }
@@ -239,16 +209,11 @@ export function ChatConversation({
   const [sealed, setSealed] = useState(false);
   const transport = useMemo(
     () =>
-      new NativeChatTransport(
-        model.route,
-        pinnedRevision,
-        undefined,
-        (event) => {
-          setResult(event);
-          setStopping(false);
-          if (event.type === "error") setSealed(true);
-        },
-      ),
+      new NativeChatTransport(model.route, pinnedRevision, undefined, (event) => {
+        setResult(event);
+        setStopping(false);
+        if (event.type === "error") setSealed(true);
+      }),
     [model.route, pinnedRevision],
   );
   const { messages, sendMessage, status, stop, error } = useChat({
@@ -284,8 +249,7 @@ export function ChatConversation({
     end.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
   const send = () => {
-    if (!input.trim() || busy || sealed || changed || status === "error")
-      return;
+    if (!input.trim() || busy || sealed || changed || status === "error") return;
     const text = input;
     setInput("");
     setResult(null);
@@ -305,35 +269,30 @@ export function ChatConversation({
         </strong>
         <code>{model.route}</code>
         <small>
-          {model.protocol} · 4 096 tokens de sortie maximum ·{" "}
-          {formatDuration(120000)} maximum
+          {model.protocol} · 4 096 tokens de sortie maximum · {formatDuration(120000)} maximum
         </small>
         {model.route.startsWith("omr/") && (
           <small>
-            Le profil choisit un modèle compatible avec {model.protocol}. Le
-            modèle utilisé est confirmé à la fin du tour.
+            Le profil choisit un modèle compatible avec {model.protocol}. Le modèle utilisé est
+            confirmé à la fin du tour.
           </small>
         )}
       </div>
       {changed && (
         <p role="alert" className="warning">
-          La configuration a changé. Démarrez une nouvelle conversation pour
-          utiliser les réglages actuels.
+          La configuration a changé. Démarrez une nouvelle conversation pour utiliser les réglages
+          actuels.
         </p>
       )}
       <ol className="chat-messages" aria-label="Conversation">
         {!messages.length && (
-          <li className="muted">
-            Écrivez un premier message pour tester cet accès.
-          </li>
+          <li className="muted">Écrivez un premier message pour tester cet accès.</li>
         )}
         {messages.map((message) => (
           <li key={message.id} className={`chat-message chat-${message.role}`}>
             <strong>{message.role === "user" ? "Vous" : "Modèle"}</strong>
             <div>
-              {message.parts
-                .map((part) => (part.type === "text" ? part.text : ""))
-                .join("")}
+              {message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")}
             </div>
           </li>
         ))}
@@ -349,9 +308,7 @@ export function ChatConversation({
             : result?.type === "finish"
               ? "Réponse terminée · identité confirmée"
               : errorText ||
-                (sealed
-                  ? "Conversation arrêtée. Démarrez une nouvelle conversation."
-                  : "")}
+                (sealed ? "Conversation arrêtée. Démarrez une nouvelle conversation." : "")}
       </div>
       {result?.receipt && (
         <div className="chat-receipt">
@@ -371,8 +328,7 @@ export function ChatConversation({
       )}
       {(sealed || status === "error") && (
         <p className="warning">
-          Réponse non validée. Démarrez une nouvelle conversation avant un
-          nouvel envoi.
+          Réponse non validée. Démarrez une nouvelle conversation avant un nouvel envoi.
         </p>
       )}
       <form
@@ -382,9 +338,7 @@ export function ChatConversation({
           send();
         }}
       >
-        <label htmlFor={`chat-input-${session}`}>
-          Message pour {model.upstream}
-        </label>
+        <label htmlFor={`chat-input-${session}`}>Message pour {model.upstream}</label>
         <textarea
           id={`chat-input-${session}`}
           value={input}
@@ -392,11 +346,7 @@ export function ChatConversation({
           onKeyDown={(event) =>
             handleComposerKey(
               event,
-              !!input.trim() &&
-                !busy &&
-                !sealed &&
-                !changed &&
-                status !== "error",
+              !!input.trim() && !busy && !sealed && !changed && status !== "error",
               send,
             )
           }
@@ -420,9 +370,7 @@ export function ChatConversation({
             <Button
               type="submit"
               variant="default"
-              disabled={
-                !input.trim() || sealed || changed || status === "error"
-              }
+              disabled={!input.trim() || sealed || changed || status === "error"}
             >
               <Send size={14} />
               Envoyer

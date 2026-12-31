@@ -36,9 +36,7 @@ def derivatives():
         pixels[x, y] = (r, g, b, 0)
         queue.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
     # Square framing; do not stretch the artwork or approximate its geometry.
-    master = original.crop((80, 80, 1174, 1174)).resize(
-        (1024, 1024), Image.Resampling.LANCZOS
-    )
+    master = original.crop((80, 80, 1174, 1174)).resize((1024, 1024), Image.Resampling.LANCZOS)
     yield (
         "src-tauri/icons/icon.png",
         master.resize((512, 512), Image.Resampling.LANCZOS),
@@ -69,12 +67,7 @@ def derivatives():
     )
     # Keep substantial source components (input, hub/routes, lower output),
     # removing small disconnected reflections from the surrounding tile.
-    points = {
-        (x, y)
-        for y in range(mask.height)
-        for x in range(mask.width)
-        if cast(int, mask.getpixel((x, y))) > 120
-    }
+    points = {(x, y) for y in range(mask.height) for x in range(mask.width) if cast(int, mask.getpixel((x, y))) > 120}
     retained = set()
     while points:
         first = points.pop()
@@ -131,9 +124,7 @@ def main():
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        print(
-            f"{'Verified' if args.check else 'Generated'} {name} {hashlib.sha256(data).hexdigest()}"
-        )
+        print(f"{'Verified' if args.check else 'Generated'} {name} {hashlib.sha256(data).hexdigest()}")
 
 
 if __name__ == "__main__":

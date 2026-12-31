@@ -9,10 +9,7 @@ import { renderPage } from "../scripts/render-ready.ts";
 
 test("the landing does not link old source materials", () => {
   for (const lang of ["en", "fr"] as const)
-    assert.doesNotMatch(
-      renderPage(lang, []),
-      /assets\/materials\/|materials-3/,
-    );
+    assert.doesNotMatch(renderPage(lang, []), /assets\/materials\/|materials-3/);
 });
 
 test("stage only the exact selected source archive", async () => {
@@ -25,20 +22,12 @@ test("stage only the exact selected source archive", async () => {
     assert.equal(await stageR15Materials(undefined, output, hash), false);
     await writeFile(source, bytes);
     assert.equal(await stageR15Materials(source, output, hash), true);
-    assert.deepEqual(
-      await readFile(join(output, "assets/materials/0.3.2/rebuild.tar")),
-      bytes,
-    );
+    assert.deepEqual(await readFile(join(output, "assets/materials/0.3.2/rebuild.tar")), bytes);
     await assert.rejects(stageR15Materials(source, output, hash));
-    assert.deepEqual(
-      await readFile(join(output, "assets/materials/0.3.2/rebuild.tar")),
-      bytes,
-    );
+    assert.deepEqual(await readFile(join(output, "assets/materials/0.3.2/rebuild.tar")), bytes);
     await writeFile(source, Buffer.from("changed fixture"));
     await assert.rejects(stageR15Materials(source, join(root, "bad"), hash));
-    await assert.rejects(
-      readFile(join(root, "bad/assets/materials/0.3.2/rebuild.tar")),
-    );
+    await assert.rejects(readFile(join(root, "bad/assets/materials/0.3.2/rebuild.tar")));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

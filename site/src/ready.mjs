@@ -1,8 +1,6 @@
 "use strict";
 (() => {
-  const release = JSON.parse(
-    document.querySelector("#release-data").textContent,
-  );
+  const release = JSON.parse(document.querySelector("#release-data").textContent);
   const copy = JSON.parse(document.querySelector("#ui-copy").textContent);
 
   const allowedOS = ["macos", "windows", "linux"];
@@ -38,10 +36,7 @@
     bitness = "",
   } = {}) {
     const all = `${hintsPlatform} ${platform} ${userAgent}`.toLowerCase();
-    if (
-      /android|iphone|ipad|ipod/.test(all) ||
-      (/mac/.test(all) && maxTouchPoints > 1)
-    ) {
+    if (/android|iphone|ipad|ipod/.test(all) || (/mac/.test(all) && maxTouchPoints > 1)) {
       return { os: null, arch: null, mobile: true };
     }
     const os = /mac/.test(all)
@@ -54,10 +49,8 @@
     if (!os) return { os: null, arch: null, mobile: false };
     let arch = null;
     const hint = architecture.toLowerCase();
-    if (hint === "arm")
-      arch = bitness === "64" ? "arm64" : bitness === "32" ? "arm32" : "arm";
-    else if (hint === "x86")
-      arch = bitness === "64" ? "x64" : bitness === "32" ? "x86" : null;
+    if (hint === "arm") arch = bitness === "64" ? "arm64" : bitness === "32" ? "arm32" : "arm";
+    else if (hint === "x86") arch = bitness === "64" ? "x64" : bitness === "32" ? "x86" : null;
     else if (os !== "macos") {
       if (/aarch64|arm64/.test(all)) arch = "arm64";
       else if (/x86_64|amd64|win64|wow64|\bx64\b/.test(all)) arch = "x64";
@@ -84,8 +77,7 @@
     release.packages.find((p) => p.os === os && p.arch === arch) || null;
   const packageForState = () =>
     release.packages.find(
-      (p) =>
-        p.os === state.os && p.arch === state.arch && p.file === state.file,
+      (p) => p.os === state.os && p.arch === state.arch && p.file === state.file,
     ) || findPackage(state.os, state.arch);
   const supportsDetectedArchitecture = (os) =>
     !(detected.os === os && detected.arch && !findPackage(os, detected.arch));
@@ -93,8 +85,7 @@
   function initialArch(os) {
     if (!os) return null;
     if (findPackage(os, state.archByOS[os])) return state.archByOS[os];
-    if (detected.os === os && findPackage(os, detected.arch))
-      return detected.arch;
+    if (detected.os === os && findPackage(os, detected.arch)) return detected.arch;
     if (!supportsDetectedArchitecture(os)) return null;
     return release.packages.find((p) => p.os === os)?.arch ?? null;
   }
@@ -138,9 +129,7 @@
           : state.os
             ? `<div class="package-fixed">${svg("check")}<span>${copy[state.os]}</span>${pkg ? `<span>· .${escapeHTML(pkg.format)}</span>` : ""}</div>`
             : `<span class="neutral-hint">${copy.chooseOS}</span>`;
-    const formats = release.packages.filter(
-      (p) => p.os === state.os && p.arch === state.arch,
-    );
+    const formats = release.packages.filter((p) => p.os === state.os && p.arch === state.arch);
     const mixedVersions = new Set(formats.map((p) => p.version)).size > 1;
     if (formats.length > 1)
       opts += formats
@@ -151,24 +140,16 @@
         .join("");
     document.querySelectorAll("[data-download]").forEach((panel) => {
       panel.querySelector(".detected-label").textContent = heading;
-      panel
-        .querySelectorAll("[data-os]")
-        .forEach((button) => {
-          button.setAttribute(
-            "aria-pressed",
-            String(button.dataset.os === state.os),
-          );
-        });
+      panel.querySelectorAll("[data-os]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.os === state.os));
+      });
       panel.querySelector(".package-options").innerHTML = opts;
       const link = panel.querySelector(".download-cta");
       if (pkg) {
         link.setAttribute("href", pkg.url);
         link.setAttribute("download", pkg.file);
         link.removeAttribute("aria-disabled");
-        link.querySelector("span").textContent = copy.download.replace(
-          "{os}",
-          osLabel,
-        );
+        link.querySelector("span").textContent = copy.download.replace("{os}", osLabel);
         link.setAttribute(
           "aria-label",
           `${copy.download.replace("{os}", osLabel)} · ${pkg.arch} · ${pkg.format}`,
@@ -233,9 +214,7 @@
       const panel = archButton.closest("[data-download]");
       const arch = archButton.dataset.arch;
       setArchitecture(arch);
-      panel
-        .querySelector(`[data-arch="${arch}"]`)
-        ?.focus({ preventScroll: true });
+      panel.querySelector(`[data-arch="${arch}"]`)?.focus({ preventScroll: true });
       return;
     }
     const formatButton = event.target.closest("[data-package-format]");
@@ -248,9 +227,7 @@
         ?.focus({ preventScroll: true });
       return;
     }
-    const disabledLink = event.target.closest(
-      '.download-cta[aria-disabled="true"]',
-    );
+    const disabledLink = event.target.closest('.download-cta[aria-disabled="true"]');
     if (disabledLink) {
       event.preventDefault();
       const panel = disabledLink.closest("[data-download]");
@@ -302,16 +279,7 @@
       menuButton.focus();
       return;
     }
-    if (
-      ![
-        "ArrowLeft",
-        "ArrowRight",
-        "ArrowUp",
-        "ArrowDown",
-        "Home",
-        "End",
-      ].includes(event.key)
-    )
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key))
       return;
     const target = event.target;
     if (!target.matches("[data-os],[data-arch]")) return;
@@ -325,9 +293,7 @@
         ? 0
         : event.key === "End"
           ? buttons.length - 1
-          : (i +
-              (["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1) +
-              buttons.length) %
+          : (i + (["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1) + buttons.length) %
             buttons.length;
     event.preventDefault();
     buttons[index].focus();
@@ -337,11 +303,7 @@
   state.arch = initialArch(state.os);
   renderDownloads();
   document.documentElement.classList.add("enhanced");
-  if (
-    navigator.userAgentData?.getHighEntropyValues &&
-    !state.manual &&
-    !detected.mobile
-  ) {
+  if (navigator.userAgentData?.getHighEntropyValues && !state.manual && !detected.mobile) {
     const revision = state.revision;
     navigator.userAgentData
       .getHighEntropyValues(["architecture", "bitness"])

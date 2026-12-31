@@ -4,7 +4,7 @@
   "description": "Mettez de côté les gros résultats d’outils et suivez les tokens évités.",
   "icon": "Activity",
   "version": "0.3.0",
-  "tab": {"path": "/omr-v2", "position": "after:routage"},
+  "tab": { "path": "/omr-v2", "position": "after:routage" },
   "entry": "dist/index.js",
   "css": "dist/style.css",
   "api": "plugin_api.py"

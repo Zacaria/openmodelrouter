@@ -37,9 +37,10 @@ class MacOSManagedTest(unittest.TestCase):
 
         process = Mock(pid=12345)
         process.poll.return_value = None
-        with patch.object(
-            managed.os, "killpg", side_effect=PermissionError(1, "denied")
-        ) as kill, self.assertRaises(PermissionError):
+        with (
+            patch.object(managed.os, "killpg", side_effect=PermissionError(1, "denied")) as kill,
+            self.assertRaises(PermissionError),
+        ):
             managed.kill_worker(process)
         self.assertEqual(kill.call_count, 1)
 
@@ -52,19 +53,17 @@ class MacOSManagedTest(unittest.TestCase):
                 ("win32", True),
                 ("freebsd14", False),
             ):
-                with self.subTest(platform=platform), patch.object(
-                    sys, "platform", platform
-                ):
+                with self.subTest(platform=platform), patch.object(sys, "platform", platform):
                     self.assertEqual(manager.snapshot()["supported"], expected)
 
     def exercise_worker(self, reply, check):
         real_popen = subprocess.Popen
         code = (
-            "import sys,json,time,subprocess; print('{\"ready\":true}',flush=True)\nfor line in sys.stdin:\n "
-            + reply
+            "import sys,json,time,subprocess; print('{\"ready\":true}',flush=True)\nfor line in sys.stdin:\n " + reply
         )
-        with tempfile.TemporaryDirectory() as directory, patch.object(
-            managed, "FILES", {"fixture": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(managed, "FILES", {"fixture": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(directory)
             manager.directory.mkdir(parents=True)
@@ -78,16 +77,15 @@ class MacOSManagedTest(unittest.TestCase):
                 return real_popen([sys.executable, "-I", "-c", code], **kwargs)
 
             try:
-                with patch.object(sys, "platform", "darwin"), patch.object(
-                    managed.subprocess, "Popen", side_effect=spawn
+                with (
+                    patch.object(sys, "platform", "darwin"),
+                    patch.object(managed.subprocess, "Popen", side_effect=spawn),
                 ):
                     manager.command({"action": "start"})
                     end = time.monotonic() + 5
                     while manager.snapshot()["active"] and time.monotonic() < end:
                         time.sleep(0.01)
-                    self.assertEqual(
-                        manager.snapshot()["status"], "ready", manager.snapshot()
-                    )
+                    self.assertEqual(manager.snapshot()["status"], "ready", manager.snapshot())
                 assert manager.process is not None and manager.home is not None
                 process, home = manager.process, Path(manager.home.name)
                 assert process.stdin is not None and process.stdout is not None
@@ -111,9 +109,7 @@ class MacOSManagedTest(unittest.TestCase):
             self.assertEqual(result["required_quality"], 2)
             self.assertIsNone(process.poll())
 
-        self.exercise_worker(
-            'print(json.dumps({"required_quality":2}),flush=True)', check
-        )
+        self.exercise_worker('print(json.dumps({"required_quality":2}),flush=True)', check)
 
     def test_darwin_reaps_grandchild_even_when_group_leader_exits(self):
         def check(manager, process):
@@ -132,14 +128,13 @@ class MacOSManagedTest(unittest.TestCase):
                 state = subprocess.run(
                     ["ps", "-o", "stat=", "-p", str(pid)],
                     capture_output=True,
-                    text=True, check=False,
+                    text=True,
+                    check=False,
                 ).stdout.strip()
                 if not state or state.startswith("Z"):
                     break
                 time.sleep(0.02)
-            self.assertTrue(
-                not state or state.startswith("Z"), "owned grandchild still running"
-            )
+            self.assertTrue(not state or state.startswith("Z"), "owned grandchild still running")
 
         self.exercise_worker(
             'child=subprocess.Popen([sys.executable,"-I","-c","import time;time.sleep(30)"]);print(json.dumps({"child":child.pid}),flush=True);sys.exit(0)',

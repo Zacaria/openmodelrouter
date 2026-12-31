@@ -1,8 +1,33 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!!tools/savings/tasks", "!!integrations/hermes-omr-decide/dashboard/dist", "!!integrations/hermes-omr-v2/dashboard/dist", "!!integrations/hermes-omr-decide/desktop/plugin.js", "!!integrations/hermes-omr-v2/desktop/plugin.js"] },
+  "files": {
+    "includes": [
+      "**",
+      "!!tools/savings/tasks",
+      "!!integrations/hermes-omr-decide/dashboard/dist",
+      "!!integrations/hermes-omr-v2/dashboard/dist",
+      "!!integrations/hermes-omr-decide/desktop/plugin.js",
+      "!!integrations/hermes-omr-v2/desktop/plugin.js"
+    ]
+  },
   "css": { "parser": { "tailwindDirectives": true } },
-  "formatter": { "enabled": false },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 100,
+    "includes": [
+      "**",
+      "!desktop/licenses",
+      "!bench/hermes-mirror/repo",
+      "!results/*/*/campaign.json",
+      "!docs/savings.md",
+      "!docs/effort-par-message.md",
+      "!docs/omr-v2-hermes.md",
+      "!bench/hermes-mirror/README.md"
+    ]
+  },
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "html": { "formatter": { "enabled": false } },
   "assist": { "enabled": false }
 }

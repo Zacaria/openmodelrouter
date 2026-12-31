@@ -31,9 +31,7 @@ def check_integrity(item, path):
     if algorithm != "sha512":
         raise ValueError("unsupported source integrity algorithm")
     with path.open("rb") as stream:
-        actual = base64.b64encode(
-            hashlib.file_digest(stream, algorithm).digest()
-        ).decode()
+        actual = base64.b64encode(hashlib.file_digest(stream, algorithm).digest()).decode()
     return actual == expected
 
 
@@ -50,9 +48,7 @@ def verified_source(item, cache):
             if "git_archive" in item:
                 # GitHub refuses source archives of this exact WebKit revision (422).
                 # Fetch source as a build input, without a project clone/worktree.
-                with tempfile.TemporaryDirectory(
-                    prefix="source-git-", dir=cache
-                ) as directory:
+                with tempfile.TemporaryDirectory(prefix="source-git-", dir=cache) as directory:
                     subprocess.run(
                         ["git", "init", "--bare", directory],
                         check=True,
@@ -116,9 +112,7 @@ def archive_notices(path):
                     parts[-1],
                 )
             )
-            whole = whole or any(
-                p.lower() in ("licenses", "licences") for p in parts[:-1]
-            )
+            whole = whole or any(p.lower() in ("licenses", "licences") for p in parts[:-1])
             header = PurePosixPath(member.name).suffix.lower() in (
                 ".h",
                 ".hh",
@@ -147,12 +141,10 @@ def archive_notices(path):
                 # Do not truncate a license at a fixed header byte limit.
                 position = 1 if text.startswith("\ufeff") else 0
                 start, end = None, 0
-                while match := re.compile(
-                    r"\s*(/\*.*?\*/|//[^\n]*(?:\n[ \t]*//[^\n]*)*)", re.DOTALL
-                ).match(text, position):
-                    if start is None and re.search(
-                        r"copyright|licen[sc]e|permission", match[1], re.IGNORECASE
-                    ):
+                while match := re.compile(r"\s*(/\*.*?\*/|//[^\n]*(?:\n[ \t]*//[^\n]*)*)", re.DOTALL).match(
+                    text, position
+                ):
+                    if start is None and re.search(r"copyright|licen[sc]e|permission", match[1], re.IGNORECASE):
                         start = match.start(1)
                     end = position = match.end()
                 # Conditions/disclaimers may be separate comments without any
@@ -182,9 +174,7 @@ def bun_mit_notice(lock, cache):
         f"Standard text source: {item['url']}\nSHA-256: {item['sha256']}\n"
         "The standard text's <year> and <copyright holders> are unchanged template "
         "placeholders, not a Bun copyright attribution. Actual upstream copyright "
-        "and per-file grants are preserved with their source paths below.\n\n"
-        + path.read_text(encoding="utf-8")
-        + "\n"
+        "and per-file grants are preserved with their source paths below.\n\n" + path.read_text(encoding="utf-8") + "\n"
     )
 
 
@@ -211,9 +201,7 @@ def write_manifest(root, metadata, files):
         }
         for name in sorted(files)
     }
-    (root / "manifest.json").write_text(
-        json.dumps({"schema": 1, **metadata, "files": entries}, indent=2) + "\n"
-    )
+    (root / "manifest.json").write_text(json.dumps({"schema": 1, **metadata, "files": entries}, indent=2) + "\n")
 
 
 def verify_manifest(root):
@@ -258,11 +246,7 @@ def source_lock():
 
 
 def source_cache():
-    return Path(
-        os.environ.get(
-            "OMR_PI_SOURCE_CACHE", ROOT / "desktop/.sidecar-build/distribution-cache"
-        )
-    ).resolve()
+    return Path(os.environ.get("OMR_PI_SOURCE_CACHE", ROOT / "desktop/.sidecar-build/distribution-cache")).resolve()
 
 
 def select_runtime(target):
@@ -300,19 +284,14 @@ def archive_texts(path, wanted):
 
 def verify_upstream_pins(lock, paths):
     """Refuse a dependency bump that silently leaves old corresponding sources."""
-    bun = archive_texts(
-        paths["bun"], lambda p: p == "Cargo.lock" or p.startswith("scripts/build/deps/")
-    )
+    bun = archive_texts(paths["bun"], lambda p: p == "Cargo.lock" or p.startswith("scripts/build/deps/"))
     items = {i["id"]: i for i in lock["archives"]}
     for name, recipe in bun.items():
         repo = re.search(r'repo: "([^"]+)"', recipe)
         commit = re.search(r'const \w+_COMMIT = "([a-f0-9]{40})"', recipe)
         if repo and commit:
             key = PurePosixPath(name).stem
-            if (
-                items.get(key, {}).get("url")
-                != f"https://codeload.github.com/{repo[1]}/tar.gz/{commit[1]}"
-            ):
+            if items.get(key, {}).get("url") != f"https://codeload.github.com/{repo[1]}/tar.gz/{commit[1]}":
                 raise ValueError(f"missing corresponding dependency source: {key}")
     if items["webkit"]["revision"] not in bun["scripts/build/deps/webkit.ts"]:
         raise ValueError("WebKit source revision integrity failure")
@@ -322,15 +301,8 @@ def verify_upstream_pins(lock, paths):
         key = f"crate:{crate['name']}:{crate['version']}"
         if items.get(key, {}).get("sha256") != crate.get("checksum"):
             raise ValueError(f"missing corresponding Rust source: {key}")
-    icu = json.loads(
-        archive_texts(paths["webkit"], lambda p: p == "icu/source.json")[
-            "icu/source.json"
-        ]
-    )
-    if (
-        items["icu"]["sha256"] != icu["sha256"]
-        or f"icu4c-{icu['version']}-sources.tgz" != items["icu"]["file"]
-    ):
+    icu = json.loads(archive_texts(paths["webkit"], lambda p: p == "icu/source.json")["icu/source.json"])
+    if items["icu"]["sha256"] != icu["sha256"] or f"icu4c-{icu['version']}-sources.tgz" != items["icu"]["file"]:
         raise ValueError("ICU source revision integrity failure")
 
 
@@ -340,17 +312,13 @@ def verify_engine_payload(engine, runtime, notice):
     build = json.loads((runtime / "runtime-build.json").read_text())
     archive = CArchiveReader(str(engine))
     expected = {
-        "desktop/provider-runtime/"
-        + build["output"]["file"]: runtime / build["output"]["file"],
-        "desktop/provider-runtime/"
-        + build["native"]["file"]: runtime / build["native"]["file"],
+        "desktop/provider-runtime/" + build["output"]["file"]: runtime / build["output"]["file"],
+        "desktop/provider-runtime/" + build["native"]["file"]: runtime / build["native"]["file"],
         "desktop/provider-runtime/runtime-build.json": runtime / "runtime-build.json",
         "licenses/PI-AI-NOTICES.txt": notice,
     }
     for name, source in expected.items():
-        if name not in archive.toc or hashlib.sha256(
-            archive.extract(name)
-        ).hexdigest() != digest(source):
+        if name not in archive.toc or hashlib.sha256(archive.extract(name)).hexdigest() != digest(source):
             raise ValueError(f"frozen payload integrity failure: {name}")
 
 
@@ -369,9 +337,7 @@ def worker_wheels(wheelhouse, lockfile):
     for index, header in enumerate(headers):
         name = canonicalize_name(header.group(1))
         end = headers[index + 1].start() if index + 1 < len(headers) else len(text)
-        hashes = set(
-            re.findall(r"--hash=sha256:([a-f0-9]{64})", text[header.start() : end])
-        )
+        hashes = set(re.findall(r"--hash=sha256:([a-f0-9]{64})", text[header.start() : end]))
         if name in required or not hashes:
             raise ValueError(f"invalid worker requirement: {name}")
         required[name] = (header.group(2), hashes)
@@ -437,9 +403,7 @@ def strict_carchive_reader():
             while pos < len(data):
                 if len(data) - pos < cls._TOC_ENTRY_LENGTH:
                     raise ValueError("invalid frozen table of contents")
-                size, _, _, _, _, kind = struct.unpack_from(
-                    cls._TOC_ENTRY_FORMAT, data, pos
-                )
+                size, _, _, _, _, kind = struct.unpack_from(cls._TOC_ENTRY_FORMAT, data, pos)
                 if size <= cls._TOC_ENTRY_LENGTH or pos + size > len(data):
                     raise ValueError("invalid frozen table of contents")
                 raw = data[pos + cls._TOC_ENTRY_LENGTH : pos + size]
@@ -463,10 +427,7 @@ def verify_numpy_link(archive, name, wheel, wheel_sha256):
     if "/" in name or "\\" in name or name in ("", ".", ".."):
         raise ValueError("invalid NumPy library name")
     target = "numpy.libs/" + name
-    if (
-        archive.toc.get(name, (None,) * 5)[4] != "n"
-        or archive.extract(name) != (target + "\0").encode()
-    ):
+    if archive.toc.get(name, (None,) * 5)[4] != "n" or archive.extract(name) != (target + "\0").encode():
         raise ValueError(f"invalid NumPy library link: {name}")
     if archive.toc.get(target, (None,) * 5)[4] != "b":
         raise ValueError(f"invalid NumPy library target: {target}")
@@ -474,11 +435,7 @@ def verify_numpy_link(archive, name, wheel, wheel_sha256):
         raise ValueError("NumPy wheel integrity failure")
     with zipfile.ZipFile(wheel) as zipped:
         matches = [info for info in zipped.infolist() if info.filename == target]
-        if (
-            len(matches) != 1
-            or matches[0].is_dir()
-            or zipped.read(matches[0]) != archive.extract(target)
-        ):
+        if len(matches) != 1 or matches[0].is_dir() or zipped.read(matches[0]) != archive.extract(target):
             raise ValueError(f"NumPy library wheel integrity failure: {target}")
     return True
 
@@ -497,15 +454,9 @@ def linux_libraries(engine, numpy_wheel=None, numpy_sha256=None):
             continue
         origin = Path("/usr/lib") / sysconfig.get_config_var("MULTIARCH") / name
         origin = origin.resolve()
-        if not origin.is_file() or hashlib.sha256(
-            archive.extract(name)
-        ).hexdigest() != digest(origin):
+        if not origin.is_file() or hashlib.sha256(archive.extract(name)).hexdigest() != digest(origin):
             raise ValueError(f"copied shared-library origin integrity failure: {name}")
-        owner = (
-            subprocess.check_output(["dpkg-query", "-S", str(origin)], text=True)
-            .strip()
-            .rsplit(": ", 1)[0]
-        )
+        owner = subprocess.check_output(["dpkg-query", "-S", str(origin)], text=True).strip().rsplit(": ", 1)[0]
         values = subprocess.check_output(
             [
                 "dpkg-query",
@@ -552,9 +503,7 @@ def engine_rebuild_inputs(root):
         "requirements-s1d1.txt",
         "desktop/s1d1-requirements.lock",
         "desktop/s1d1-windows-requirements.lock",
-    ] + [
-        p.relative_to(root).as_posix() for p in sorted((root / "advanced").glob("*.py"))
-    ]
+    ] + [p.relative_to(root).as_posix() for p in sorted((root / "advanced").glob("*.py"))]
 
 
 def prepare(target, engine=None):
@@ -590,24 +539,23 @@ def prepare(target, engine=None):
         include(path, "sources/" + item["file"])
     verify_upstream_pins(lock, paths)
     notice_parts = [
-        ("OMR provider runtime uses Bun 1.4.4, statically linked JavaScriptCore/WebKit "
-        "(GNU Library GPL v2 and per-file terms) and TinyCC (LGPL 2.1 text; per-file v2-or-later grants). "
-        "Pinned library source archives, build recipes and bridge inputs accompany this kit. "
-        "Modification for your own use and reverse engineering to debug those modifications "
-        "are permitted for this runtime; OMR imposes no contrary restriction. "
-        "Upstream terms and disclaimers below remain applicable.\n"
-        "The complete standard MIT terms identified by Bun's root LICENSE.md "
-        "declaration follow with their pinned provenance. Per-file grants remain "
-        "authoritative; this kit is not a public-release approval.\n")
+        (
+            "OMR provider runtime uses Bun 1.4.4, statically linked JavaScriptCore/WebKit "
+            "(GNU Library GPL v2 and per-file terms) and TinyCC (LGPL 2.1 text; per-file v2-or-later grants). "
+            "Pinned library source archives, build recipes and bridge inputs accompany this kit. "
+            "Modification for your own use and reverse engineering to debug those modifications "
+            "are permitted for this runtime; OMR imposes no contrary restriction. "
+            "Upstream terms and disclaimers below remain applicable.\n"
+            "The complete standard MIT terms identified by Bun's root LICENSE.md "
+            "declaration follow with their pinned provenance. Per-file grants remain "
+            "authoritative; this kit is not a public-release approval.\n"
+        )
     ]
     mit_source, mit_notice = bun_mit_notice(lock, cache)
     include(mit_source, "sources/" + mit_source.name)
     notice_parts.append(mit_notice)
     for item in lock["archives"]:
-        notice_parts.append(
-            f"\n=== {item['id']} / {item['file']} ===\n"
-            + archive_notices(paths[item["id"]])
-        )
+        notice_parts.append(f"\n=== {item['id']} / {item['file']} ===\n" + archive_notices(paths[item["id"]]))
     npm_lock = json.loads((runtime / "package-lock.json").read_text())
     if npm_lock["packages"]["node_modules/bun"]["version"] != lock["bun_version"]:
         raise ValueError("Bun npm/source version integrity failure")
@@ -637,14 +585,10 @@ def prepare(target, engine=None):
                 stream = archive.extractfile(member)
                 assert stream is not None
                 if file.read_bytes() != stream.read():
-                    raise ValueError(
-                        f"npm installed-source integrity failure: {location}/{relative}"
-                    )
+                    raise ValueError(f"npm installed-source integrity failure: {location}/{relative}")
         include(path, "sources/" + item["file"])
         npm_sources.append({**item, "location": location})
-        notice_parts.append(
-            f"\n=== {location} @ {entry['version']} ===\n" + archive_notices(path)
-        )
+        notice_parts.append(f"\n=== {location} @ {entry['version']} ===\n" + archive_notices(path))
     notice = destination / "PI-AI-NOTICES.txt"
     notice.write_text("\n".join(notice_parts), encoding="utf-8")
     files.append(notice.name)
@@ -688,9 +632,9 @@ def prepare(target, engine=None):
     build = json.loads((runtime / "runtime-build.json").read_text())
     if build["target"] + ".zip" != lock["runtimes"][target]["file"]:
         raise ValueError("runtime build target integrity failure")
-    if build["bridge_sha256"] != digest(runtime / "bridge.ts") or build[
-        "lock_sha256"
-    ] != digest(runtime / "package-lock.json"):
+    if build["bridge_sha256"] != digest(runtime / "bridge.ts") or build["lock_sha256"] != digest(
+        runtime / "package-lock.json"
+    ):
         raise ValueError("bridge build input integrity failure")
     for entry in (build["output"], build["native"]):
         path = safe_file(runtime, entry["file"])
@@ -706,9 +650,7 @@ def prepare(target, engine=None):
             wheelhouse = os.environ.get("OMR_WORKER_WHEELS")
             if not wheelhouse:
                 raise ValueError("OMR_WORKER_WHEELS must name the locked wheelhouse")
-            for wheel in worker_wheels(
-                wheelhouse, ROOT / "desktop/s1d1-requirements.lock"
-            ):
+            for wheel in worker_wheels(wheelhouse, ROOT / "desktop/s1d1-requirements.lock"):
                 include(wheel, "wheels/" + wheel.name)
             numpy_item = lock["numpy_linux_wheel"]
             requirement = (ROOT / "desktop/s1d1-requirements.lock").read_text()
@@ -716,9 +658,7 @@ def prepare(target, engine=None):
                 r"(?ms)^numpy==2\.5\.4\s*\\\n(.*?)(?=^[a-zA-Z0-9][^\n]*==|\Z)",
                 requirement,
             )
-            if match is None or "--hash=sha256:" + numpy_item[
-                "sha256"
-            ] not in match.group(1):
+            if match is None or "--hash=sha256:" + numpy_item["sha256"] not in match.group(1):
                 raise ValueError("NumPy wheel not pinned by worker requirements lock")
             numpy_wheel = verified_source(numpy_item, cache)
             include(numpy_wheel, "sources/" + numpy_wheel.name)
@@ -727,21 +667,14 @@ def prepare(target, engine=None):
             corresponding = lock["linux_corresponding_sources"]
             gcc = [e for e in libraries if e["file"].startswith(("libgcc_", "libobjc"))]
             if any(
-                (e["source"], e["source_version"])
-                != (corresponding["source_package"], corresponding["source_version"])
+                (e["source"], e["source_version"]) != (corresponding["source_package"], corresponding["source_version"])
                 for e in gcc
             ):
-                raise ValueError(
-                    "copied GCC library corresponding-source version is not pinned for this host"
-                )
+                raise ValueError("copied GCC library corresponding-source version is not pinned for this host")
             for item in corresponding["files"]:
                 include(verified_source(item, cache), "sources/" + item["file"])
             for entry in libraries:
-                name = (
-                    "licenses/linux/"
-                    + entry["package"].replace(":", "-")
-                    + "-copyright.txt"
-                )
+                name = "licenses/linux/" + entry["package"].replace(":", "-") + "-copyright.txt"
                 if name not in files:
                     include(Path(entry["copyright"]), name)
             for path in sorted(Path("/usr/share/common-licenses").iterdir()):
@@ -789,9 +722,7 @@ def main():
         return
     target = args.target or host_target()
     if target != host_target():
-        parser.error(
-            "only the current host target may be prepared; native qualification is separate"
-        )
+        parser.error("only the current host target may be prepared; native qualification is separate")
     if args.command == "runtime":
         print(select_runtime(target))
     else:

@@ -14,6 +14,7 @@ the agent only gets the engine's local key.
 Import paths: `tbench_agent:OmrCodex`, `OmrHermes`, `OmrOpenCode`, or `tbench_agent:<harbor agent name>` (for example
 `tbench_agent:goose`) for any other built-in Harbor agent, wrapped unchanged apart from the two steps above.
 """
+
 import os
 import uuid
 
@@ -25,17 +26,22 @@ from harbor.models.agent.name import AgentName
 from harbor.utils.import_path import import_class
 
 PORT = int(os.environ["OMR_TBENCH_PORT"])
-FORWARD = ("const n=require('net');n.createServer(c=>{const u=n.connect('/omr/omr.sock');c.pipe(u);u.pipe(c);"
-           "c.on('error',()=>u.destroy());u.on('error',()=>c.destroy())}).listen(" + str(PORT) + ",'127.0.0.1')")
-START = (f"(setsid nohup /omr-node/bin/node -e \"{FORWARD}\" >/dev/null 2>&1 &); "
-         f"for i in $(seq 100); do (exec 3<>/dev/tcp/127.0.0.1/{PORT}) 2>/dev/null && exit 0; sleep 0.1; done; "
-         "echo 'OMR forwarder did not start' >&2; exit 1")
+FORWARD = (
+    "const n=require('net');n.createServer(c=>{const u=n.connect('/omr/omr.sock');c.pipe(u);u.pipe(c);"
+    "c.on('error',()=>u.destroy());u.on('error',()=>c.destroy())}).listen(" + str(PORT) + ",'127.0.0.1')"
+)
+START = (
+    f'(setsid nohup /omr-node/bin/node -e "{FORWARD}" >/dev/null 2>&1 &); '
+    f"for i in $(seq 100); do (exec 3<>/dev/tcp/127.0.0.1/{PORT}) 2>/dev/null && exit 0; sleep 0.1; done; "
+    "echo 'OMR forwarder did not start' >&2; exit 1"
+)
 
 
 class Bridged:
     async def install(self, environment):
-        await self.exec_as_root(environment, command=(
-            "for f in /omr-bin/*; do [ -e \"$f\" ] && ln -sf \"$f\" /usr/local/bin/; done; true"))
+        await self.exec_as_root(
+            environment, command=('for f in /omr-bin/*; do [ -e "$f" ] && ln -sf "$f" /usr/local/bin/; done; true')
+        )
         return await super().install(environment)
 
     async def run(self, instruction, environment, context):
@@ -47,9 +53,13 @@ class OmrCodex(Bridged, Codex):
     """Installing Codex through apt + nvm + npm took over seven minutes per container on this VM: mount it instead."""
 
     async def install(self, environment):
-        await self.exec_as_root(environment, command=(
-            "ln -sf /omr-codex/bin/codex /usr/local/bin/codex && "
-            "{ command -v rg >/dev/null || ln -sf /omr-codex/codex-path/rg /usr/local/bin/rg; } && codex --version"))
+        await self.exec_as_root(
+            environment,
+            command=(
+                "ln -sf /omr-codex/bin/codex /usr/local/bin/codex && "
+                "{ command -v rg >/dev/null || ln -sf /omr-codex/codex-path/rg /usr/local/bin/rg; } && codex --version"
+            ),
+        )
 
 
 class OmrHermes(Bridged, Hermes):
@@ -69,6 +79,7 @@ class OmrHermes(Bridged, Hermes):
     @staticmethod
     def _build_config_yaml(model, max_turns=None, *, connection=None):
         import yaml
+
         config = yaml.safe_load(Hermes._build_config_yaml(model, max_turns, connection=connection))
         for profile in config.get("custom_providers", []):
             profile["session_affinity_header"] = "session_id"

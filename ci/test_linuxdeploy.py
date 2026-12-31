@@ -20,9 +20,7 @@ class LinuxdeployTests(unittest.TestCase):
     def test_relocation_preserves_identity_but_substitution_does_not(self):
         original = self.sidecar.resolve(strict=True)
         tool = ci.linuxdeploy_tool(self.linuxdeploy)
-        with tempfile.TemporaryDirectory(
-            prefix="omr-relocation-regression-"
-        ) as directory:
+        with tempfile.TemporaryDirectory(prefix="omr-relocation-regression-") as directory:
             tree = Path(directory) / "Probe.AppDir"
             binaries = tree / "usr/bin"
             binaries.mkdir(parents=True)
@@ -47,9 +45,7 @@ class LinuxdeployTests(unittest.TestCase):
             )
             self.assertNotEqual(ci.digest(binary), ci.digest(original))
             self.assertEqual(ci.smoke(binary, TARGET)["ipc"], "pass")
-            info = ci.verify_tree(
-                tree, original, TARGET, package_format="AppImage", linuxdeploy=tool
-            )
+            info = ci.verify_tree(tree, original, TARGET, package_format="AppImage", linuxdeploy=tool)
             self.assertEqual(info["identity"], "linuxdeploy-07333c6-replay")
             self.assertEqual(info["identity_reference_sha256"], ci.digest(binary))
             with self.assertRaisesRegex(ValueError, "differs from built"):
@@ -70,9 +66,7 @@ class LinuxdeployTests(unittest.TestCase):
                     )
             shutil.copy2("/bin/true", binary)
             with self.assertRaisesRegex(ValueError, "relocated reference"):
-                ci.verify_tree(
-                    tree, original, TARGET, package_format="AppImage", linuxdeploy=tool
-                )
+                ci.verify_tree(tree, original, TARGET, package_format="AppImage", linuxdeploy=tool)
 
 
 if __name__ == "__main__":

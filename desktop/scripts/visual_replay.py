@@ -28,16 +28,12 @@ def verify_presentation(driver, evidence, button, select, check, screen):
         select("Thème de l’interface", theme)
         check(
             f"manual {theme} theme applied through UI",
-            driver.execute_script("return document.documentElement.dataset.theme")
-            == theme,
+            driver.execute_script("return document.documentElement.dataset.theme") == theme,
         )
         expected = "rgb(9, 13, 15)" if theme == "dark" else "rgb(240, 243, 234)"
         check(
             f"{theme} approved background token",
-            driver.execute_script(
-                "return getComputedStyle(document.documentElement).backgroundColor"
-            )
-            == expected,
+            driver.execute_script("return getComputedStyle(document.documentElement).backgroundColor") == expected,
         )
         for width, height in ((1180, 820), (800, 640)):
             driver.set_window_size(width, height)
@@ -53,18 +49,12 @@ def verify_presentation(driver, evidence, button, select, check, screen):
                     right: e.getBoundingClientRect().right, client: e.clientWidth, scroll: e.scrollWidth
                   }))};""")
                 layout.update(theme=theme, page=page)
-                driver.execute_script(
-                    "window.scrollTo(0, document.documentElement.scrollHeight)"
-                )
+                driver.execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
                 time.sleep(0.2)
-                driver.save_screenshot(
-                    str(evidence / f"visual-{theme}-{width}-{index + 1}-bottom.png")
-                )
+                driver.save_screenshot(str(evidence / f"visual-{theme}-{width}-{index + 1}-bottom.png"))
                 check(
                     f"{theme}/{width}/{page}: page bottom reachable",
-                    driver.execute_script(
-                        "return scrollY + innerHeight >= document.documentElement.scrollHeight - 1"
-                    ),
+                    driver.execute_script("return scrollY + innerHeight >= document.documentElement.scrollHeight - 1"),
                 )
                 layouts.append(layout)
                 check(
@@ -75,9 +65,7 @@ def verify_presentation(driver, evidence, button, select, check, screen):
                     f"{theme}/{width}/{page}: no viewport overflow",
                     layout["scroll"] <= layout["width"]
                     and all(
-                        b["left"] >= 0
-                        and b["right"] <= layout["width"] + 1
-                        and b["scroll"] <= b["client"] + 1
+                        b["left"] >= 0 and b["right"] <= layout["width"] + 1 and b["scroll"] <= b["client"] + 1
                         for b in layout["bounds"]
                     ),
                 )
@@ -85,11 +73,7 @@ def verify_presentation(driver, evidence, button, select, check, screen):
         button("État")
         check(
             f"{theme}: topology represents observed receipts",
-            bool(
-                driver.find_elements(
-                    By.CSS_SELECTOR, '.topology-route[data-selected="true"]'
-                )
-            ),
+            bool(driver.find_elements(By.CSS_SELECTOR, '.topology-route[data-selected="true"]')),
         )
         screen(f"visual-{theme}-overview-observed")
         button("Inspecteur")
@@ -117,20 +101,13 @@ def verify_presentation(driver, evidence, button, select, check, screen):
     select("Thème de l’interface", "system")
     check(
         "system theme selection restored",
-        driver.execute_script("return document.documentElement.dataset.theme")
-        == "system",
+        driver.execute_script("return document.documentElement.dataset.theme") == "system",
     )
     button("État")
-    driver.find_element(By.CSS_SELECTOR, '.nav[aria-current="page"]').send_keys(
-        Keys.TAB
-    )
+    driver.find_element(By.CSS_SELECTOR, '.nav[aria-current="page"]').send_keys(Keys.TAB)
     check(
         "keyboard focus has a visible outline",
-        driver.execute_script(
-            "return getComputedStyle(document.activeElement).outlineStyle !== 'none'"
-        ),
+        driver.execute_script("return getComputedStyle(document.activeElement).outlineStyle !== 'none'"),
     )
     screen("visual-keyboard-focus")
-    (evidence / "visual-layouts.json").write_text(
-        json.dumps(layouts, indent=2, ensure_ascii=False)
-    )
+    (evidence / "visual-layouts.json").write_text(json.dumps(layouts, indent=2, ensure_ascii=False))

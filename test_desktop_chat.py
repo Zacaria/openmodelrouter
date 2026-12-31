@@ -71,16 +71,10 @@ class ChatTest(unittest.TestCase):
                     else "chat"
                 )
                 model = (
-                    "wrong"
-                    if owner.mode == "identity"
-                    else None
-                    if owner.mode == "identity_missing"
-                    else data["model"]
+                    "wrong" if owner.mode == "identity" else None if owner.mode == "identity_missing" else data["model"]
                 )
                 if owner.mode == "concurrent":
-                    model = (
-                        None if data["messages"][0]["content"] == "missing" else model
-                    )
+                    model = None if data["messages"][0]["content"] == "missing" else model
                 text = " " if owner.mode == "empty" else "Bonjour 🌲"
                 if protocol == "chat":
                     events = [
@@ -109,14 +103,8 @@ class ChatTest(unittest.TestCase):
                             "choices": [
                                 {
                                     "index": 0,
-                                    "delta": (
-                                        {"refusal": "private-refusal-canary"}
-                                        if owner.mode == "refused"
-                                        else {}
-                                    ),
-                                    "finish_reason": (
-                                        "length" if owner.mode == "length" else "stop"
-                                    ),
+                                    "delta": ({"refusal": "private-refusal-canary"} if owner.mode == "refused" else {}),
+                                    "finish_reason": ("length" if owner.mode == "length" else "stop"),
                                 }
                             ],
                         },
@@ -159,11 +147,7 @@ class ChatTest(unittest.TestCase):
                         events[1]["message"] = {"model": "different-provider-model"}
                 try:
                     for event in events:
-                        frame = (
-                            "data: "
-                            + json.dumps(event, ensure_ascii=False)
-                            + "\r\n\r\n"
-                        ).encode()
+                        frame = ("data: " + json.dumps(event, ensure_ascii=False) + "\r\n\r\n").encode()
                         for i in range(0, len(frame), 7):
                             self.wfile.write(frame[i : i + 7])
                             self.wfile.flush()
@@ -223,8 +207,7 @@ class ChatTest(unittest.TestCase):
             "session": str(uuid.uuid4()),
             "model": self.direct,
             "revision": self.runtime.revision,
-            "messages": messages
-            or [{"role": "user", "content": "private-prompt-canary"}],
+            "messages": messages or [{"role": "user", "content": "private-prompt-canary"}],
         }
         request.update(extra)
         self.chat.command(request)
@@ -262,9 +245,7 @@ class ChatTest(unittest.TestCase):
         self.assertEqual(self.calls[0][1]["model"], "synthetic-exact")
         self.assertEqual(self.calls[0][1]["max_tokens"], 4096)
         self.assertEqual(len(self.runtime.rows), 2)
-        stored = "".join(
-            p.read_text() for p in Path(self.directory.name).glob("*.json*")
-        )
+        stored = "".join(p.read_text() for p in Path(self.directory.name).glob("*.json*"))
         self.assertNotIn("private-prompt-canary", stored)
         self.assertNotIn("Bonjour", stored)
 
@@ -281,9 +262,7 @@ class ChatTest(unittest.TestCase):
             return original(service, job)
 
         with patch.object(ChatService, "_receipt", synchronized):
-            missing = self.start(
-                session=session, messages=[{"role": "user", "content": "missing"}]
-            )
+            missing = self.start(session=session, messages=[{"role": "user", "content": "missing"}])
             other = dict(
                 missing,
                 id=str(uuid.uuid4()),
@@ -435,17 +414,13 @@ class ChatTest(unittest.TestCase):
         }
         for protocol in ("chat", "responses", "anthropic"):
             config["connections"][0]["models"][0]["protocols"] = [protocol]
-            self.runtime.save_config(
-                config, self.runtime.revision, decider_identity(config)
-            )
+            self.runtime.save_config(config, self.runtime.revision, decider_identity(config))
             for profile in ("economy", "balanced", "quality"):
                 with self.subTest(protocol=protocol, profile=profile):
                     request = self.start(model=f"omr/{profile}")
                     events = self.drain(request)
                     self.assertEqual(events[-1]["type"], "finish", events)
-                    self.assertEqual(
-                        events[-1]["receipt"]["model_observed"], "synthetic-exact"
-                    )
+                    self.assertEqual(events[-1]["receipt"]["model_observed"], "synthetic-exact")
                     row = self.runtime.rows[-1]
                     self.assertEqual(row["mode"], "automatic")
                     self.assertEqual(row["profile"], profile)
@@ -479,16 +454,12 @@ class ChatTest(unittest.TestCase):
             "model": "d3:4b",
             "consent": True,
         }
-        self.runtime.save_config(
-            config, self.runtime.revision, decider_identity(config)
-        )
+        self.runtime.save_config(config, self.runtime.revision, decider_identity(config))
         events = self.drain(self.start(model="omr/economy"))
         self.assertEqual(events[-1].get("code"), "chat_http", events)
         self.assertEqual(self.runtime.rows[-1]["error"], "invalid_decision")
         self.assertEqual(events[-1]["receipt"]["error"], "invalid_decision")
-        self.assertEqual(
-            events[-1]["receipt"]["request_id"], self.runtime.rows[-1]["request_id"]
-        )
+        self.assertEqual(events[-1]["receipt"]["request_id"], self.runtime.rows[-1]["request_id"])
         self.assertFalse(self.calls)
         self.runtime.classifier = lambda *args: {
             "required_quality": 1,
@@ -496,12 +467,8 @@ class ChatTest(unittest.TestCase):
         }
         events = self.drain(self.start(model="omr/quality"))
         self.assertEqual(events[-1].get("code"), "chat_http", events)
-        self.assertEqual(
-            self.runtime.rows[-1]["error"], "quality_requirement_unavailable"
-        )
-        self.assertEqual(
-            events[-1]["receipt"]["error"], "quality_requirement_unavailable"
-        )
+        self.assertEqual(self.runtime.rows[-1]["error"], "quality_requirement_unavailable")
+        self.assertEqual(events[-1]["receipt"]["error"], "quality_requirement_unavailable")
         self.assertFalse(self.calls)
         self.mode = "identity"
         events = self.drain(self.start(model="omr/economy"))
@@ -529,9 +496,7 @@ class ChatTest(unittest.TestCase):
             "model": "d3:4b",
             "consent": True,
         }
-        self.runtime.save_config(
-            config, self.runtime.revision, decider_identity(config)
-        )
+        self.runtime.save_config(config, self.runtime.revision, decider_identity(config))
         for profile, q in (("economy", 1), ("balanced", 2), ("quality", 3)):
             events = self.drain(self.start(model=f"omr/{profile}"))
             self.assertEqual(events[-1]["type"], "finish", events)
@@ -579,9 +544,7 @@ class ChatTest(unittest.TestCase):
         client.request(
             "POST",
             "/v1/chat/completions",
-            json.dumps(
-                {"model": None, "messages": [{"role": "user", "content": "no"}]}
-            ),
+            json.dumps({"model": None, "messages": [{"role": "user", "content": "no"}]}),
             {
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + self.runtime.key,
@@ -599,9 +562,7 @@ class ChatTest(unittest.TestCase):
         client.request(
             "POST",
             "/v1/chat/completions",
-            json.dumps(
-                {"model": self.direct, "messages": [{"role": "user", "content": "no"}]}
-            ),
+            json.dumps({"model": self.direct, "messages": [{"role": "user", "content": "no"}]}),
             {
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + self.runtime.key,
@@ -679,12 +640,8 @@ class PiAiChatIntegrationTest(unittest.TestCase):
 
 class TerminalValidationTest(unittest.TestCase):
     def test_responses_done_requires_one_valid_completed_event(self):
-        text = json.dumps(
-            {"type": "response.output_text.delta", "delta": "text"}
-        ).encode()
-        completed = json.dumps(
-            {"type": "response.completed", "response": {"status": "completed"}}
-        ).encode()
+        text = json.dumps({"type": "response.output_text.delta", "delta": "text"}).encode()
+        completed = json.dumps({"type": "response.completed", "response": {"status": "completed"}}).encode()
         parser = TextStream("responses")
         parser.event(text)
         with self.assertRaises(ValueError):
@@ -728,20 +685,14 @@ class TerminalValidationTest(unittest.TestCase):
                     ).encode()
                 )
                 with self.assertRaises(ValueError):
-                    parser.event(
-                        json.dumps(
-                            {"type": "response.completed", "response": response}
-                        ).encode()
-                    )
+                    parser.event(json.dumps({"type": "response.completed", "response": response}).encode())
 
     def test_no_done_marker_missing_stop_tools_or_text_after_stop(self):
         cases = [
             [b"[DONE]"],
             [json.dumps({"choices": [{"delta": {"tool_calls": [{}]}}]}).encode()],
             [
-                json.dumps(
-                    {"choices": [{"delta": {}, "finish_reason": "stop"}]}
-                ).encode(),
+                json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]}).encode(),
                 json.dumps({"choices": [{"delta": {"content": "late"}}]}).encode(),
             ],
         ]

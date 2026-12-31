@@ -14,11 +14,7 @@ class OMPStrategies:
 
     def _request(self, command: str, params: dict) -> dict:
         frame = self.rpc.request(command, params)
-        if (
-            frame.get("type") != "response"
-            or frame.get("command") != command
-            or frame.get("success") is not True
-        ):
+        if frame.get("type") != "response" or frame.get("command") != command or frame.get("success") is not True:
             raise StrategyError("native OMP command failed: " + command)
         return frame
 
@@ -35,14 +31,8 @@ class OMPStrategies:
         return data
 
     def switch(self, provider: str, model: str) -> dict:
-        data = self._request("set_model", {"provider": provider, "modelId": model}).get(
-            "data"
-        )
-        if (
-            not isinstance(data, dict)
-            or data.get("provider") != provider
-            or data.get("id") != model
-        ):
+        data = self._request("set_model", {"provider": provider, "modelId": model}).get("data")
+        if not isinstance(data, dict) or data.get("provider") != provider or data.get("id") != model:
             raise StrategyError("native OMP model identity mismatch")
         return data
 

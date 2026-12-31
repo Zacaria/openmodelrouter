@@ -54,9 +54,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
         executable = shutil.which("brave-browser")
         if not executable:
             raise SystemExit("Brave is required for this Linux replay")
-        browser = p.chromium.launch(
-            executable_path=executable, headless=True, args=["--disable-gpu"]
-        )
+        browser = p.chromium.launch(executable_path=executable, headless=True, args=["--disable-gpu"])
         browser_version = browser.version
         context = browser.new_context()
         page = context.new_page()
@@ -81,14 +79,10 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                     f'<!doctype html><html lang="fr" data-theme="{theme}"><head><style>{css}</style></head><body><div id="root"></div></body></html>'
                 )
                 page.add_script_tag(content=fixture)
-                transport = page.get_by_role(
-                    "combobox", name="Transport fournisseur", exact=True
-                )
+                transport = page.get_by_role("combobox", name="Transport fournisseur", exact=True)
                 transport.wait_for()
                 prefix = f"{theme}/{width}"
-                styles = page.locator(
-                    "button:visible, input:visible, textarea"
-                ).evaluate_all("""els => els.map(e => {
+                styles = page.locator("button:visible, input:visible, textarea").evaluate_all("""els => els.map(e => {
                     const s = getComputedStyle(e); return {tag: e.tagName, type: e.type, appearance: s.appearance,
                     font: s.fontFamily, color: s.color, background: s.backgroundColor}; })""")
                 for index, style in enumerate(styles):
@@ -115,9 +109,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 )
                 check(
                     f"{prefix}: keyboard focus visible",
-                    transport.evaluate(
-                        "e => getComputedStyle(e).outlineStyle !== 'none'"
-                    ),
+                    transport.evaluate("e => getComputedStyle(e).outlineStyle !== 'none'"),
                 )
                 page.screenshot(
                     path=str(args.evidence / f"linux-brave-{theme}-{width}.png"),
@@ -156,13 +148,9 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                     highlighted.evaluate("e => getComputedStyle(e).color"),
                     token_color("--selected"),
                 )
-                check(
-                    f"{prefix}: navigation is uncommitted", value("transport"), "http"
-                )
+                check(f"{prefix}: navigation is uncommitted", value("transport"), "http")
                 page.screenshot(
-                    path=str(
-                        args.evidence / f"linux-brave-{theme}-{width}-select-open.png"
-                    ),
+                    path=str(args.evidence / f"linux-brave-{theme}-{width}-select-open.png"),
                     full_page=True,
                 )
                 page.keyboard.press("ArrowDown")
@@ -211,23 +199,17 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 )
                 check(
                     f"{prefix}: form gets original value only",
-                    page.locator("form").evaluate(
-                        "e => new FormData(e).getAll('transport')"
-                    ),
+                    page.locator("form").evaluate("e => new FormData(e).getAll('transport')"),
                     ["pi-ai"],
                 )
                 check(
                     f"{prefix}: disabled field absent from form",
-                    page.locator("form").evaluate(
-                        "e => new FormData(e).has('disabled-choice')"
-                    ),
+                    page.locator("form").evaluate("e => new FormData(e).has('disabled-choice')"),
                     False,
                 )
                 check(
                     f"{prefix}: select disabled",
-                    page.get_by_role(
-                        "combobox", name="Sélecteur indisponible"
-                    ).is_disabled(),
+                    page.get_by_role("combobox", name="Sélecteur indisponible").is_disabled(),
                 )
                 baseline = page.get_by_role("combobox", name="Modèle de référence")
                 check(
@@ -237,9 +219,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 )
                 baseline.click()
                 menu.wait_for()
-                page.get_by_role(
-                    "option", name="Valeur ressemblant à une sentinelle"
-                ).click()
+                page.get_by_role("option", name="Valeur ressemblant à une sentinelle").click()
                 check(
                     f"{prefix}: sentinel-like value preserved",
                     value("baseline"),
@@ -248,9 +228,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 baseline.click()
                 menu.wait_for()
                 page.keyboard.press("End")
-                expect(menu.locator("[data-highlighted]")).to_contain_text(
-                    "synthétique 39"
-                )
+                expect(menu.locator("[data-highlighted]")).to_contain_text("synthétique 39")
                 check(
                     f"{prefix}: long list keyboard reaches last",
                     "synthétique 39" in menu.locator("[data-highlighted]").inner_text(),
@@ -262,33 +240,23 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                     ),
                 )
                 page.screenshot(
-                    path=str(
-                        args.evidence / f"linux-brave-{theme}-{width}-long-menu.png"
-                    ),
+                    path=str(args.evidence / f"linux-brave-{theme}-{width}-long-menu.png"),
                     full_page=True,
                 )
                 page.keyboard.press("Home")
-                expect(menu.locator("[data-highlighted]")).to_contain_text(
-                    "Aucune référence"
-                )
+                expect(menu.locator("[data-highlighted]")).to_contain_text("Aucune référence")
                 viewport = menu.locator(".select-viewport")
                 viewport.hover()
                 page.mouse.wheel(0, 300)
-                page.wait_for_function(
-                    "document.querySelector('.select-viewport').scrollTop > 0"
-                )
+                page.wait_for_function("document.querySelector('.select-viewport').scrollTop > 0")
                 check(
                     f"{prefix}: long list scrolls with mouse wheel",
                     viewport.evaluate("e => e.scrollTop > 0"),
                 )
                 page.keyboard.press("End")
-                expect(menu.locator("[data-highlighted]")).to_contain_text(
-                    "synthétique 39"
-                )
+                expect(menu.locator("[data-highlighted]")).to_contain_text("synthétique 39")
                 page.keyboard.press("Home")
-                expect(menu.locator("[data-highlighted]")).to_contain_text(
-                    "Aucune référence"
-                )
+                expect(menu.locator("[data-highlighted]")).to_contain_text("Aucune référence")
                 page.keyboard.press("Enter")
                 check(f"{prefix}: empty value round-trips", value("baseline"), "")
                 check(
@@ -303,9 +271,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 )
                 check(
                     f"{prefix}: checked marker visible",
-                    page.locator("[name=protocol]").evaluate(
-                        "e => getComputedStyle(e, '::before').visibility"
-                    ),
+                    page.locator("[name=protocol]").evaluate("e => getComputedStyle(e, '::before').visibility"),
                     "visible",
                 )
                 page.locator("[name=protocol]").press("Space")
@@ -326,9 +292,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                 )
                 check(
                     f"{prefix}: disabled retained",
-                    page.get_by_role(
-                        "textbox", name="Indisponible", exact=True
-                    ).is_disabled(),
+                    page.get_by_role("textbox", name="Indisponible", exact=True).is_disabled(),
                 )
                 page.get_by_role("button", name="Ouvrir le dialogue").click()
                 dialog = page.get_by_role("dialog")
@@ -341,38 +305,28 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
                     token_color("--panel"),
                 )
                 page.screenshot(
-                    path=str(
-                        args.evidence / f"linux-brave-{theme}-{width}-dialog-menu.png"
-                    ),
+                    path=str(args.evidence / f"linux-brave-{theme}-{width}-dialog-menu.png"),
                     full_page=True,
                 )
                 page.get_by_role("option", name="HTTP", exact=True).click()
                 check(f"{prefix}: dialog menu commits", value("transport"), "http")
-                check(
-                    f"{prefix}: choosing option keeps dialog open", dialog.is_visible()
-                )
+                check(f"{prefix}: choosing option keeps dialog open", dialog.is_visible())
                 page.keyboard.press("Escape")
                 dialog.wait_for(state="hidden")
                 check(
                     f"{prefix}: no overflow",
                     page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
                 )
-                (args.evidence / f"linux-brave-{theme}-{width}-styles.json").write_text(
-                    json.dumps(styles, indent=2)
-                )
+                (args.evidence / f"linux-brave-{theme}-{width}-styles.json").write_text(json.dumps(styles, indent=2))
         page.emulate_media(forced_colors="active")
         check(
             "forced colors: native checkbox restored",
-            page.locator("[name=protocol]").evaluate(
-                "e => getComputedStyle(e).appearance"
-            ),
+            page.locator("[name=protocol]").evaluate("e => getComputedStyle(e).appearance"),
             "auto",
         )
         check(
             "forced colors: custom checkbox marker removed",
-            page.locator("[name=protocol]").evaluate(
-                "e => getComputedStyle(e, '::before').display"
-            ),
+            page.locator("[name=protocol]").evaluate("e => getComputedStyle(e, '::before').display"),
             "none",
         )
         transport.click()
@@ -381,14 +335,10 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
         check("forced colors: custom menu remains operable", menu.is_visible())
         check(
             "forced colors: highlighted choice preserves system contrast",
-            menu.locator("[data-highlighted]").evaluate(
-                "e => getComputedStyle(e).forcedColorAdjust"
-            ),
+            menu.locator("[data-highlighted]").evaluate("e => getComputedStyle(e).forcedColorAdjust"),
             "none",
         )
-        page.screenshot(
-            path=str(args.evidence / "linux-brave-forced-colors.png"), full_page=True
-        )
+        page.screenshot(path=str(args.evidence / "linux-brave-forced-colors.png"), full_page=True)
         page.keyboard.press("Escape")
         check("no browser runtime errors", errors, [])
         context.close()
@@ -405,9 +355,7 @@ outDir:'test-results/controls-runtime',emptyOutDir:true,minify:true}});""",
     failed = [c for c in checks if not c["pass"]]
     for c in failed:
         print(f"FAIL {c['name']}: {c['actual']!r} != {c['expected']!r}")
-    print(
-        f"{len(checks) - len(failed)}/{len(checks)} checks passed; {len(failed)} failures"
-    )
+    print(f"{len(checks) - len(failed)}/{len(checks)} checks passed; {len(failed)} failures")
     raise SystemExit(bool(failed))
 
 

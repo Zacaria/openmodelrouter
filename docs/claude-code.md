@@ -2,10 +2,10 @@
 
 Two setups. They differ by which models answer.
 
-| Setup | Models that answer | Login used |
-|---|---|---|
-| OMR Desktop | the ones you connected in the app, for example your ChatGPT subscription | OMR's local key |
-| Command-line gateway | Claude Haiku, Sonnet and Opus | your own Claude Code login |
+| Setup                | Models that answer                                                       | Login used                 |
+| -------------------- | ------------------------------------------------------------------------ | -------------------------- |
+| OMR Desktop          | the ones you connected in the app, for example your ChatGPT subscription | OMR's local key            |
+| Command-line gateway | Claude Haiku, Sonnet and Opus                                            | your own Claude Code login |
 
 ## OMR Desktop
 
@@ -33,9 +33,27 @@ Put this in `claude.json`. `forward_auth` passes Claude Code's own login to Anth
 ```json
 {
   "routes": {
-    "haiku": {"url": "https://api.anthropic.com/v1", "protocol": "anthropic", "model": "claude-haiku-5-5", "effort": "low", "forward_auth": true},
-    "sonnet": {"url": "https://api.anthropic.com/v1", "protocol": "anthropic", "model": "claude-sonnet-5-6", "effort": "medium", "forward_auth": true},
-    "opus": {"url": "https://api.anthropic.com/v1", "protocol": "anthropic", "model": "claude-opus-5-6", "effort": "medium", "forward_auth": true}
+    "haiku": {
+      "url": "https://api.anthropic.com/v1",
+      "protocol": "anthropic",
+      "model": "claude-haiku-5-5",
+      "effort": "low",
+      "forward_auth": true
+    },
+    "sonnet": {
+      "url": "https://api.anthropic.com/v1",
+      "protocol": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "effort": "medium",
+      "forward_auth": true
+    },
+    "opus": {
+      "url": "https://api.anthropic.com/v1",
+      "protocol": "anthropic",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "forward_auth": true
+    }
   },
   "default_route": "haiku",
   "decision": {

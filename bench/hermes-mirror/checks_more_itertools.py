@@ -1,4 +1,5 @@
 """Hidden checks for positive chunked_even sizes and unchanged iteration."""
+
 import itertools
 import unittest
 

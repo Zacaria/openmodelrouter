@@ -4,7 +4,6 @@ Tauri v2 + React/shadcn, routeur Python existant embarqué. Aucune dépendance P
 
 L’interface suit la [direction artistique fournie](ART-DIRECTION.md) ; [provenance et génération du logo](design/BRAND.md). Navigation, topologie et activité montrent le catalogue et les reçus locaux, jamais les chiffres de la référence. Le thème suit le système ; Réglages permet un choix clair/sombre pour la session courante. Les décorations de fenêtre restent natives.
 
-
 ## Version affichée
 
 Le badge de l’interface utilise la version produit déclarée dans `desktop/package.json`, intégrée à la compilation de l’interface.
@@ -27,7 +26,7 @@ Les paquets embarquent les autorités publiques certifi 2026.10.23 pour vérifie
 Brancher Codex CLI sur Desktop et l'abonnement ChatGPT : [docs/codex-desktop.md](../docs/codex-desktop.md).
 
 1. Depuis un état vide, l’assistant propose de connecter un répondant Responses, choisir un décideur facultatif, régler le routage et lancer un test explicite. « Reprendre la configuration », dans Réglages, le rouvre ; une configuration existante utilisable n’est pas forcée à le suivre. Les souscriptions natives Codex/Claude/Hermes/OMP ne sont pas importées.
-Le choix du type de fournisseur propose les valeurs usuelles Ollama, LiteLLM et OpenRouter ; Codex conserve son parcours natif sans import de token. Le chemin du fichier éditable et « Charger le fichier » sont dans Fournisseurs : voir [PROVIDERS-FILE.md](PROVIDERS-FILE.md) pour modifier les réglages hors UI, les refus et les consentements.
+   Le choix du type de fournisseur propose les valeurs usuelles Ollama, LiteLLM et OpenRouter ; Codex conserve son parcours natif sans import de token. Le chemin du fichier éditable et « Charger le fichier » sont dans Fournisseurs : voir [PROVIDERS-FILE.md](PROVIDERS-FILE.md) pour modifier les réglages hors UI, les refus et les consentements.
 
 2. Ajouter la clé via « Enregistrer dans le coffre OS » si l'API l'exige. Sur Linux, un service Secret Service déverrouillé est nécessaire. En cas d'erreur, aucun repli non chiffré n'est utilisé.
 3. Découvrir le catalogue (sans génération), ou tester un modèle après confirmation du coût possible. L'absence de `/v1/models` n'empêche pas la déclaration manuelle.

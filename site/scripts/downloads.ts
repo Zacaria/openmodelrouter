@@ -29,8 +29,7 @@ const trust = {
 };
 const semver =
   /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?$/;
-const invalid = () =>
-  new Error("Invalid download manifest; see site/README.md");
+const invalid = () => new Error("Invalid download manifest; see site/README.md");
 
 export async function stageDownloads(
   manifest: string | undefined,
@@ -38,11 +37,7 @@ export async function stageDownloads(
 ): Promise<Download[]> {
   if (!manifest) return [];
   const data = JSON.parse(await readFile(manifest, "utf8"));
-  if (
-    !data ||
-    Object.keys(data).join() !== "artifacts" ||
-    !Array.isArray(data.artifacts)
-  )
+  if (!data || Object.keys(data).join() !== "artifacts" || !Array.isArray(data.artifacts))
     throw invalid();
   const prepared: { download: Download; bytes: Buffer }[] = [];
   const seen = new Set<string>();
@@ -62,9 +57,7 @@ export async function stageDownloads(
       typeof d.version !== "string" ||
       !semver.test(d.version) ||
       !platforms.some((p) => p.os === d.os && p.arch === d.arch) ||
-      !extensions[d.os].some(
-        (ext) => d.file === `omr-${d.version}-${d.os}-${d.arch}.${ext}`,
-      ) ||
+      !extensions[d.os].some((ext) => d.file === `omr-${d.version}-${d.os}-${d.arch}.${ext}`) ||
       !Number.isSafeInteger(d.bytes) ||
       d.bytes <= 0 ||
       typeof d.sha256 !== "string" ||
@@ -100,10 +93,7 @@ export async function stageDownloads(
       const stat = await lstat(path);
       if (!stat.isFile() || stat.size !== d.bytes) continue;
       const bytes = await readFile(path);
-      if (
-        bytes.length !== d.bytes ||
-        createHash("sha256").update(bytes).digest("hex") !== d.sha256
-      )
+      if (bytes.length !== d.bytes || createHash("sha256").update(bytes).digest("hex") !== d.sha256)
         continue;
       // Copy the same verified buffer, not a second read of a mutable source.
       prepared.push({ download: { ...d, href }, bytes });

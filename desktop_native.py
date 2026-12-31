@@ -131,11 +131,7 @@ def isolated_command(home: Path, binary: Path, native_home: Path):
 def counts(value):
     if not isinstance(value, dict):
         return {}
-    return {
-        k: v
-        for k, v in value.items()
-        if k in NUMBERS and type(v) is int and 0 <= v <= 10**12
-    }
+    return {k: v for k, v in value.items() if k in NUMBERS and type(v) is int and 0 <= v <= 10**12}
 
 
 def safe_receipt(action, result, elapsed, status, error=None):
@@ -158,17 +154,8 @@ def safe_receipt(action, result, elapsed, status, error=None):
             "thread": hashlib.sha256(str(result["thread_id"]).encode()).hexdigest()[:16]
             if result.get("thread_id")
             else None,
-            "event_types": sorted(
-                {
-                    i.get("type")
-                    for i in result.get("items", [])
-                    if i.get("type") in EVENTS
-                }
-            ),
-            "completed_children": sum(
-                c.get("status") == "completed"
-                for c in result.get("children", {}).values()
-            ),
+            "event_types": sorted({i.get("type") for i in result.get("items", []) if i.get("type") in EVENTS}),
+            "completed_children": sum(c.get("status") == "completed" for c in result.get("children", {}).values()),
             "thread_usage": counts(usage.get("total")),
             "last_call_usage": counts(usage.get("last")),
             "usage_scope": "context_snapshot_and_last_call_not_turn_total",
@@ -207,9 +194,7 @@ class CodexSession:
             ).strip()
             if version != VERSION:
                 raise ValueError("native_version_unqualified")
-            self.tmp = tempfile.TemporaryDirectory(
-                prefix="omr-native-", dir=os.environ.get("TMPDIR")
-            )
+            self.tmp = tempfile.TemporaryDirectory(prefix="omr-native-", dir=os.environ.get("TMPDIR"))
             home = Path(self.tmp.name)
             for name in (".codex", "project", "tmp"):
                 (home / name).mkdir(mode=0o700)
@@ -217,10 +202,7 @@ class CodexSession:
 
             def on_event(event):
                 params = event.get("params", {})
-                if (
-                    event.get("method") == "turn/started"
-                    and params.get("threadId") == self.thread_id
-                ):
+                if event.get("method") == "turn/started" and params.get("threadId") == self.thread_id:
                     self.turn_id = params.get("turn", {}).get("id")
                 observe(event)
 
@@ -250,19 +232,11 @@ class CodexSession:
             if (account.get("account") or {}).get("type") != "chatgpt":
                 raise ValueError("native_subscription_required")
             advertised = self.rpc.request("model/list", {})["data"]
-            self.models = [
-                m["model"]
-                for m in advertised
-                if isinstance(m.get("model"), str) and len(m["model"]) <= 256
-            ]
+            self.models = [m["model"] for m in advertised if isinstance(m.get("model"), str) and len(m["model"]) <= 256]
             if not self.models:
                 raise ValueError("native_unavailable")
             self.model = next(
-                (
-                    m["model"]
-                    for m in advertised
-                    if m.get("isDefault") and m.get("model") in self.models
-                ),
+                (m["model"] for m in advertised if m.get("isDefault") and m.get("model") in self.models),
                 self.models[0],
             )
             thread = self.rpc.request(
@@ -333,9 +307,9 @@ class CodexSession:
         if action == "switch":
             self.model = model
         assert self.rpc is not None
-        observed = self.rpc.request(
-            "thread/read", {"threadId": self.thread_id, "includeTurns": False}
-        )["thread"].get("model")
+        observed = self.rpc.request("thread/read", {"threadId": self.thread_id, "includeTurns": False})["thread"].get(
+            "model"
+        )
         result["observed_model"] = observed if observed == self.model else None
         return result
 
@@ -416,9 +390,7 @@ class NativeController:
         }:
             raise ValueError("native_invalid_request")
         for key in ("context", "prompt", "instructions"):
-            if key in request and (
-                not isinstance(request[key], str) or len(request[key]) > 32000
-            ):
+            if key in request and (not isinstance(request[key], str) or len(request[key]) > 32000):
                 raise ValueError("native_invalid_request")
         with self.lock:
             if self.closed:
@@ -442,10 +414,7 @@ class NativeController:
                     raise ValueError("native_not_connected")
                 if action != "compact" and not request.get("prompt", "").strip():
                     raise ValueError("native_invalid_request")
-                if (
-                    action == "switch"
-                    and request.get("model") not in self.session.models
-                ):
+                if action == "switch" and request.get("model") not in self.session.models:
                     raise ValueError("native_model_unavailable")
             self.active = True
             self.generation = uuid.uuid4().hex
@@ -483,9 +452,9 @@ class NativeController:
 
     def _observe(self, event):
         method = event.get("method")
-        parent_event = self.session is not None and event.get("params", {}).get(
-            "threadId"
-        ) == getattr(self.session, "thread_id", None)
+        parent_event = self.session is not None and event.get("params", {}).get("threadId") == getattr(
+            self.session, "thread_id", None
+        )
         if (
             parent_event
             and method == "turn/completed"
@@ -506,9 +475,7 @@ class NativeController:
                 cancel = self.cancel_requested
             if cancel:
                 with self.lock:
-                    self._schedule_cancel(
-                        event.get("params", {}).get("turn", {}).get("id")
-                    )
+                    self._schedule_cancel(event.get("params", {}).get("turn", {}).get("id"))
 
     def _schedule_cancel(self, turn_id=None):
         session = self.session
@@ -568,20 +535,15 @@ class NativeController:
             else:
                 assert self.session is not None
                 session = self.session
-                result = session.run(
-                    action, request.get("prompt", ""), request.get("model")
-                )
+                result = session.run(action, request.get("prompt", ""), request.get("model"))
                 result["requested_model"] = session.model
                 reply = "\n".join(
                     i["text"]
                     for i in result.get("items", [])
-                    if i.get("type") == "agentMessage"
-                    and isinstance(i.get("text"), str)
+                    if i.get("type") == "agentMessage" and isinstance(i.get("text"), str)
                 )[:64000]
                 with self.lock:
-                    self.reply = (
-                        reply if action != "compact" else "Compaction native terminée."
-                    )
+                    self.reply = reply if action != "compact" else "Compaction native terminée."
         except Exception as exc:  # noqa: BLE001 - sanitize native failures and finalize the receipt
             if action == "connect" and self.cancel_requested:
                 self.interrupted = True
@@ -601,9 +563,7 @@ class NativeController:
                 session.close()
         finally:
             row = safe_receipt(action, result, time.monotonic() - start, status, error)
-            row["native"]["permission_denials"] = self.event_counts.get(
-                "omr/permission_denied", 0
-            )
+            row["native"]["permission_denials"] = self.event_counts.get("omr/permission_denied", 0)
             try:
                 self.record(row)
             finally:

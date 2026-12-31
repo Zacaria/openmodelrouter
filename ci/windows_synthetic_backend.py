@@ -28,19 +28,13 @@ class SyntheticBackend:
                 if self.path != "/v1/models":
                     self.respond(404, b"{}")
                     return
-                body = {
-                    "data": [{"id": x} for x in ("synthetic-small", "synthetic-large")]
-                }
+                body = {"data": [{"id": x} for x in ("synthetic-small", "synthetic-large")]}
                 self.respond(200, json.dumps(body).encode())
 
             def do_POST(self):
                 try:
                     length = int(self.headers.get("Content-Length", "0"))
-                    if (
-                        self.path != "/v1/chat/completions"
-                        or length <= 0
-                        or length > 1048576
-                    ):
+                    if self.path != "/v1/chat/completions" or length <= 0 or length > 1048576:
                         raise ValueError("invalid request")
                     data = json.loads(self.rfile.read(length))
                     model = data["model"]
@@ -60,9 +54,7 @@ class SyntheticBackend:
                 if model == "synthetic-decider":
                     content = json.dumps(
                         {
-                            "required_quality": 3
-                            if "COMPLEX" in json.dumps(data["messages"])
-                            else 1,
+                            "required_quality": 3 if "COMPLEX" in json.dumps(data["messages"]) else 1,
                             "reason": "task_requirement",
                         }
                     )
@@ -71,9 +63,7 @@ class SyntheticBackend:
                 body = json.dumps(
                     {
                         "model": model,
-                        "choices": [
-                            {"message": {"role": "assistant", "content": content}}
-                        ],
+                        "choices": [{"message": {"role": "assistant", "content": content}}],
                         "usage": {
                             "prompt_tokens": 100,
                             "completion_tokens": 20,

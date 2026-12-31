@@ -44,9 +44,7 @@ class DeciderModesTest(unittest.TestCase):
             self.assertFalse(resumed.snapshot()["managed"]["active"])
             direct = resumed.catalogue()["data"][3]["id"]
             self.assertEqual(
-                resumed.select({"model": direct}, "chat", None, {}, None, 0)[1][
-                    "model"
-                ],
+                resumed.select({"model": direct}, "chat", None, {}, None, 0)[1]["model"],
                 "synthetic-small",
             )
             self.assertFalse(resumed.history[-1]["config"].get("decider"))
@@ -124,9 +122,7 @@ class DeciderModesTest(unittest.TestCase):
                 ],
             }
             with patch.object(runtime, "api", return_value=response) as api:
-                result = runtime.http_classify(
-                    context, runtime.config, threading.Event(), time.monotonic() + 3, {}
-                )
+                result = runtime.http_classify(context, runtime.config, threading.Event(), time.monotonic() + 3, {})
             # Jev may now pick the middle model: the brief names every candidate.
             self.assertEqual(result["required_quality"], 2)
             args = api.call_args.args
@@ -137,9 +133,10 @@ class DeciderModesTest(unittest.TestCase):
             self.assertIn("gpt-6.1-terra", criteria["2"])
             response["answers"]["quality"]["abstained"] = True
             response["answers"]["quality"]["unknown_probability"] = 0.95
-            with patch.object(
-                runtime, "api", return_value=response
-            ), self.assertRaisesRegex(ValueError, "invalid_decision"):
+            with (
+                patch.object(runtime, "api", return_value=response),
+                self.assertRaisesRegex(ValueError, "invalid_decision"),
+            ):
                 runtime.http_classify(
                     {"messages": [{"role": "user", "content": "public fixture"}]},
                     runtime.config,
@@ -200,11 +197,7 @@ class DeciderModesTest(unittest.TestCase):
                     }
                     with self.assertRaisesRegex(ValueError, "invalid_decision"):
                         runtime.http_classify(
-                            {
-                                "messages": [
-                                    {"role": "user", "content": "public fixture"}
-                                ]
-                            },
+                            {"messages": [{"role": "user", "content": "public fixture"}]},
                             runtime.config,
                             threading.Event(),
                             time.monotonic() + 3,
@@ -227,7 +220,10 @@ class DeciderModesTest(unittest.TestCase):
         from desktop_deciders import decode_imajev, decode_ollama_systemone
 
         fixture = Path(__file__).parent / "tests/fixtures/ollama-systemone-observed.ndjson"
-        self.assertEqual(hashlib.sha256(fixture.read_bytes()).hexdigest(), "37cfe753c8352cee734f6fe4a39f6ed215e052289b5d988beadfe9865a927b2d")
+        self.assertEqual(
+            hashlib.sha256(fixture.read_bytes()).hexdigest(),
+            "37cfe753c8352cee734f6fe4a39f6ed215e052289b5d988beadfe9865a927b2d",
+        )
         rows = [json.loads(line) for line in fixture.read_text().splitlines()]
         self.assertEqual(len(rows), 3)
         for row in rows:
@@ -240,7 +236,17 @@ class DeciderModesTest(unittest.TestCase):
         response = json.loads(rows[0]["body"])
         del response["usage"]
         self.assertNotIn("usage", decode_ollama_systemone(response, "d3:4b"))
-        for field, value in [("abstained", True), ("abstained", None), ("unknown_probability", None), ("unknown_probability", 0.26), ("confidence", float("nan")), ("confidence", 1.1), ("choice", "2"), ("type", "text"), ("probabilities", {"1": 0.7, "2": 0.1, "3": 0.1})]:
+        for field, value in [
+            ("abstained", True),
+            ("abstained", None),
+            ("unknown_probability", None),
+            ("unknown_probability", 0.26),
+            ("confidence", float("nan")),
+            ("confidence", 1.1),
+            ("choice", "2"),
+            ("type", "text"),
+            ("probabilities", {"1": 0.7, "2": 0.1, "3": 0.1}),
+        ]:
             bad = copy.deepcopy(response)
             bad["answers"]["quality"][field] = value
             with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "invalid_decision"):
@@ -255,13 +261,23 @@ class DeciderModesTest(unittest.TestCase):
             c = connection()
             config = default_config()
             config["connections"] = [c]
-            config["decider"] = {"mode": "server", "protocol": "ollama-systemone", "connection": c["id"], "model": "d3:4b", "consent": True}
+            config["decider"] = {
+                "mode": "server",
+                "protocol": "ollama-systemone",
+                "connection": c["id"],
+                "model": "d3:4b",
+                "consent": True,
+            }
             runtime.save_config(config, 0, decider_identity(config))
-            row = json.loads((Path(__file__).parent / "tests/fixtures/ollama-systemone-observed.ndjson").read_text().splitlines()[0])
+            row = json.loads(
+                (Path(__file__).parent / "tests/fixtures/ollama-systemone-observed.ndjson").read_text().splitlines()[0]
+            )
             deadline = time.monotonic() + 75
             stopped = threading.Event()
             with patch.object(runtime, "api", return_value=json.loads(row["body"])) as api:
-                result = runtime.http_classify({"messages": [{"role": "user", "content": "fixture"}]}, runtime.config, stopped, deadline, {})
+                result = runtime.http_classify(
+                    {"messages": [{"role": "user", "content": "fixture"}]}, runtime.config, stopped, deadline, {}
+                )
             self.assertEqual(result["required_quality"], 1)
             self.assertEqual(api.call_args.args[2], "/systemone")
             self.assertEqual(api.call_args.args[4:6], (stopped, deadline))
@@ -272,6 +288,7 @@ class DeciderModesTest(unittest.TestCase):
 
         received = threading.Event()
         release = threading.Event()
+
         class Stall(BaseHTTPRequestHandler):
             def log_message(self, format, *args):
                 pass
@@ -289,18 +306,32 @@ class DeciderModesTest(unittest.TestCase):
                 c["url"] = f"http://127.0.0.1:{server.server_port}/v1"
                 config = default_config()
                 config["connections"] = [c]
-                config["decider"] = {"mode": "server", "protocol": "ollama-systemone", "connection": c["id"], "model": "d3:4b", "consent": True}
+                config["decider"] = {
+                    "mode": "server",
+                    "protocol": "ollama-systemone",
+                    "connection": c["id"],
+                    "model": "d3:4b",
+                    "consent": True,
+                }
                 runtime.save_config(config, 0, decider_identity(config))
                 for cancel in (False, True):
                     received.clear()
                     stopped = threading.Event()
                     timer = None
                     if cancel:
-                        timer = threading.Thread(target=lambda stopped=stopped: (received.wait(2), stopped.set()), daemon=True)
+                        timer = threading.Thread(
+                            target=lambda stopped=stopped: (received.wait(2), stopped.set()), daemon=True
+                        )
                         timer.start()
                     start = time.monotonic()
                     with self.assertRaisesRegex(ValueError, "upstream_unavailable"):
-                        runtime.http_classify({"messages": [{"role": "user", "content": "synthetic"}]}, runtime.config, stopped, start + (2 if cancel else .2), {})
+                        runtime.http_classify(
+                            {"messages": [{"role": "user", "content": "synthetic"}]},
+                            runtime.config,
+                            stopped,
+                            start + (2 if cancel else 0.2),
+                            {},
+                        )
                     self.assertTrue(received.is_set())
                     self.assertLess(time.monotonic() - start, 1.5)
                     if timer:
@@ -314,20 +345,37 @@ class DeciderModesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             runtime = Runtime(d, "k" * 48)
             c = connection()
-            answer = {"type": "choice", "choice": "1", "probabilities": {"1": 0.8, "2": 0.1, "3": 0.1}, "confidence": 0.8, "unknown_probability": 0.1, "abstained": False}
+            answer = {
+                "type": "choice",
+                "choice": "1",
+                "probabilities": {"1": 0.8, "2": 0.1, "3": 0.1},
+                "confidence": 0.8,
+                "unknown_probability": 0.1,
+                "abstained": False,
+            }
             config = default_config()
             config["connections"] = [c]
-            config["decider"] = {"mode": "server", "protocol": "imajev", "connection": c["id"], "model": "imajev-2b", "consent": True}
+            config["decider"] = {
+                "mode": "server",
+                "protocol": "imajev",
+                "connection": c["id"],
+                "model": "imajev-2b",
+                "consent": True,
+            }
             deadline = time.monotonic() + 50
-            with patch.object(runtime, "api", return_value={"model": "imajev-2b", "answers": {"quality": answer}}) as api:
-                runtime.http_classify({"messages": [{"role": "user", "content": "fixture"}]}, config, threading.Event(), deadline, {})
+            with patch.object(
+                runtime, "api", return_value={"model": "imajev-2b", "answers": {"quality": answer}}
+            ) as api:
+                runtime.http_classify(
+                    {"messages": [{"role": "user", "content": "fixture"}]}, config, threading.Event(), deadline, {}
+                )
                 self.assertEqual(api.call_args.kwargs["max_timeout"], 30)
                 self.assertEqual(api.call_args.args[-1], deadline)
             with patch("desktop_engine.http.client.HTTPConnection") as client:
                 response = client.return_value.getresponse.return_value
                 response.status = 200
                 response.getheader.return_value = "identity"
-                response.read.return_value = b'{}'
+                response.read.return_value = b"{}"
                 runtime.api(c, "POST", "/systemone", {}, None, time.monotonic() + 60, max_timeout=30)
                 self.assertGreater(client.call_args.kwargs["timeout"], 29)
                 runtime.api(c, "POST", "/systemone", {}, None, time.monotonic() + 2, max_timeout=30)
@@ -378,14 +426,16 @@ class DeciderModesTest(unittest.TestCase):
 class ManagedModelTest(unittest.TestCase):
     def test_custom_score_cuts_change_classification(self):
         import desktop_managed as managed
+
         with tempfile.TemporaryDirectory() as d:
             manager = managed.ManagedModel(Path(d))
-            manager.status, manager.process = 'ready', object()
+            manager.status, manager.process = "ready", object()
             manager.score_cuts = (0.6, 0.8)
-            with patch.object(manager, '_read', return_value={'score': 0.4, 'required_quality': 2}):
-                result = manager.classify({'messages': [{'role': 'user', 'content': 'fixture'}]},
-                                          [], threading.Event(), time.monotonic() + 2)
-            self.assertEqual(result['required_quality'], 1)
+            with patch.object(manager, "_read", return_value={"score": 0.4, "required_quality": 2}):
+                result = manager.classify(
+                    {"messages": [{"role": "user", "content": "fixture"}]}, [], threading.Event(), time.monotonic() + 2
+                )
+            self.assertEqual(result["required_quality"], 1)
 
     def fixture(self, d):
         from desktop_managed import ManagedModel, download_files
@@ -400,10 +450,10 @@ class ManagedModelTest(unittest.TestCase):
 
         files = {"a": b"first", "b": b"second"}
         hashes = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", hashes
-        ), patch.object(
-            managed, "open_download", side_effect=lambda name: io.BytesIO(files[name])
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", hashes),
+            patch.object(managed, "open_download", side_effect=lambda name: io.BytesIO(files[name])),
         ):
             manager = self.fixture(d)
             with self.assertRaisesRegex(ValueError, "consent_required"):
@@ -419,21 +469,18 @@ class ManagedModelTest(unittest.TestCase):
     def test_bad_hash_never_installs_and_explicit_retry_recovers(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = self.fixture(d)
-            with patch.object(
-                managed, "open_download", return_value=io.BytesIO(b"bad")
-            ):
+            with patch.object(managed, "open_download", return_value=io.BytesIO(b"bad")):
                 manager.command({"action": "download", "consent": True})
                 state = wait_idle(manager)
             self.assertEqual(state["error"], "managed_integrity_failed")
             self.assertFalse(manager.directory.exists())
             self.assertEqual(list(Path(d).glob(".managed-*")), [])
-            with patch.object(
-                managed, "open_download", return_value=io.BytesIO(b"good")
-            ):
+            with patch.object(managed, "open_download", return_value=io.BytesIO(b"good")):
                 manager.command({"action": "download", "consent": True})
                 self.assertEqual(wait_idle(manager)["status"], "installed")
 
@@ -448,9 +495,11 @@ class ManagedModelTest(unittest.TestCase):
                 release.wait(2)
                 return super().read(count)
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
-        ), patch.object(managed, "open_download", return_value=Slow(b"good")):
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
+            patch.object(managed, "open_download", return_value=Slow(b"good")),
+        ):
             manager = self.fixture(d)
             manager.command({"action": "download", "consent": True})
             self.assertTrue(started.wait(1))
@@ -463,8 +512,9 @@ class ManagedModelTest(unittest.TestCase):
     def test_corrupt_or_symlink_weights_refused_before_start(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = self.fixture(d)
             manager.directory.mkdir(parents=True)
@@ -478,14 +528,10 @@ class ManagedModelTest(unittest.TestCase):
                 source.write_bytes(b"good")
                 (manager.directory / "a").symlink_to(source)
                 manager.command({"action": "start"})
-                self.assertEqual(
-                    wait_idle(manager)["error"], "managed_integrity_failed"
-                )
+                self.assertEqual(wait_idle(manager)["error"], "managed_integrity_failed")
                 self.assertIsNone(manager.process)
 
-    @unittest.skipUnless(
-        sys.platform == "linux", "managed process cleanup is qualified on Linux only"
-    )
+    @unittest.skipUnless(sys.platform == "linux", "managed process cleanup is qualified on Linux only")
     def test_shutdown_never_acknowledges_stalled_download_with_live_stage(self):
         import subprocess
         import sys
@@ -493,20 +539,20 @@ class ManagedModelTest(unittest.TestCase):
         import desktop_managed as managed
 
         real_popen = subprocess.Popen
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(Path(d))
 
             def spawn(argv, **kwargs):
                 # Stalled resolver/download and its child share one owned group.
-                return real_popen(
-                    [sys.executable, "-I", "-c", "import time;time.sleep(30)"], **kwargs
-                )
+                return real_popen([sys.executable, "-I", "-c", "import time;time.sleep(30)"], **kwargs)
 
-            with patch(
-                "desktop_managed.subprocess.Popen", side_effect=spawn
-            ), patch.object(managed, "open_download", return_value=io.BytesIO(b"good")):
+            with (
+                patch("desktop_managed.subprocess.Popen", side_effect=spawn),
+                patch.object(managed, "open_download", return_value=io.BytesIO(b"good")),
+            ):
                 manager.command({"action": "download", "consent": True})
                 end = time.monotonic() + 1
                 while manager.process is None and time.monotonic() < end:
@@ -559,9 +605,7 @@ class ManagedModelTest(unittest.TestCase):
     def test_decoder_is_nonconstant_and_refuses_nonfinite_outputs(self):
         from desktop_managed import decode_quality
 
-        self.assertEqual(
-            [decode_quality(x)["required_quality"] for x in (-2, 0, 2)], [1, 2, 3]
-        )
+        self.assertEqual([decode_quality(x)["required_quality"] for x in (-2, 0, 2)], [1, 2, 3])
         for value in (float("nan"), float("inf"), "1", True):
             with self.assertRaisesRegex(ValueError, "invalid_decision"):
                 decode_quality(value)
@@ -580,9 +624,7 @@ class ManagedModelTest(unittest.TestCase):
             self.assertEqual(level(score), 1, score)
 
 
-@unittest.skipUnless(
-    sys.platform == "linux", "managed process cleanup is qualified on Linux only"
-)
+@unittest.skipUnless(sys.platform == "linux", "managed process cleanup is qualified on Linux only")
 class ManagedWorkerLifecycleTest(unittest.TestCase):
     def launch_fixture(self, manager, response, *, read_requests=True):
         import subprocess
@@ -607,8 +649,9 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
     def test_owned_worker_start_stop_and_home_cleanup(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(Path(d))
             manager.directory.mkdir(parents=True)
@@ -635,8 +678,9 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
     def test_stop_reaps_grandchild_after_leader_exits(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(Path(d))
             manager.directory.mkdir(parents=True)
@@ -664,9 +708,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
             end = time.monotonic() + 2
             while running() and time.monotonic() < end:
                 time.sleep(0.01)
-            self.assertFalse(
-                running(), "group cleanup must retain the exited leader anchor"
-            )
+            self.assertFalse(running(), "group cleanup must retain the exited leader anchor")
 
     def test_nonreading_worker_write_is_bounded_and_cancellable(self):
         import fcntl
@@ -679,17 +721,15 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
             (False, "flush"),
             (True, "flush"),
         ):
-            with self.subTest(
-                cancel=cancel, phase=phase
-            ), tempfile.TemporaryDirectory() as d, patch.object(
-                managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+            with (
+                self.subTest(cancel=cancel, phase=phase),
+                tempfile.TemporaryDirectory() as d,
+                patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
             ):
                 manager = managed.ManagedModel(Path(d))
                 manager.directory.mkdir(parents=True)
                 (manager.directory / "a").write_bytes(b"good")
-                process = self.launch_fixture(
-                    manager, "time.sleep(30)", read_requests=False
-                )
+                process = self.launch_fixture(manager, "time.sleep(30)", read_requests=False)
                 assert manager.home is not None and process.stdin is not None
                 home = Path(manager.home.name)
                 # Force partial writes even on hosts with larger default pipes.
@@ -697,16 +737,12 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
                 text = "😀" * 7000 if phase == "write" else "fixture"
                 self.assertLess(len(text.encode()), 65536)
                 if phase == "write":
-                    self.assertGreater(
-                        len(json.dumps({"prompt": text}).encode()), capacity
-                    )
+                    self.assertGreater(len(json.dumps({"prompt": text}).encode()), capacity)
                 else:
                     import os
 
                     # The small request fits in BufferedWriter; only flush blocks.
-                    self.assertEqual(
-                        os.write(process.stdin.fileno(), b"x" * capacity), capacity
-                    )
+                    self.assertEqual(os.write(process.stdin.fileno(), b"x" * capacity), capacity)
                 stopped, errors = threading.Event(), []
 
                 def classify(cancel=cancel, errors=errors, manager=manager, stopped=stopped, text=text):
@@ -751,8 +787,9 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
     def test_partial_writes_deliver_one_complete_request(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(Path(d))
             manager.directory.mkdir(parents=True)
@@ -764,9 +801,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
             assert process.stdin is not None
             write = process.stdin.write
             try:
-                with patch.object(
-                    process.stdin, "write", side_effect=lambda data: write(data[:3])
-                ) as short_write:
+                with patch.object(process.stdin, "write", side_effect=lambda data: write(data[:3])) as short_write:
                     result = manager.classify(
                         {"messages": [{"role": "user", "content": "partial 😀"}]},
                         [],
@@ -783,8 +818,9 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
     def test_old_classification_error_cannot_reap_restarted_worker(self):
         import desktop_managed as managed
 
-        with tempfile.TemporaryDirectory() as d, patch.object(
-            managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
         ):
             manager = managed.ManagedModel(Path(d))
             manager.directory.mkdir(parents=True)
@@ -828,9 +864,7 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
                     release.set()
                     call.join(1)
                     self.assertFalse(call.is_alive())
-                self.assertEqual(
-                    [str(e) for e in errors], ["managed_runtime_unavailable"]
-                )
+                self.assertEqual([str(e) for e in errors], ["managed_runtime_unavailable"])
                 self.assertIs(manager.process, new)
                 self.assertIsNone(new.poll())
                 self.assertTrue(home.exists())
@@ -854,10 +888,10 @@ class ManagedWorkerLifecycleTest(unittest.TestCase):
         import desktop_managed as managed
 
         for cancel in (False, True):
-            with self.subTest(
-                cancel=cancel
-            ), tempfile.TemporaryDirectory() as d, patch.object(
-                managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}
+            with (
+                self.subTest(cancel=cancel),
+                tempfile.TemporaryDirectory() as d,
+                patch.object(managed, "FILES", {"a": hashlib.sha256(b"good").hexdigest()}),
             ):
                 manager = managed.ManagedModel(Path(d))
                 manager.directory.mkdir(parents=True)
@@ -898,10 +932,16 @@ class ManagedWorkerLongPromptTest(unittest.TestCase):
 
         directory = os.environ["OMR_S1D1_MODEL_DIR"]
         process = subprocess.Popen(
-            [sys.executable, "-c",
-             ("import desktop_managed, pathlib, sys; "
-             f"sys.exit(desktop_managed.worker(pathlib.Path({directory!r})))")],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import desktop_managed, pathlib, sys; "
+                    f"sys.exit(desktop_managed.worker(pathlib.Path({directory!r})))"
+                ),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
             cwd=Path(__file__).resolve().parent,
         )
         try:

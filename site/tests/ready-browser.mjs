@@ -8,22 +8,15 @@ import assert from "node:assert/strict";
 
 const site = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const root = resolve(process.env.OMR_TEST_BUILT_DIR || join(site, "dist"));
-const output = resolve(
-  process.env.OMR_BROWSER_OUTPUT || join(site, "artifacts/ready/browser"),
-);
+const output = resolve(process.env.OMR_BROWSER_OUTPUT || join(site, "artifacts/ready/browser"));
 await mkdir(output, { recursive: true });
 let server;
 let origin = process.env.OMR_TEST_ORIGIN?.replace(/\/$/, "");
 if (!origin) {
   server = createServer(async (req, res) => {
     try {
-      const path = decodeURIComponent(
-        new URL(req.url, "http://localhost").pathname,
-      );
-      const file = resolve(
-        root,
-        "." + (path.endsWith("/") ? path + "index.html" : path),
-      );
+      const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+      const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path));
       if (!file.startsWith(root + "/")) return res.writeHead(403).end();
       const data = await readFile(file);
       res.setHeader(
@@ -91,37 +84,20 @@ const screenshot = async (page, name) => {
 const ctas = (page) => page.locator("[data-download] .download-cta");
 async function checkDownloads(page, release) {
   const state = await page.evaluate(() => window.OMR.getState());
-  const hrefs = await ctas(page).evaluateAll((els) =>
-    els.map((el) => el.getAttribute("href")),
-  );
+  const hrefs = await ctas(page).evaluateAll((els) => els.map((el) => el.getAttribute("href")));
   assert.equal(hrefs.length, 2);
   assert.equal(hrefs[0], hrefs[1], "download panels must agree");
-  const matches = release.packages.filter(
-    (p) => p.os === state.os && p.arch === state.arch,
-  );
+  const matches = release.packages.filter((p) => p.os === state.os && p.arch === state.arch);
   if (hrefs[0]) {
     const pkg = matches.find(
       (p) =>
-        new URL(p.url, locationOrigin(page)).href ===
-        new URL(hrefs[0], locationOrigin(page)).href,
+        new URL(p.url, locationOrigin(page)).href === new URL(hrefs[0], locationOrigin(page)).href,
     );
     assert.ok(pkg, `download does not match manifest: ${hrefs[0]}`);
-    for (const text of await page
-      .locator("[data-download] .package-meta")
-      .allTextContents())
-      assert.ok(
-        text.startsWith(`v${pkg.version} ·`),
-        `Wrong package version: ${text}`,
-      );
-    assert.ok(
-      (await page.locator(".package-facts").textContent()).startsWith(
-        `v${pkg.version} ·`,
-      ),
-    );
-    assert.equal(
-      await page.locator(".source-commit code").textContent(),
-      pkg.sourceCommit,
-    );
+    for (const text of await page.locator("[data-download] .package-meta").allTextContents())
+      assert.ok(text.startsWith(`v${pkg.version} ·`), `Wrong package version: ${text}`);
+    assert.ok((await page.locator(".package-facts").textContent()).startsWith(`v${pkg.version} ·`));
+    assert.equal(await page.locator(".source-commit code").textContent(), pkg.sourceCommit);
   } else {
     assert.equal(
       await ctas(page)
@@ -130,13 +106,10 @@ async function checkDownloads(page, release) {
       2,
     );
     assert.deepEqual(
-      await ctas(page).evaluateAll((els) =>
-        els.map((el) => el.getAttribute("aria-disabled")),
-      ),
+      await ctas(page).evaluateAll((els) => els.map((el) => el.getAttribute("aria-disabled"))),
       ["true", "true"],
     );
-    if (matches.length)
-      assert.fail("matching package exists but downloads are disabled");
+    if (matches.length) assert.fail("matching package exists but downloads are disabled");
   }
 }
 const locationOrigin = (page) => new URL(page.url()).origin;
@@ -157,30 +130,24 @@ try {
     watch(page);
     for (const width of [320, 390, 768, 1280, 1534]) {
       await page.setViewportSize({ width, height: 900 });
-      if (page.url() !== "about:blank")
-        await page.evaluate(() => localStorage.clear());
+      if (page.url() !== "about:blank") await page.evaluate(() => localStorage.clear());
       await page.goto(url(lang), { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator("html").getAttribute("lang"), lang);
       assert.equal(await page.locator("#savings .tbench-chart").count(), 3);
-      assert.equal(
-        await page.locator("#savings details:not([open])").count(),
-        2,
+      assert.equal(await page.locator("#savings details:not([open])").count(), 2);
+      const chartGeometry = await page.locator("#savings .tbench-solved").evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          const track = node.closest(".tbench-track").getBoundingClientRect();
+          return {
+            left: box.left,
+            right: box.right,
+            trackLeft: track.left,
+            trackRight: track.right,
+          };
+        }),
       );
-      const chartGeometry = await page
-        .locator("#savings .tbench-solved")
-        .evaluateAll((nodes) =>
-          nodes.map((node) => {
-            const box = node.getBoundingClientRect();
-            const track = node.closest(".tbench-track").getBoundingClientRect();
-            return {
-              left: box.left,
-              right: box.right,
-              trackLeft: track.left,
-              trackRight: track.right,
-            };
-          }),
-        );
       for (const box of chartGeometry) {
         assert.ok(
           box.left >= box.trackLeft && box.right <= box.trackRight,
@@ -189,18 +156,13 @@ try {
       }
       const summary = page.locator("#savings summary").first();
       await summary.focus();
-      assert.equal(
-        await summary.evaluate((el) => el.matches(":focus-visible")),
-        true,
-      );
+      assert.equal(await summary.evaluate((el) => el.matches(":focus-visible")), true);
       await summary.press("Enter");
       assert.equal(await page.locator("#savings details[open]").count(), 1);
       await summary.press("Enter");
       assert.equal(await page.locator("#savings details[open]").count(), 0);
       assert.equal(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
         `${lang}/${width} horizontal overflow`,
       );
@@ -211,33 +173,25 @@ try {
       );
       await page
         .locator("img")
-        .evaluateAll((imgs) =>
-          Promise.all(imgs.map((img) => img.decode().catch(() => {}))),
-        );
+        .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode().catch(() => {}))));
       assert.deepEqual(
         await page
           .locator("img")
           .evaluateAll((es) =>
-            es
-              .filter((e) => !e.complete || e.naturalWidth === 0)
-              .map((e) => e.src),
+            es.filter((e) => !e.complete || e.naturalWidth === 0).map((e) => e.src),
           ),
         [],
         "broken images",
       );
       assert.equal(
-        await page
-          .locator('[data-download="hero"], [data-download="footer"]')
-          .count(),
+        await page.locator('[data-download="hero"], [data-download="footer"]').count(),
         2,
       );
-      const mac = (
-        await page.evaluate(() => window.OMR.getRelease())
-      ).packages.find((p) => p.os === "macos");
+      const mac = (await page.evaluate(() => window.OMR.getRelease())).packages.find(
+        (p) => p.os === "macos",
+      );
       assert.deepEqual(
-        await ctas(page).evaluateAll((es) =>
-          es.map((e) => e.getAttribute("href")),
-        ),
+        await ctas(page).evaluateAll((es) => es.map((e) => e.getAttribute("href"))),
         [mac?.url ?? null, mac?.url ?? null],
         "a Mac is offered the Apple Silicon package",
       );
@@ -247,16 +201,11 @@ try {
         assert.equal(await page.locator(`#${id} h2 em`).count(), 1);
       }
       const release = await page.evaluate(() => window.OMR.getRelease());
-      assert.ok(
-        Array.isArray(release.packages),
-        "release manifest packages missing",
-      );
+      assert.ok(Array.isArray(release.packages), "release manifest packages missing");
       for (const os of ["macos", "windows", "linux"]) {
         await page.locator(`[data-download="hero"] [data-os="${os}"]`).click();
         assert.equal(
-          await page
-            .locator(`[data-download] [data-os="${os}"][aria-pressed="true"]`)
-            .count(),
+          await page.locator(`[data-download] [data-os="${os}"][aria-pressed="true"]`).count(),
           2,
         );
         await checkDownloads(page, release);
@@ -265,9 +214,7 @@ try {
           .evaluateAll((es) => es.map((e) => e.dataset.arch));
         for (const arch of arches) {
           await page
-            .locator(
-              `[data-download="hero"] .package-options [data-arch="${arch}"]`,
-            )
+            .locator(`[data-download="hero"] .package-options [data-arch="${arch}"]`)
             .click();
           await checkDownloads(page, release);
         }
@@ -275,9 +222,7 @@ try {
           .locator('[data-download="hero"] [data-package-format]')
           .evaluateAll((es) => es.map((e) => e.dataset.packageFormat));
         for (const format of formats) {
-          await page
-            .locator(`[data-download="hero"] [data-package-format="${format}"]`)
-            .click();
+          await page.locator(`[data-download="hero"] [data-package-format="${format}"]`).click();
           await checkDownloads(page, release);
           const href = await ctas(page).first().getAttribute("href");
           assert.ok(
@@ -318,16 +263,12 @@ try {
     const release = await page.evaluate(() => window.OMR.getRelease());
     if (release.packages.length) {
       const pkg = release.packages[0];
-      await page
-        .locator(`[data-download="hero"] [data-os="${pkg.os}"]`)
-        .click();
+      await page.locator(`[data-download="hero"] [data-os="${pkg.os}"]`).click();
       const arch = page.locator(
         `[data-download="hero"] .package-options [data-arch="${pkg.arch}"]`,
       );
       if (await arch.count()) await arch.click();
-      const format = page.locator(
-        `[data-download="hero"] [data-package-format="${pkg.format}"]`,
-      );
+      const format = page.locator(`[data-download="hero"] [data-package-format="${pkg.format}"]`);
       if (await format.count()) await format.click();
       await checkDownloads(page, release);
       assert.equal(await page.locator(".checksum").textContent(), pkg.sha256);
@@ -362,12 +303,8 @@ try {
       const failure = await page.locator(".toast").innerText();
       assert.ok(failure.trim());
       assert.notEqual(failure, success);
-      assert.equal(
-        await page.evaluate(() => String(window.getSelection())),
-        pkg.sha256,
-      );
-    } else
-      report.skipped.push(`${lang}: clipboard requires a published package`);
+      assert.equal(await page.evaluate(() => String(window.getSelection())), pkg.sha256);
+    } else report.skipped.push(`${lang}: clipboard requires a published package`);
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const results = await new AxeBuilder({ page })
@@ -446,10 +383,7 @@ try {
   watch(page);
   await page.goto(url("en"), { waitUntil: "networkidle" });
   for (const [input, expected] of cases) {
-    const actual = await page.evaluate(
-      (input) => window.OMR.detectPlatform(input),
-      input,
-    );
+    const actual = await page.evaluate((input) => window.OMR.detectPlatform(input), input);
     assert.deepEqual(actual, expected);
     report.detection.push({ input, actual });
   }
@@ -547,22 +481,13 @@ try {
         0,
         "macOS has no architecture choice",
       );
-      assert.ok(
-        (await panel.locator(".package-fixed").innerText()).includes(
-          "Apple Silicon",
-        ),
-      );
+      assert.ok((await panel.locator(".package-fixed").innerText()).includes("Apple Silicon"));
       await checkDownloads(fixture, { packages });
-      assert.equal(
-        await panel.locator(".download-cta").getAttribute("href"),
-        packages[0].url,
-      );
+      assert.equal(await panel.locator(".download-cta").getAttribute("href"), packages[0].url);
       if (matrix.mixed) {
         for (const width of [320, 390, 1280]) {
           await fixture.setViewportSize({ width, height: 900 });
-          const labels = await panel
-            .locator("[data-package-format]")
-            .allTextContents();
+          const labels = await panel.locator("[data-package-format]").allTextContents();
           assert.equal(
             new Set(labels).size,
             2,
@@ -575,9 +500,7 @@ try {
             await checkDownloads(fixture, { packages });
           }
           assert.equal(
-            await fixture.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth,
-            ),
+            await fixture.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             true,
           );
         }
@@ -592,24 +515,14 @@ try {
       );
       await option.click();
       await checkDownloads(fixture, { packages });
-      assert.equal(
-        await panel.locator(".download-cta").getAttribute("href"),
-        packages[0].url,
-      );
+      assert.equal(await panel.locator(".download-cta").getAttribute("href"), packages[0].url);
     }
     syntheticControls.push(matrix);
     await fixtureContext.close();
   }
   report.syntheticControls = syntheticControls;
-  assert.deepEqual(
-    report.errors,
-    [],
-    "browser errors or unexpected network requests",
-  );
-  await writeFile(
-    join(output, "report.json"),
-    JSON.stringify(report, null, 2) + "\n",
-  );
+  assert.deepEqual(report.errors, [], "browser errors or unexpected network requests");
+  await writeFile(join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(
     JSON.stringify({
       result: "PASS",

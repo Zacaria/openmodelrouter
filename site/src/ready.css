@@ -48,7 +48,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.65 var(--sans);
+  font: 16px / 1.65 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 h1,
@@ -130,7 +130,7 @@ summary:focus-visible {
 }
 .micro,
 .eyebrow {
-  font: 400 10px/1.65 var(--mono);
+  font: 400 10px / 1.65 var(--mono);
   letter-spacing: 0.08em;
 }
 .eyebrow {
@@ -155,11 +155,11 @@ em {
   letter-spacing: -0.06em;
 }
 h2 {
-  font: 500 clamp(36px, 3.6vw, 56px)/1.08 var(--display);
+  font: 500 clamp(36px, 3.6vw, 56px) / 1.08 var(--display);
   letter-spacing: -0.058em;
 }
 h3 {
-  font: 500 28px/1.17 var(--display);
+  font: 500 28px / 1.17 var(--display);
   letter-spacing: -0.045em;
 }
 .text-link {
@@ -219,11 +219,11 @@ h3 {
   height: 44px;
 }
 .brand > span {
-  font: 600 17px/0.98 var(--display);
+  font: 600 17px / 0.98 var(--display);
   letter-spacing: -0.04em;
 }
 .brand small {
-  font: 400 7px/1.4 var(--mono);
+  font: 400 7px / 1.4 var(--mono);
   letter-spacing: 0.08em;
   display: block;
   color: var(--muted);
@@ -353,7 +353,7 @@ h3 {
   border: 1px solid #405730;
   background: #18271a;
   padding: 7px 10px;
-  font: 9px/1.5 var(--mono);
+  font: 9px / 1.5 var(--mono);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   border-radius: 3px;
@@ -367,7 +367,7 @@ h3 {
   box-shadow: 0 0 9px #cff66a50;
 }
 h1 {
-  font: 500 clamp(58px, 5.75vw, 88px)/0.99 var(--display);
+  font: 500 clamp(58px, 5.75vw, 88px) / 0.99 var(--display);
   letter-spacing: -0.072em;
   margin: 23px 0 20px;
 }
@@ -535,7 +535,7 @@ h1 em {
   align-items: center;
   justify-content: space-between;
   margin-top: 10px;
-  font: 9px/1.7 var(--mono);
+  font: 9px / 1.7 var(--mono);
   color: #afbeb0;
 }
 .notes-link {
@@ -639,7 +639,7 @@ h1 em {
 }
 .faq-list summary {
   padding: 22px 0;
-  font: 500 16px/1.4 var(--display);
+  font: 500 16px / 1.4 var(--display);
   letter-spacing: -0.02em;
   display: flex;
   align-items: center;
@@ -666,8 +666,7 @@ summary::-webkit-details-marker {
   color: #a9baa1;
 }
 .availability {
-  background:
-    radial-gradient(ellipse at 20% 20%, #30432235, transparent 80%), #101a13;
+  background: radial-gradient(ellipse at 20% 20%, #30432235, transparent 80%), #101a13;
   border-top: 1px solid #354a2e;
 }
 .availability .section-head {
@@ -705,7 +704,7 @@ summary::-webkit-details-marker {
   letter-spacing: -0.03em;
 }
 .package-details-content .package-facts {
-  font: 10px/1.8 var(--mono);
+  font: 10px / 1.8 var(--mono);
   color: #b5c8a5;
   margin-bottom: 18px;
 }
@@ -738,7 +737,7 @@ summary::-webkit-details-marker {
   width: 13px;
 }
 .checksum {
-  font: 10px/1.8 var(--mono);
+  font: 10px / 1.8 var(--mono);
   overflow-wrap: anywhere;
   word-break: break-all;
   display: block;
@@ -854,7 +853,7 @@ summary::-webkit-details-marker {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  font: 8px/1.6 var(--mono);
+  font: 8px / 1.6 var(--mono);
   letter-spacing: 0.06em;
   color: #91a186;
 }
@@ -1502,7 +1501,7 @@ html:not(.enhanced) .menu-toggle {
 .savings-details summary {
   cursor: pointer;
   padding: 22px 0;
-  font: 500 16px/1.4 var(--display);
+  font: 500 16px / 1.4 var(--display);
 }
 .savings-details summary:focus-visible {
   outline: 2px solid var(--lime);
@@ -1520,7 +1519,7 @@ html:not(.enhanced) .menu-toggle {
 }
 .savings-layout h2 {
   margin: 20px 0;
-  font: 500 clamp(36px, 4vw, 64px)/1.05 var(--display);
+  font: 500 clamp(36px, 4vw, 64px) / 1.05 var(--display);
   letter-spacing: -0.04em;
 }
 .savings-lead {
@@ -1546,7 +1545,7 @@ html:not(.enhanced) .menu-toggle {
   font-size: 15px;
 }
 .tbench-cost {
-  font: 500 26px/1 var(--display);
+  font: 500 26px / 1 var(--display);
 }
 .tbench-omr .tbench-cost {
   color: var(--lime);
@@ -1727,7 +1726,7 @@ html:not(.enhanced) .menu-toggle {
   margin: 0;
   padding: 20px;
   overflow-x: auto;
-  font: 14px/1.8 var(--mono);
+  font: 14px / 1.8 var(--mono);
 }
 .command-note {
   max-width: 760px;

@@ -5,96 +5,155 @@ const h = React.createElement;
 const {useState, useEffect, useRef, useMemo, useId} = React;
 let rest;
 const SDK = {React, hooks: React, fetchJSON: (url, options) => rest(url.slice('/api/plugins/omr-v2'.length), options ? {method: options.method, body: typeof options.body === 'string' ? JSON.parse(options.body) : options.body} : {})};
-  // Shared helpers. The build concatenates these modules into one scope.
-  const API = '/api/plugins/omr-v2/';
-  const desktop = true;
-  const tabs = [['overview','Vue d’ensemble'], ['decisions','Décisions'], ['settings','Réglages']];
-  const modes = {economy:'Éco', balanced:'Équilibré', quality:'Qualité'};
-  const sourceNames = {chat:'Chats', engine:'Modèles OMR'};
-  const statuses = {ok:'Réussie', error:'Erreur', cancelled:'Annulée'};
-  const reasons = {
-    tool_continuity:'Suite d’outil : même modèle', task_requirement:'Difficulté de la demande',
-    continuity_cost:'Même modèle : changer coûterait plus',
-    tool_delegation:'Suite d’outil confiée à un modèle plus simple',
-    conversation_floor:'Niveau gardé pour la conversation'
+// Shared helpers. The build concatenates these modules into one scope.
+const API = "/api/plugins/omr-v2/";
+const desktop = true;
+const tabs = [
+  ["overview", "Vue d’ensemble"],
+  ["decisions", "Décisions"],
+  ["settings", "Réglages"],
+];
+const modes = { economy: "Éco", balanced: "Équilibré", quality: "Qualité" };
+const sourceNames = { chat: "Chats", engine: "Modèles OMR" };
+const statuses = { ok: "Réussie", error: "Erreur", cancelled: "Annulée" };
+const reasons = {
+  tool_continuity: "Suite d’outil : même modèle",
+  task_requirement: "Difficulté de la demande",
+  continuity_cost: "Même modèle : changer coûterait plus",
+  tool_delegation: "Suite d’outil confiée à un modèle plus simple",
+  conversation_floor: "Niveau gardé pour la conversation",
+};
+function reason(value) {
+  if (value == null) return "Aucune raison enregistrée";
+  if (value.startsWith("score<")) return "Difficulté sous " + value.slice(6).replace(".", ",");
+  if (value.startsWith("score>="))
+    return "Difficulté à partir de " + value.slice(7).replace(".", ",");
+  return reasons[value] || "Autre raison";
+}
+function number(value, digits = 2) {
+  if (value == null || !Number.isFinite(Number(value))) return "non mesuré";
+  // The app's font draws the narrow space with no width: 1 024 would read 1024.
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: digits })
+    .format(value)
+    .replace(/\u202f/g, "\u00a0");
+}
+function compact(value) {
+  if (value == null) return "non mesuré";
+  if (Math.abs(value) >= 1e9) return number(value / 1e9, 1) + " Md";
+  if (Math.abs(value) >= 1e6) return number(value / 1e6, 1) + " M";
+  if (Math.abs(value) >= 1e3) return number(value / 1e3, 1) + " k";
+  return number(value, 0);
+}
+function money(value) {
+  if (value == null || !Number.isFinite(Number(value))) return "non mesuré";
+  if (value !== 0 && Math.abs(value) < 0.01) return (value < 0 ? "− " : "") + "< 0,01 $";
+  return (
+    new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      value,
+    ) + " $"
+  );
+}
+function percent(value) {
+  if (value == null) return "non mesuré";
+  const n = value * 100;
+  if (n !== 0 && Math.abs(n) < 0.1) return "< 0,1 %";
+  return number(n, Math.abs(n) >= 10 ? 0 : 1) + " %";
+}
+function duration(value) {
+  if (value == null) return "non mesuré";
+  return value >= 1000
+    ? new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+        value / 1000,
+      ) + " s"
+    : number(value, 0) + " ms";
+}
+const modelName = (value) =>
+  value == null || value === "null" ? "Aucun modèle (demande refusée)" : value;
+const effortNames = {
+  low: "Faible",
+  medium: "Moyen",
+  high: "Élevé",
+  xhigh: "Très élevé",
+  max: "Maximal",
+  none: "Aucun",
+};
+const effortName = (value, source) =>
+  value == null || value === "unset"
+    ? source === "chat"
+      ? "Celui du chat"
+      : "Non précisé"
+    : effortNames[value] || value;
+function date(value) {
+  if (!value) return "non mesuré";
+  const parsed = new Date(value);
+  if (isNaN(parsed)) return "non mesuré";
+  const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
+    parsed,
+  );
+  const now = new Date();
+  return parsed.toDateString() === now.toDateString()
+    ? time
+    : new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(parsed) +
+        " " +
+        time;
+}
+function shortDate(value, hourly = false) {
+  const d = new Date(value);
+  if (isNaN(d)) return "";
+  return hourly
+    ? d.getHours() + " h"
+    : new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(d);
+}
+function getAddress() {
+  const params = new URLSearchParams(desktop ? location.hash.split("?")[1] || "" : location.search);
+  return {
+    tab: tabs.some((t) => t[0] === params.get("tab")) ? params.get("tab") : "overview",
+    days: [1, 7, 30, 90].includes(+params.get("days")) ? +params.get("days") : 7,
+    ...Object.fromEntries(
+      ["source", "model", "effort", "mode", "status", "metric"].map((k) => [
+        k,
+        params.get(k) || null,
+      ]),
+    ),
   };
-  function reason(value) {
-    if (value == null) return 'Aucune raison enregistrée';
-    if (value.startsWith('score<')) return 'Difficulté sous ' + value.slice(6).replace('.', ',');
-    if (value.startsWith('score>=')) return 'Difficulté à partir de ' + value.slice(7).replace('.', ',');
-    return reasons[value] || 'Autre raison';
+}
+function putAddress(address) {
+  const params = new URLSearchParams();
+  Object.entries(address).forEach(([key, value]) => {
+    if (value != null && value !== "") params.set(key, value);
+  });
+  if (desktop) {
+    if (location.hash.startsWith("#/omr"))
+      history.pushState({}, "", location.pathname + location.search + "#/omr?" + params);
+  } else {
+    const url = new URL(location.href);
+    url.search = params;
+    history.pushState({}, "", url);
   }
-  function number(value, digits = 2) {
-    if (value == null || !Number.isFinite(Number(value))) return 'non mesuré';
-    // The app's font draws the narrow space with no width: 1 024 would read 1024.
-    return new Intl.NumberFormat('fr-FR', {maximumFractionDigits:digits}).format(value).replace(/\u202f/g, '\u00a0');
-  }
-  function compact(value) {
-    if (value == null) return 'non mesuré';
-    if (Math.abs(value) >= 1e9) return number(value / 1e9, 1) + ' Md';
-    if (Math.abs(value) >= 1e6) return number(value / 1e6, 1) + ' M';
-    if (Math.abs(value) >= 1e3) return number(value / 1e3, 1) + ' k';
-    return number(value, 0);
-  }
-  function money(value) {
-    if (value == null || !Number.isFinite(Number(value))) return 'non mesuré';
-    if (value !== 0 && Math.abs(value) < .01) return (value < 0 ? '− ' : '') + '< 0,01 $';
-    return new Intl.NumberFormat('fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(value) + ' $';
-  }
-  function percent(value) {
-    if (value == null) return 'non mesuré';
-    const n = value * 100;
-    if (n !== 0 && Math.abs(n) < .1) return '< 0,1 %';
-    return number(n, Math.abs(n) >= 10 ? 0 : 1) + ' %';
-  }
-  function duration(value) {
-    if (value == null) return 'non mesuré';
-    return value >= 1000 ? new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}).format(value/1000)+' s' : number(value,0)+' ms';
-  }
-  const modelName = value => value == null || value === 'null' ? 'Aucun modèle (demande refusée)' : value;
-  const effortNames = {low:'Faible', medium:'Moyen', high:'Élevé', xhigh:'Très élevé', max:'Maximal', none:'Aucun'};
-  const effortName = (value, source) => value == null || value === 'unset' ? (source === 'chat' ? 'Celui du chat' : 'Non précisé') : effortNames[value] || value;
-  function date(value) {
-    if (!value) return 'non mesuré';
-    const parsed = new Date(value);
-    if (isNaN(parsed)) return 'non mesuré';
-    const time = new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'}).format(parsed);
-    const now = new Date();
-    return parsed.toDateString() === now.toDateString() ? time : new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'2-digit'}).format(parsed)+' '+time;
-  }
-  function shortDate(value, hourly = false) {
-    const d = new Date(value);
-    if (isNaN(d)) return '';
-    return hourly ? d.getHours()+' h' : new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'2-digit'}).format(d);
-  }
-  function getAddress() {
-    const params = new URLSearchParams(desktop ? (location.hash.split('?')[1] || '') : location.search);
-    return {tab:tabs.some(t => t[0] === params.get('tab')) ? params.get('tab') : 'overview',
-      days:[1,7,30,90].includes(+params.get('days')) ? +params.get('days') : 7,
-      ...Object.fromEntries(['source','model','effort','mode','status','metric'].map(k => [k, params.get(k) || null]))};
-  }
-  function putAddress(address) {
-    const params = new URLSearchParams();
-    Object.entries(address).forEach(([key,value]) => { if (value != null && value !== '') params.set(key,value); });
-    if (desktop) {
-      if (location.hash.startsWith('#/omr')) history.pushState({},'',location.pathname + location.search + '#/omr?' + params);
-    } else {
-      const url = new URL(location.href);
-      url.search = params;
-      history.pushState({},'',url);
-    }
-  }
-  function statusOf(error) {
-    return error?.status || Number((String(error?.message || '').match(/(?:^|\b)(404|409|422|502):/) || [])[1]);
-  }
-  function messageOf(error) {
-    let value = error?.detail ?? error?.message;
-    try { value = JSON.parse(String(value).replace(/^.*?\b(?:404|409|422|502):\s*/,'')); } catch (_) {}
-    return typeof value === 'object' ? (value.detail?.message || value.message || 'La demande a échoué.') : (value || 'La demande a échoué.');
-  }
-  const api = (path,options) => SDK.fetchJSON(API + path, options);
-  const post = (path,body) => api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  const plural = (n, word) => number(n, 0) + ' ' + word + (Math.abs(n) >= 2 ? 's' : '');
+}
+function statusOf(error) {
+  return (
+    error?.status ||
+    Number((String(error?.message || "").match(/(?:^|\b)(404|409|422|502):/) || [])[1])
+  );
+}
+function messageOf(error) {
+  let value = error?.detail ?? error?.message;
+  try {
+    value = JSON.parse(String(value).replace(/^.*?\b(?:404|409|422|502):\s*/, ""));
+  } catch (_) {}
+  return typeof value === "object"
+    ? value.detail?.message || value.message || "La demande a échoué."
+    : value || "La demande a échoué.";
+}
+const api = (path, options) => SDK.fetchJSON(API + path, options);
+const post = (path, body) =>
+  api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+const plural = (n, word) => number(n, 0) + " " + word + (Math.abs(n) >= 2 ? "s" : "");
 function SetSwitch({ label, checked, onChange, disabled }) {
   return h(
     "button",
@@ -107,317 +166,836 @@ function SetSwitch({ label, checked, onChange, disabled }) {
       className: "omr-set-switch",
     },
     h("span", { "aria-hidden": true, className: "omr-set-track" }, h("span")),
-    label
+    label,
   );
 }
-  function axisTicks(value) {
-    if (!(value > 0)) return [0, 1];
-    const base = 10 ** Math.floor(Math.log10(value / 3));
-    const step = [1, 2, 2.5, 5, 10].map(x => x * base).find(x => value / x <= 4);
-    return Array.from({length:Math.ceil(value / step - 1e-9) + 1}, (_, i) => i * step);
-  }
-  // The OMR tab of omr-v2: what was set aside, per day and per project. Chart gestures follow Pilotage's Indicators view.
-  const periodDays = [[1,'aujourd’hui'],[7,'7 derniers jours'],[14,'14 derniers jours'],[30,'30 derniers jours']];
-  const metrics = {
-    tokens:{field:'tokens_avoided',title:'Tokens évités par jour',text:value => compact(value)},
-    cost:{field:'cost_avoided_usd',title:'Coût évité par jour',text:value => money(value)}
+function axisTicks(value) {
+  if (!(value > 0)) return [0, 1];
+  const base = 10 ** Math.floor(Math.log10(value / 3));
+  const step = [1, 2, 2.5, 5, 10].map((x) => x * base).find((x) => value / x <= 4);
+  return Array.from({ length: Math.ceil(value / step - 1e-9) + 1 }, (_, i) => i * step);
+}
+// The OMR tab of omr-v2: what was set aside, per day and per project. Chart gestures follow Pilotage's Indicators view.
+const periodDays = [
+  [1, "aujourd’hui"],
+  [7, "7 derniers jours"],
+  [14, "14 derniers jours"],
+  [30, "30 derniers jours"],
+];
+const metrics = {
+  tokens: {
+    field: "tokens_avoided",
+    title: "Tokens évités par jour",
+    text: (value) => compact(value),
+  },
+  cost: { field: "cost_avoided_usd", title: "Coût évité par jour", text: (value) => money(value) },
+};
+const noon = (day) => new Date(day + "T12:00:00Z");
+const dayText = (day, more) =>
+  new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+    ...more,
+  }).format(noon(day));
+function shiftDay(day, by) {
+  const d = noon(day);
+  d.setUTCDate(d.getUTCDate() + by);
+  return d.toISOString().slice(0, 10);
+}
+const isDay = (day) =>
+  /^\d{4}-\d\d-\d\d$/.test(day) && !isNaN(noon(day)) && shiftDay(day, 0) === day;
+const localDay = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const projectKey = (p) => p.id ?? "none";
+const projectName = (p) => (p.id == null ? "Sans projet" : p.name || p.id);
+const swatch = (rank) => "omr-v2-swatch omr-series-" + Math.min(rank, 4);
+const sum = (list) => {
+  const known = list.filter((v) => v != null);
+  return known.length ? known.reduce((a, b) => a + b, 0) : null;
+};
+
+// The address keeps the period, project and metric; the bundled desktop app has them in its hash route.
+const pageQuery = () =>
+  new URLSearchParams(desktop ? location.hash.split("?")[1] || "" : location.search);
+function readPage() {
+  const q = pageQuery(),
+    start = q.get("start"),
+    end = q.get("end");
+  const range = isDay(start) && isDay(end) && start <= end && end <= shiftDay(start, 365);
+  return {
+    days: !range && [1, 14, 30].includes(+q.get("days")) ? +q.get("days") : 7,
+    start: range ? start : null,
+    end: range ? end : null,
+    project: q.get("project") || null,
+    metric: q.get("metric") === "cost" ? "cost" : null,
+    before: history.state?.omrBefore || null,
   };
-  const noon = day => new Date(day+'T12:00:00Z');
-  const dayText = (day,more) => new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'UTC',...more}).format(noon(day));
-  function shiftDay(day,by) {
-    const d = noon(day);
-    d.setUTCDate(d.getUTCDate()+by);
-    return d.toISOString().slice(0,10);
-  }
-  const isDay = day => /^\d{4}-\d\d-\d\d$/.test(day) && !isNaN(noon(day)) && shiftDay(day,0) === day;
-  const localDay = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const projectKey = p => p.id ?? 'none';
-  const projectName = p => p.id == null ? 'Sans projet' : p.name || p.id;
-  const swatch = rank => 'omr-v2-swatch omr-series-' + Math.min(rank,4);
-  const sum = list => { const known = list.filter(v => v != null); return known.length ? known.reduce((a,b) => a+b,0) : null; };
+}
+function writePage(page, replace) {
+  if (desktop && !location.hash.startsWith("#/omr-v2")) return;
+  const q = pageQuery();
+  ["days", "start", "end", "project", "metric"].forEach((key) => {
+    q.delete(key);
+  });
+  Object.entries(page.start ? { start: page.start, end: page.end } : { days: page.days })
+    .concat([
+      ["project", page.project],
+      ["metric", page.metric],
+    ])
+    .forEach(([key, value]) => {
+      if (value != null) q.set(key, value);
+    });
+  const url =
+    location.pathname + (desktop ? location.search + "#/omr-v2?" + q : "?" + q + location.hash);
+  history[replace ? "replaceState" : "pushState"]({ omrBefore: page.before }, "", url);
+}
 
-  // The address keeps the period, project and metric; the bundled desktop app has them in its hash route.
-  const pageQuery = () => new URLSearchParams(desktop ? location.hash.split('?')[1] || '' : location.search);
-  function readPage() {
-    const q = pageQuery(), start = q.get('start'), end = q.get('end');
-    const range = isDay(start) && isDay(end) && start <= end && end <= shiftDay(start,365);
-    return {days:!range && [1,14,30].includes(+q.get('days')) ? +q.get('days') : 7,start:range ? start : null,end:range ? end : null,
-      project:q.get('project') || null,metric:q.get('metric') === 'cost' ? 'cost' : null,before:history.state?.omrBefore || null};
-  }
-  function writePage(page,replace) {
-    if (desktop && !location.hash.startsWith('#/omr-v2')) return;
-    const q = pageQuery();
-    ['days','start','end','project','metric'].forEach(key => { q.delete(key); });
-    Object.entries(page.start ? {start:page.start,end:page.end} : {days:page.days}).concat([['project',page.project],['metric',page.metric]])
-      .forEach(([key,value]) => { if (value != null) q.set(key,value); });
-    const url = location.pathname + (desktop ? location.search + '#/omr-v2?' + q : '?' + q + location.hash);
-    history[replace ? 'replaceState' : 'pushState']({omrBefore:page.before},'',url);
-  }
+function axisLabels(ticks, cost) {
+  const step = ticks[1] - ticks[0],
+    top = Math.max(...ticks.map(Math.abs));
+  const [unit, suffix] = cost
+    ? [1, " $"]
+    : top >= 1e6
+      ? [1e6, " M"]
+      : top >= 1e3
+        ? [1e3, " k"]
+        : [1, ""];
+  let digits = 0;
+  // As many decimals as the step needs, so that two graduations never read the same.
+  while (
+    digits < 8 &&
+    Math.abs((step / unit) * 10 ** digits - Math.round((step / unit) * 10 ** digits)) > 1e-6
+  )
+    digits++;
+  if (cost && digits) digits = Math.max(2, digits);
+  const format = new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return ticks.map((v) => (v === 0 ? "0" : format.format(v / unit) + suffix));
+}
 
-  function axisLabels(ticks,cost) {
-    const step = ticks[1] - ticks[0], top = Math.max(...ticks.map(Math.abs));
-    const [unit,suffix] = cost ? [1,' $'] : top >= 1e6 ? [1e6,' M'] : top >= 1e3 ? [1e3,' k'] : [1,''];
-    let digits = 0;
-    // As many decimals as the step needs, so that two graduations never read the same.
-    while (digits < 8 && Math.abs(step/unit*10**digits - Math.round(step/unit*10**digits)) > 1e-6) digits++;
-    if (cost && digits) digits = Math.max(2,digits);
-    const format = new Intl.NumberFormat('fr-FR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-    return ticks.map(v => v === 0 ? '0' : format.format(v/unit) + suffix);
-  }
-
-  function Chart({dates,values,series,today,metric,empty,onMetric,onRange}) {
-    const [selected,setSelected] = useState(null), [brush,setBrush] = useState(null), drag = useRef(null);
-    const n = dates.length, picked = dates.indexOf(selected), active = picked < 0 ? n-1 : picked, m = metrics[metric];
-    const stacks = dates.map((_,i) => {
-      let up = 0, down = 0;
-      const parts = [];
-      if (values[i] != null) series.forEach(s => {
+function Chart({ dates, values, series, today, metric, empty, onMetric, onRange }) {
+  const [selected, setSelected] = useState(null),
+    [brush, setBrush] = useState(null),
+    drag = useRef(null);
+  const n = dates.length,
+    picked = dates.indexOf(selected),
+    active = picked < 0 ? n - 1 : picked,
+    m = metrics[metric];
+  const stacks = dates.map((_, i) => {
+    let up = 0,
+      down = 0;
+    const parts = [];
+    if (values[i] != null)
+      series.forEach((s) => {
         const value = s.values[i];
         if (!value) return;
-        parts.push({s,from:value > 0 ? up : down + value,size:Math.abs(value),below:value < 0});
-        if (value > 0) up += value; else down += value;
+        parts.push({
+          s,
+          from: value > 0 ? up : down + value,
+          size: Math.abs(value),
+          below: value < 0,
+        });
+        if (value > 0) up += value;
+        else down += value;
       });
-      return {parts,up,down};
-    });
-    const top = Math.max(0,...stacks.map(s => s.up)), bottom = Math.min(0,...stacks.map(s => s.down));
-    // A step finer than four per axis: the bars fill the plot, above zero and below.
-    const step = axisTicks(.7*(top - bottom || 1))[1];
-    const low = Math.floor(bottom/step)*step, high = Math.max(Math.ceil(top/step - 1e-9)*step,low+step);
-    const ticks = Array.from({length:Math.round((high-low)/step)+1},(_,i) => Number((low+i*step).toPrecision(12)));
-    const lead = values.findIndex(v => v != null), labels = lead < 0 ? [] : axisLabels(ticks,metric === 'cost');
-    const at = v => 100*(v-low)/(high-low) + '%';
-    const dayValue = i => (dates[i] === today ? 'aujourd’hui' : dayText(dates[i],{weekday:'short'})) + ' · ' + m.text(values[i]);
-    const span = b => [Math.min(b.from,b.to),Math.max(b.from,b.to)];
-    const brushText = b => { const [from,to] = span(b); return dayText(dates[from]) + ' → ' + dayText(dates[to]) + ' · ' + (to-from+1) + (to > from ? ' jours' : ' jour'); };
-    const percent = v => 100*v/n + '%';
+    return { parts, up, down };
+  });
+  const top = Math.max(0, ...stacks.map((s) => s.up)),
+    bottom = Math.min(0, ...stacks.map((s) => s.down));
+  // A step finer than four per axis: the bars fill the plot, above zero and below.
+  const step = axisTicks(0.7 * (top - bottom || 1))[1];
+  const low = Math.floor(bottom / step) * step,
+    high = Math.max(Math.ceil(top / step - 1e-9) * step, low + step);
+  const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) =>
+    Number((low + i * step).toPrecision(12)),
+  );
+  const lead = values.findIndex((v) => v != null),
+    labels = lead < 0 ? [] : axisLabels(ticks, metric === "cost");
+  const at = (v) => (100 * (v - low)) / (high - low) + "%";
+  const dayValue = (i) =>
+    (dates[i] === today ? "aujourd’hui" : dayText(dates[i], { weekday: "short" })) +
+    " · " +
+    m.text(values[i]);
+  const span = (b) => [Math.min(b.from, b.to), Math.max(b.from, b.to)];
+  const brushText = (b) => {
+    const [from, to] = span(b);
+    return (
+      dayText(dates[from]) +
+      " → " +
+      dayText(dates[to]) +
+      " · " +
+      (to - from + 1) +
+      (to > from ? " jours" : " jour")
+    );
+  };
+  const percent = (v) => (100 * v) / n + "%";
 
-    const indexAt = e => { const r = e.currentTarget.getBoundingClientRect(); return Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n))); };
-    const pick = i => setSelected(dates[i]);
-    const down = e => {
-      if (e.button != null && e.button !== 0) return;
+  const indexAt = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)));
+  };
+  const pick = (i) => setSelected(dates[i]);
+  const down = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    const i = indexAt(e);
+    pick(i);
+    drag.current = { x: e.clientX, y: e.clientY, index: i, id: e.pointerId, mode: "" };
+    setBrush({ from: i, to: i });
+    if (e.pointerType === "mouse") e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) {
+      if (e.pointerType === "mouse") pick(indexAt(e));
+      return;
+    }
+    const dx = e.clientX - d.x,
+      dy = e.clientY - d.y;
+    if (!d.mode && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+      d.mode = Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+      if (d.mode === "horizontal") e.currentTarget.setPointerCapture(d.id);
+      else setBrush(null);
+    }
+    if (d.mode === "horizontal") {
       const i = indexAt(e);
       pick(i);
-      drag.current = {x:e.clientX,y:e.clientY,index:i,id:e.pointerId,mode:''};
-      setBrush({from:i,to:i});
-      if (e.pointerType === 'mouse') e.currentTarget.setPointerCapture(e.pointerId);
-    };
-    const move = e => {
-      const d = drag.current;
-      if (!d) { if (e.pointerType === 'mouse') pick(indexAt(e)); return; }
-      const dx = e.clientX-d.x, dy = e.clientY-d.y;
-      if (!d.mode && Math.max(Math.abs(dx),Math.abs(dy)) > 8) {
-        d.mode = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
-        if (d.mode === 'horizontal') e.currentTarget.setPointerCapture(d.id); else setBrush(null);
-      }
-      if (d.mode === 'horizontal') { const i = indexAt(e); pick(i); setBrush({from:d.index,to:i}); }
-    };
-    const cancel = () => { drag.current = null; setBrush(null); };
-    const up = e => {
-      const d = drag.current;
-      cancel();
-      if (d && d.mode === 'horizontal' && n > 1) { const i = indexAt(e); onRange(dates[Math.min(d.index,i)],dates[Math.max(d.index,i)]); }
-    };
-    const keyDown = e => {
-      if (e.key === 'Escape') { e.preventDefault(); if (drag.current) cancel(); else setSelected(null); return; }
-      const next = {ArrowLeft:active-1,ArrowRight:active+1,Home:0,End:n-1}[e.key];
-      if (next === undefined) return;
-      e.preventDefault();
-      pick(Math.max(0,Math.min(n-1,next)));
-    };
-
-    // Dates counted back from the last day; a narrow page keeps every other one of them or fewer.
-    const every = Math.ceil(n/8), everyNarrow = every*Math.ceil(n/4/every);
-    const centre = brush ? (brush.from+brush.to+1)/2 : active+.5;
-    return h('article',{className:'omr-v2-chart'},
-      h('header',null,
-        h('h2',null,m.title),
-        h('span',{className:'omr-v2-readout'},brush ? brushText(brush) : dayValue(active)),
-        h('div',{className:'omr-segments',role:'group','aria-label':'Mesure'},[['tokens','Tokens'],['cost','Coût']].map(([key,label]) =>
-          h('button',{key,type:'button','aria-pressed':metric === key,onClick:() => onMetric(key)},label)))),
-      h('div',{className:'omr-v2-body'},
-        h('div',{className:'omr-v2-y','aria-hidden':true,style:{width:Math.max(1,...labels.map(l => l.length))+'ch'}},
-          labels.map((label,i) => h('span',{key:i,style:{bottom:at(ticks[i])}},label))),
-        h('div',{className:'omr-v2-plot',role:'slider',tabIndex:0,'aria-label':m.title,'aria-valuemin':0,'aria-valuemax':n-1,'aria-valuenow':active,
-          'aria-valuetext':dayValue(active),onKeyDown:keyDown,onBlur:() => setSelected(null),onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,
-          onPointerLeave:e => { if (e.pointerType === 'mouse' && !drag.current) setSelected(null); }},
-          labels.length > 0 && ticks.map(v => h('i',{key:v,className:'omr-v2-grid' + (v === 0 ? ' omr-v2-zero' : ''),style:{bottom:at(v)}})),
-          brush ? h('i',{className:'omr-v2-brush',style:{left:percent(span(brush)[0]),width:percent(span(brush)[1]-span(brush)[0]+1)}})
-            : picked >= 0 && h('i',{className:'omr-v2-hover',style:{left:percent(picked),width:percent(1)}}),
-          dates.map((date,i) => h('div',{key:date,'data-day':date,className:'omr-v2-day' + (values[i] == null ? ' omr-hatch' : '') + (date === today ? ' omr-v2-today' : ''),style:{left:percent(i),width:percent(1)}},
-            stacks[i].parts.map(part => h('i',{key:part.s.swatch,className:'omr-v2-segment omr-series-' + part.s.swatch + (part.below ? ' omr-v2-below' : ''),
-              style:{bottom:at(part.from),height:100*part.size/(high-low)+'%'}})))),
-          lead !== 0 && h('div',{className:'omr-v2-gap',style:{width:lead < 0 ? '100%' : percent(lead)}},
-            h('span',null,lead < 0 ? empty : 'non mesuré avant le ' + shortDate(noon(dates[lead])))),
-          brush && h('i',{className:'omr-v2-dim',style:{left:0,width:percent(span(brush)[0])}}),
-          brush && h('i',{className:'omr-v2-dim',style:{left:percent(span(brush)[1]+1),right:0}}),
-          (brush || picked >= 0) && h('span',{className:'omr-v2-tag',style:{left:percent(centre),transform:'translateX(-' + percent(centre) + ')'}},brush ? brushText(brush) : dayValue(active))),
-        h('div',{className:'omr-v2-x','aria-hidden':true},dates.map((date,i) => {
-          const back = n-1-i, x = (i+.5)/n;
-          return back % every === 0 && h('span',{key:date,className:back % everyNarrow ? 'omr-wide-only' : '',
-            style:n > 8 && x > .94 ? {right:0} : n > 8 && x < .06 ? {left:0} : {left:100*x+'%',transform:'translateX(-50%)'}},dayText(date));
-        }))),
-      series.length > 0 && h('ul',{className:'omr-v2-legend'},series.map(s => h('li',{key:s.swatch},
-        h('i',{className:swatch(s.swatch),'aria-hidden':true}),h('span',null,s.name),h('b',null,m.text(picked < 0 ? s.total : s.values[picked]))))));
-  }
-
-  function chartData(data,chosen,field) {
-    const of = p => p.daily.map(day => day?.[field] ?? null);
-    const one = (p,rank) => ({name:projectName(p),swatch:Math.min(rank,4),values:of(p),total:p.total[field]});
-    if (chosen) {
-      const rank = data.projects.findIndex(p => projectKey(p) === chosen);
-      return rank < 0 ? {series:[],values:data.dates.map(() => null)} : {series:[one(data.projects[rank],rank)],values:of(data.projects[rank])};
+      setBrush({ from: d.index, to: i });
     }
-    const series = data.projects.slice(0,4).map(one), rest = data.projects.slice(4);
-    if (rest.length) series.push({name:'Autres projets',swatch:4,values:data.dates.map((_,i) => sum(rest.map(p => p.daily[i]?.[field]))),total:sum(rest.map(p => p.total[field]))});
-    return {series,values:data.daily.map(day => day?.[field] ?? null)};
-  }
+  };
+  const cancel = () => {
+    drag.current = null;
+    setBrush(null);
+  };
+  const up = (e) => {
+    const d = drag.current;
+    cancel();
+    if (d && d.mode === "horizontal" && n > 1) {
+      const i = indexAt(e);
+      onRange(dates[Math.min(d.index, i)], dates[Math.max(d.index, i)]);
+    }
+  };
+  const keyDown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (drag.current) cancel();
+      else setSelected(null);
+      return;
+    }
+    const next = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    pick(Math.max(0, Math.min(n - 1, next)));
+  };
 
-  function Figures({values}) {
-    const figures = [
-      ['Tokens évités',compact(values.tokens_avoided)],
-      ['Coût évité',money(values.cost_avoided_usd),'estimation, tarif API',values.unpriced > 0 && 'sans '+plural(values.unpriced,'résultat')+' au prix inconnu'],
-      ['Résultats mis de côté',number(values.buffered,0)],
-      ['Relectures',number(values.queries,0),'fois où le modèle a relu le reste']
-    ];
-    return h('div',{className:'omr-figures omr-v2-figures'},figures.map(([label,value,...notes]) => h('div',{key:label,className:'omr-figure'},
-      h('span',null,label),h('strong',{className:value === 'non mesuré' ? 'omr-unmeasured' : ''},value),
-      h('div',null,notes.map(note => note && h('small',{key:note},note))))));
-  }
-
-  function Projects({data,chosen,onPick}) {
-    const columns = ['Projet','Tokens évités','Coût évité','Mis de côté','Relectures'];
-    const cells = f => [number(f.tokens_avoided,0),money(f.cost_avoided_usd),number(f.buffered,0),number(f.queries,0)]
-      .map((value,i) => h('td',{key:i,'data-label':columns[i+1]},value));
-    return h('section',{className:'omr-v2-projects'},h('table',null,
-      h('caption',{className:'omr-sr-only'},'Gains par projet'),
-      h('thead',null,h('tr',null,columns.map(c => h('th',{key:c,scope:'col'},c)))),
-      h('tbody',null,
-        data.projects.map((p,rank) => {
-          const key = projectKey(p), on = chosen === key;
-          return h('tr',{key,className:'omr-v2-row' + (on ? ' omr-v2-chosen' : ''),onClick:() => onPick(on ? null : key)},
-            h('th',{scope:'row'},h('button',{type:'button',className:'omr-v2-name','aria-pressed':on},h('i',{className:swatch(rank),'aria-hidden':true}),h('span',null,projectName(p)))),
-            cells(p.total));
-        }),
-        h('tr',{className:'omr-v2-total'},h('th',{scope:'row'},'Total'),cells(data.total)))));
-  }
-
-  function Loading() {
-    const bar = (className,key) => h('i',{key,className});
-    return h('div',{className:'omr-v2-loading',role:'status','aria-label':'Chargement'},
-      h('div',{className:'omr-figures omr-v2-figures'},[0,1,2,3].map(n => bar('omr-v2-tile',n))),
-      bar('omr-v2-ghost-chart'),
-      h('div',{className:'omr-v2-ghost-table'},[0,1,2,3,4].map(n => bar('omr-v2-ghost-row',n))));
-  }
-
-  function RangeForm({start,end,today,onRange,onUndo}) {
-    const [from,setFrom] = useState(start || ''), [to,setTo] = useState(end || '');
-    useEffect(() => { setFrom(start || ''); setTo(end || ''); },[start,end]);
-    const last = isDay(from) && shiftDay(from,365) < today ? shiftDay(from,365) : today;
-    const field = (label,value,set,bounds) => h('label',null,label,h('input',{type:'date',required:true,value,...bounds,onChange:e => set(e.target.value)}));
-    return h('form',{className:'omr-v2-range',onSubmit:e => { e.preventDefault(); if (isDay(from) && isDay(to) && from <= to) onRange(from,to); }},
-      field('Du',from,setFrom,{max:to || today,min:isDay(to) ? shiftDay(to,-365) : undefined}),
-      field('au',to,setTo,{min:from || undefined,max:last}),
-      h('button',{type:'submit'},'Appliquer'),
-      onUndo && h('button',{type:'button',onClick:onUndo},'Annuler'));
-  }
-
-  function Page() {
-    const [view,setView] = useState(readPage);
-    const [loaded,setLoaded] = useState(null);
-    const [failure,setFailure] = useState(null);
-    const [enabled,setEnabled] = useState(null);
-    const [saveError,setSaveError] = useState(null);
-    const [saving,setSaving] = useState(false);
-    const [tick,setTick] = useState(0);
-    // Bumped when a save starts and ends (odd while saving): the switch of a read that overlaps one is stale.
-    const writes = useRef(0);
-    const names = useRef({});
-    const query = view.start ? 'start='+view.start+'&end='+view.end : 'days='+view.days;
-    const go = (patch,replace) => { const next = {...view,...patch}; writePage(next,replace); setView(next); };
-    useEffect(() => {
-      const restore = () => { if (!desktop || location.hash.startsWith('#/omr-v2')) setView(readPage()); };
-      addEventListener('popstate',restore); addEventListener('hashchange',restore);
-      const timer = setInterval(() => { if (!document.hidden) setTick(x => x+1); },60000);
-      return () => { removeEventListener('popstate',restore); removeEventListener('hashchange',restore); clearInterval(timer); };
-    },[]);
-    useEffect(() => {
-      let live = true;
-      const seen = writes.current;
-      setFailure(f => f && f.query === query ? f : null);
-      api('buffer?'+query).then(
-        data => {
-          if (!live) return;
-          data.projects.forEach(p => { names.current[projectKey(p)] = projectName(p); });
-          setLoaded({query,data}); setFailure(null);
-          if (seen === writes.current && seen % 2 === 0) setEnabled(data.enabled);
+  // Dates counted back from the last day; a narrow page keeps every other one of them or fewer.
+  const every = Math.ceil(n / 8),
+    everyNarrow = every * Math.ceil(n / 4 / every);
+  const centre = brush ? (brush.from + brush.to + 1) / 2 : active + 0.5;
+  return h(
+    "article",
+    { className: "omr-v2-chart" },
+    h(
+      "header",
+      null,
+      h("h2", null, m.title),
+      h("span", { className: "omr-v2-readout" }, brush ? brushText(brush) : dayValue(active)),
+      h(
+        "div",
+        { className: "omr-segments", role: "group", "aria-label": "Mesure" },
+        [
+          ["tokens", "Tokens"],
+          ["cost", "Coût"],
+        ].map(([key, label]) =>
+          h(
+            "button",
+            { key, type: "button", "aria-pressed": metric === key, onClick: () => onMetric(key) },
+            label,
+          ),
+        ),
+      ),
+    ),
+    h(
+      "div",
+      { className: "omr-v2-body" },
+      h(
+        "div",
+        {
+          className: "omr-v2-y",
+          "aria-hidden": true,
+          style: { width: Math.max(1, ...labels.map((l) => l.length)) + "ch" },
         },
-        error => {
-          if (!live) return;
-          // A range from the address that the server refuses (it ends after its own today) is not kept.
-          if (statusOf(error) === 422 && view.start) go({days:7,start:null,end:null,before:null},true);
-          else setFailure({query,error});
-        });
-      return () => { live = false; };
-    },[query,tick]);
-    const toggle = async next => {
-      writes.current++;
-      setSaving(true);
-      setSaveError(null);
-      setEnabled(next);
-      try { setEnabled((await post('buffer',{enabled:next})).enabled); }
-      catch (e) { setEnabled(!next); setSaveError(e); }
-      finally { writes.current++; setSaving(false); }
-    };
+        labels.map((label, i) => h("span", { key: i, style: { bottom: at(ticks[i]) } }, label)),
+      ),
+      h(
+        "div",
+        {
+          className: "omr-v2-plot",
+          role: "slider",
+          tabIndex: 0,
+          "aria-label": m.title,
+          "aria-valuemin": 0,
+          "aria-valuemax": n - 1,
+          "aria-valuenow": active,
+          "aria-valuetext": dayValue(active),
+          onKeyDown: keyDown,
+          onBlur: () => setSelected(null),
+          onPointerDown: down,
+          onPointerMove: move,
+          onPointerUp: up,
+          onPointerCancel: cancel,
+          onPointerLeave: (e) => {
+            if (e.pointerType === "mouse" && !drag.current) setSelected(null);
+          },
+        },
+        labels.length > 0 &&
+          ticks.map((v) =>
+            h("i", {
+              key: v,
+              className: "omr-v2-grid" + (v === 0 ? " omr-v2-zero" : ""),
+              style: { bottom: at(v) },
+            }),
+          ),
+        brush
+          ? h("i", {
+              className: "omr-v2-brush",
+              style: {
+                left: percent(span(brush)[0]),
+                width: percent(span(brush)[1] - span(brush)[0] + 1),
+              },
+            })
+          : picked >= 0 &&
+              h("i", {
+                className: "omr-v2-hover",
+                style: { left: percent(picked), width: percent(1) },
+              }),
+        dates.map((date, i) =>
+          h(
+            "div",
+            {
+              key: date,
+              "data-day": date,
+              className:
+                "omr-v2-day" +
+                (values[i] == null ? " omr-hatch" : "") +
+                (date === today ? " omr-v2-today" : ""),
+              style: { left: percent(i), width: percent(1) },
+            },
+            stacks[i].parts.map((part) =>
+              h("i", {
+                key: part.s.swatch,
+                className:
+                  "omr-v2-segment omr-series-" +
+                  part.s.swatch +
+                  (part.below ? " omr-v2-below" : ""),
+                style: { bottom: at(part.from), height: (100 * part.size) / (high - low) + "%" },
+              }),
+            ),
+          ),
+        ),
+        lead !== 0 &&
+          h(
+            "div",
+            { className: "omr-v2-gap", style: { width: lead < 0 ? "100%" : percent(lead) } },
+            h(
+              "span",
+              null,
+              lead < 0 ? empty : "non mesuré avant le " + shortDate(noon(dates[lead])),
+            ),
+          ),
+        brush &&
+          h("i", { className: "omr-v2-dim", style: { left: 0, width: percent(span(brush)[0]) } }),
+        brush &&
+          h("i", {
+            className: "omr-v2-dim",
+            style: { left: percent(span(brush)[1] + 1), right: 0 },
+          }),
+        (brush || picked >= 0) &&
+          h(
+            "span",
+            {
+              className: "omr-v2-tag",
+              style: { left: percent(centre), transform: "translateX(-" + percent(centre) + ")" },
+            },
+            brush ? brushText(brush) : dayValue(active),
+          ),
+      ),
+      h(
+        "div",
+        { className: "omr-v2-x", "aria-hidden": true },
+        dates.map((date, i) => {
+          const back = n - 1 - i,
+            x = (i + 0.5) / n;
+          return (
+            back % every === 0 &&
+            h(
+              "span",
+              {
+                key: date,
+                className: back % everyNarrow ? "omr-wide-only" : "",
+                style:
+                  n > 8 && x > 0.94
+                    ? { right: 0 }
+                    : n > 8 && x < 0.06
+                      ? { left: 0 }
+                      : { left: 100 * x + "%", transform: "translateX(-50%)" },
+              },
+              dayText(date),
+            )
+          );
+        }),
+      ),
+    ),
+    series.length > 0 &&
+      h(
+        "ul",
+        { className: "omr-v2-legend" },
+        series.map((s) =>
+          h(
+            "li",
+            { key: s.swatch },
+            h("i", { className: swatch(s.swatch), "aria-hidden": true }),
+            h("span", null, s.name),
+            h("b", null, m.text(picked < 0 ? s.total : s.values[picked])),
+          ),
+        ),
+      ),
+  );
+}
 
-    const data = loaded?.query === query ? loaded.data : null;
-    const error = failure?.query === query ? failure.error : null;
-    const today = loaded?.data.today || localDay();
-    const chosen = view.project, metric = view.metric || 'tokens';
-    const range = (start,end) => {
-      if (start !== view.start || end !== view.end) go({start,end,before:{days:view.days,start:view.start,end:view.end,before:view.before}});
-    };
-    const chart = data && chartData(data,chosen,metrics[metric].field);
-    const unpriced = metric === 'cost' && data && chartData(data,chosen,'tokens_avoided').values.some(v => v != null);
-
-    return h('main',{className:'omr-root omr-v2'},
-      h('header',{className:'omr-header omr-v2-header'},
-        h('h1',null,'OMR'),
-        h('label',null,'sur',h('select',{value:view.start ? 'custom' : String(view.days),onChange:e => go({days:Number(e.target.value),start:null,end:null,before:null})},
-          view.start && h('option',{value:'custom',disabled:true},'Personnalisée'),
-          periodDays.map(([days,label]) => h('option',{key:days,value:String(days)},label)))),
-        h(RangeForm,{start:view.start,end:view.end,today,onRange:range,onUndo:view.before && (() => go(view.before))}),
-        enabled != null ? h(SetSwitch,{checked:enabled,disabled:saving,onChange:toggle,label:h('span',null,
-          h('span',{'aria-hidden':true},'Mise de côté'),h('span',{className:'omr-sr-only'},'Mettre de côté les gros résultats d’outils'))}) : null),
-      enabled != null && h('p',{className:'omr-muted'},enabled
-        ? 'Un gros résultat entre résumé dans la discussion. Le reste est gardé et le modèle peut le relire.'
-        : 'Chaque résultat d’outil entre en entier dans la discussion.'),
-      saveError && h('p',{className:'omr-set-error',role:'alert'},messageOf(saveError)),
-      error && h('div',{className:'omr-notice',role:'alert'},
-        h('span',null,statusOf(error) === 404 ? 'Cette page s’affichera au prochain redémarrage de Hermes.' : 'Impossible de lire les données.'),
-        h('button',{type:'button',onClick:() => { setFailure(null); setTick(x => x+1); }},'Réessayer')),
-      chosen && h('div',{className:'omr-v2-chip'},
-        h('span',null,'Projet : ',h('b',null,chosen === 'none' ? 'Sans projet' : names.current[chosen] || 'inconnu')),
-        h('button',{type:'button',onClick:() => go({project:null})},'Tous les projets')),
-      !data ? !error && h(Loading) : h(SDK.React.Fragment,null,
-        h(Figures,{values:chosen ? data.projects.find(p => projectKey(p) === chosen)?.total || {} : data.total}),
-        h(Chart,{key:query,dates:data.dates,...chart,today:data.today,metric,empty:unpriced ? 'Prix inconnu sur cette période' : 'Aucune mesure sur cette période',
-          onMetric:key => { if (key !== metric) go({metric:key === 'cost' ? 'cost' : null}); },onRange:range}),
-        data.projects.length > 0 && h(Projects,{data,chosen,onPick:project => go({project})}),
-        h('details',{className:'omr-calculation omr-v2-calculation'},h('summary',null,'Comment c’est calculé'),
-          h('p',null,'Un résultat est mis de côté au-dessus de 2\u00a0500 caractères, 8\u00a0000 pour une lecture de fichier.'),
-          h('p',null,'Tokens évités : la taille retirée de la discussion, moins ce que le modèle a relu, à 4 caractères par token.'),
-          h('p',null,'Coût évité : ces tokens écrits une fois en cache, au tarif API public du modèle de la discussion. Un abonnement n’est pas facturé au token.'),
-          h('p',null,'L’estimation ne compte ni les relectures du cache aux messages suivants, qui augmentent le gain, ni les appels en plus dus aux relectures, qui le réduisent.'),
-          h('p',null,'Concerne tes discussions. Les cartes Kanban, les tâches planifiées et les agents délégués reçoivent les résultats en entier.'),
-          h('p',null,'Les jours sont comptés à l’heure du serveur Hermes. Un jour sans mesure est hachuré.'),
-          h('p',null,'Un projet est celui de la discussion ; « Sans projet » regroupe les autres.'),
-          data.since && h('p',null,'Mesuré depuis le '+shortDate(data.since)+'.'))));
+function chartData(data, chosen, field) {
+  const of = (p) => p.daily.map((day) => day?.[field] ?? null);
+  const one = (p, rank) => ({
+    name: projectName(p),
+    swatch: Math.min(rank, 4),
+    values: of(p),
+    total: p.total[field],
+  });
+  if (chosen) {
+    const rank = data.projects.findIndex((p) => projectKey(p) === chosen);
+    return rank < 0
+      ? { series: [], values: data.dates.map(() => null) }
+      : { series: [one(data.projects[rank], rank)], values: of(data.projects[rank]) };
   }
+  const series = data.projects.slice(0, 4).map(one),
+    rest = data.projects.slice(4);
+  if (rest.length)
+    series.push({
+      name: "Autres projets",
+      swatch: 4,
+      values: data.dates.map((_, i) => sum(rest.map((p) => p.daily[i]?.[field]))),
+      total: sum(rest.map((p) => p.total[field])),
+    });
+  return { series, values: data.daily.map((day) => day?.[field] ?? null) };
+}
+
+function Figures({ values }) {
+  const figures = [
+    ["Tokens évités", compact(values.tokens_avoided)],
+    [
+      "Coût évité",
+      money(values.cost_avoided_usd),
+      "estimation, tarif API",
+      values.unpriced > 0 && "sans " + plural(values.unpriced, "résultat") + " au prix inconnu",
+    ],
+    ["Résultats mis de côté", number(values.buffered, 0)],
+    ["Relectures", number(values.queries, 0), "fois où le modèle a relu le reste"],
+  ];
+  return h(
+    "div",
+    { className: "omr-figures omr-v2-figures" },
+    figures.map(([label, value, ...notes]) =>
+      h(
+        "div",
+        { key: label, className: "omr-figure" },
+        h("span", null, label),
+        h("strong", { className: value === "non mesuré" ? "omr-unmeasured" : "" }, value),
+        h(
+          "div",
+          null,
+          notes.map((note) => note && h("small", { key: note }, note)),
+        ),
+      ),
+    ),
+  );
+}
+
+function Projects({ data, chosen, onPick }) {
+  const columns = ["Projet", "Tokens évités", "Coût évité", "Mis de côté", "Relectures"];
+  const cells = (f) =>
+    [
+      number(f.tokens_avoided, 0),
+      money(f.cost_avoided_usd),
+      number(f.buffered, 0),
+      number(f.queries, 0),
+    ].map((value, i) => h("td", { key: i, "data-label": columns[i + 1] }, value));
+  return h(
+    "section",
+    { className: "omr-v2-projects" },
+    h(
+      "table",
+      null,
+      h("caption", { className: "omr-sr-only" }, "Gains par projet"),
+      h(
+        "thead",
+        null,
+        h(
+          "tr",
+          null,
+          columns.map((c) => h("th", { key: c, scope: "col" }, c)),
+        ),
+      ),
+      h(
+        "tbody",
+        null,
+        data.projects.map((p, rank) => {
+          const key = projectKey(p),
+            on = chosen === key;
+          return h(
+            "tr",
+            {
+              key,
+              className: "omr-v2-row" + (on ? " omr-v2-chosen" : ""),
+              onClick: () => onPick(on ? null : key),
+            },
+            h(
+              "th",
+              { scope: "row" },
+              h(
+                "button",
+                { type: "button", className: "omr-v2-name", "aria-pressed": on },
+                h("i", { className: swatch(rank), "aria-hidden": true }),
+                h("span", null, projectName(p)),
+              ),
+            ),
+            cells(p.total),
+          );
+        }),
+        h(
+          "tr",
+          { className: "omr-v2-total" },
+          h("th", { scope: "row" }, "Total"),
+          cells(data.total),
+        ),
+      ),
+    ),
+  );
+}
+
+function Loading() {
+  const bar = (className, key) => h("i", { key, className });
+  return h(
+    "div",
+    { className: "omr-v2-loading", role: "status", "aria-label": "Chargement" },
+    h(
+      "div",
+      { className: "omr-figures omr-v2-figures" },
+      [0, 1, 2, 3].map((n) => bar("omr-v2-tile", n)),
+    ),
+    bar("omr-v2-ghost-chart"),
+    h(
+      "div",
+      { className: "omr-v2-ghost-table" },
+      [0, 1, 2, 3, 4].map((n) => bar("omr-v2-ghost-row", n)),
+    ),
+  );
+}
+
+function RangeForm({ start, end, today, onRange, onUndo }) {
+  const [from, setFrom] = useState(start || ""),
+    [to, setTo] = useState(end || "");
+  useEffect(() => {
+    setFrom(start || "");
+    setTo(end || "");
+  }, [start, end]);
+  const last = isDay(from) && shiftDay(from, 365) < today ? shiftDay(from, 365) : today;
+  const field = (label, value, set, bounds) =>
+    h(
+      "label",
+      null,
+      label,
+      h("input", {
+        type: "date",
+        required: true,
+        value,
+        ...bounds,
+        onChange: (e) => set(e.target.value),
+      }),
+    );
+  return h(
+    "form",
+    {
+      className: "omr-v2-range",
+      onSubmit: (e) => {
+        e.preventDefault();
+        if (isDay(from) && isDay(to) && from <= to) onRange(from, to);
+      },
+    },
+    field("Du", from, setFrom, {
+      max: to || today,
+      min: isDay(to) ? shiftDay(to, -365) : undefined,
+    }),
+    field("au", to, setTo, { min: from || undefined, max: last }),
+    h("button", { type: "submit" }, "Appliquer"),
+    onUndo && h("button", { type: "button", onClick: onUndo }, "Annuler"),
+  );
+}
+
+function Page() {
+  const [view, setView] = useState(readPage);
+  const [loaded, setLoaded] = useState(null);
+  const [failure, setFailure] = useState(null);
+  const [enabled, setEnabled] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [tick, setTick] = useState(0);
+  // Bumped when a save starts and ends (odd while saving): the switch of a read that overlaps one is stale.
+  const writes = useRef(0);
+  const names = useRef({});
+  const query = view.start ? "start=" + view.start + "&end=" + view.end : "days=" + view.days;
+  const go = (patch, replace) => {
+    const next = { ...view, ...patch };
+    writePage(next, replace);
+    setView(next);
+  };
+  useEffect(() => {
+    const restore = () => {
+      if (!desktop || location.hash.startsWith("#/omr-v2")) setView(readPage());
+    };
+    addEventListener("popstate", restore);
+    addEventListener("hashchange", restore);
+    const timer = setInterval(() => {
+      if (!document.hidden) setTick((x) => x + 1);
+    }, 60000);
+    return () => {
+      removeEventListener("popstate", restore);
+      removeEventListener("hashchange", restore);
+      clearInterval(timer);
+    };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    const seen = writes.current;
+    setFailure((f) => (f && f.query === query ? f : null));
+    api("buffer?" + query).then(
+      (data) => {
+        if (!live) return;
+        data.projects.forEach((p) => {
+          names.current[projectKey(p)] = projectName(p);
+        });
+        setLoaded({ query, data });
+        setFailure(null);
+        if (seen === writes.current && seen % 2 === 0) setEnabled(data.enabled);
+      },
+      (error) => {
+        if (!live) return;
+        // A range from the address that the server refuses (it ends after its own today) is not kept.
+        if (statusOf(error) === 422 && view.start)
+          go({ days: 7, start: null, end: null, before: null }, true);
+        else setFailure({ query, error });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [query, tick]);
+  const toggle = async (next) => {
+    writes.current++;
+    setSaving(true);
+    setSaveError(null);
+    setEnabled(next);
+    try {
+      setEnabled((await post("buffer", { enabled: next })).enabled);
+    } catch (e) {
+      setEnabled(!next);
+      setSaveError(e);
+    } finally {
+      writes.current++;
+      setSaving(false);
+    }
+  };
+
+  const data = loaded?.query === query ? loaded.data : null;
+  const error = failure?.query === query ? failure.error : null;
+  const today = loaded?.data.today || localDay();
+  const chosen = view.project,
+    metric = view.metric || "tokens";
+  const range = (start, end) => {
+    if (start !== view.start || end !== view.end)
+      go({
+        start,
+        end,
+        before: { days: view.days, start: view.start, end: view.end, before: view.before },
+      });
+  };
+  const chart = data && chartData(data, chosen, metrics[metric].field);
+  const unpriced =
+    metric === "cost" &&
+    data &&
+    chartData(data, chosen, "tokens_avoided").values.some((v) => v != null);
+
+  return h(
+    "main",
+    { className: "omr-root omr-v2" },
+    h(
+      "header",
+      { className: "omr-header omr-v2-header" },
+      h("h1", null, "OMR"),
+      h(
+        "label",
+        null,
+        "sur",
+        h(
+          "select",
+          {
+            value: view.start ? "custom" : String(view.days),
+            onChange: (e) =>
+              go({ days: Number(e.target.value), start: null, end: null, before: null }),
+          },
+          view.start && h("option", { value: "custom", disabled: true }, "Personnalisée"),
+          periodDays.map(([days, label]) => h("option", { key: days, value: String(days) }, label)),
+        ),
+      ),
+      h(RangeForm, {
+        start: view.start,
+        end: view.end,
+        today,
+        onRange: range,
+        onUndo: view.before && (() => go(view.before)),
+      }),
+      enabled != null
+        ? h(SetSwitch, {
+            checked: enabled,
+            disabled: saving,
+            onChange: toggle,
+            label: h(
+              "span",
+              null,
+              h("span", { "aria-hidden": true }, "Mise de côté"),
+              h("span", { className: "omr-sr-only" }, "Mettre de côté les gros résultats d’outils"),
+            ),
+          })
+        : null,
+    ),
+    enabled != null &&
+      h(
+        "p",
+        { className: "omr-muted" },
+        enabled
+          ? "Un gros résultat entre résumé dans la discussion. Le reste est gardé et le modèle peut le relire."
+          : "Chaque résultat d’outil entre en entier dans la discussion.",
+      ),
+    saveError && h("p", { className: "omr-set-error", role: "alert" }, messageOf(saveError)),
+    error &&
+      h(
+        "div",
+        { className: "omr-notice", role: "alert" },
+        h(
+          "span",
+          null,
+          statusOf(error) === 404
+            ? "Cette page s’affichera au prochain redémarrage de Hermes."
+            : "Impossible de lire les données.",
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              setFailure(null);
+              setTick((x) => x + 1);
+            },
+          },
+          "Réessayer",
+        ),
+      ),
+    chosen &&
+      h(
+        "div",
+        { className: "omr-v2-chip" },
+        h(
+          "span",
+          null,
+          "Projet : ",
+          h("b", null, chosen === "none" ? "Sans projet" : names.current[chosen] || "inconnu"),
+        ),
+        h("button", { type: "button", onClick: () => go({ project: null }) }, "Tous les projets"),
+      ),
+    !data
+      ? !error && h(Loading)
+      : h(
+          SDK.React.Fragment,
+          null,
+          h(Figures, {
+            values: chosen
+              ? data.projects.find((p) => projectKey(p) === chosen)?.total || {}
+              : data.total,
+          }),
+          h(Chart, {
+            key: query,
+            dates: data.dates,
+            ...chart,
+            today: data.today,
+            metric,
+            empty: unpriced ? "Prix inconnu sur cette période" : "Aucune mesure sur cette période",
+            onMetric: (key) => {
+              if (key !== metric) go({ metric: key === "cost" ? "cost" : null });
+            },
+            onRange: range,
+          }),
+          data.projects.length > 0 &&
+            h(Projects, { data, chosen, onPick: (project) => go({ project }) }),
+          h(
+            "details",
+            { className: "omr-calculation omr-v2-calculation" },
+            h("summary", null, "Comment c’est calculé"),
+            h(
+              "p",
+              null,
+              "Un résultat est mis de côté au-dessus de 2\u00a0500 caractères, 8\u00a0000 pour une lecture de fichier.",
+            ),
+            h(
+              "p",
+              null,
+              "Tokens évités : la taille retirée de la discussion, moins ce que le modèle a relu, à 4 caractères par token.",
+            ),
+            h(
+              "p",
+              null,
+              "Coût évité : ces tokens écrits une fois en cache, au tarif API public du modèle de la discussion. Un abonnement n’est pas facturé au token.",
+            ),
+            h(
+              "p",
+              null,
+              "L’estimation ne compte ni les relectures du cache aux messages suivants, qui augmentent le gain, ni les appels en plus dus aux relectures, qui le réduisent.",
+            ),
+            h(
+              "p",
+              null,
+              "Concerne tes discussions. Les cartes Kanban, les tâches planifiées et les agents délégués reçoivent les résultats en entier.",
+            ),
+            h(
+              "p",
+              null,
+              "Les jours sont comptés à l’heure du serveur Hermes. Un jour sans mesure est hachuré.",
+            ),
+            h(
+              "p",
+              null,
+              "Un projet est celui de la discussion ; « Sans projet » regroupe les autres.",
+            ),
+            data.since && h("p", null, "Mesuré depuis le " + shortDate(data.since) + "."),
+          ),
+        ),
+  );
+}
 
 export default {id:'omr-v2',name:'OMR',register(ctx) {
   rest=ctx.rest;
   const style=document.createElement('style'); style.dataset.plugin='omr-v2';
-  style.textContent="/* Generated by hermes-omr-decide/scripts/build.py from its src/ and from hermes-omr-v2/src/: edit there. */\n.omr-root {\n  --omr-text: var(--ui-text-primary, var(--midground, var(--foreground)));\n  --omr-soft: var(--ui-text-secondary, var(--color-text-secondary, var(--color-muted-foreground, var(--omr-text))));\n  --omr-bg: var(--portal-page-background, var(--background));\n  --omr-card: var(--ui-bg-card, var(--color-card, var(--background)));\n  --omr-line: var(--ui-stroke-secondary, var(--color-border, color-mix(in srgb, var(--midground-base, var(--foreground)) 15%, transparent)));\n  --omr-accent: var(--dt-primary-solid, var(--ui-accent, var(--color-primary, var(--omr-text))));\n  --omr-hover: color-mix(in srgb, var(--omr-text) 6%, transparent);\n  --omr-picked: color-mix(in srgb, var(--omr-accent) 12%, transparent);\n  container: omr / inline-size;\n  min-height: 100%;\n  padding: 20px clamp(14px, 3vw, 40px) 60px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  font: inherit;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.45;\n}\n.omr-root * { box-sizing: border-box; min-width: 0; }\n.omr-root h1 { margin: 0; font-size: 26px; line-height: 1.2; }\n.omr-root h2 { margin: 0 0 12px; font-size: 16px; }\n.omr-root h3 { margin: 0 0 8px; font-size: 14px; }\n.omr-root p { margin: 6px 0; }\n.omr-root small { color: var(--omr-soft); font-size: 12px; font-weight: 400; }\n.omr-root button, .omr-root select, .omr-root input { color: inherit; font: inherit; }\n.omr-root button, .omr-root select, .omr-root input:not([type=radio]) {\n  min-height: 44px; padding: 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-card);\n}\n.omr-root select, .omr-root input:not([type=radio]) { width: 100%; padding-inline: 10px; }\n.omr-root select option { background: var(--omr-card); color: var(--omr-text); }\n.omr-root button { cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }\n.omr-root button:hover:not(:disabled) { background-image: linear-gradient(var(--omr-hover), var(--omr-hover)); }\n.omr-root button:disabled { opacity: .55; cursor: default; }\n.omr-root :focus-visible { outline: 2px solid var(--omr-accent); outline-offset: 2px; }\n.omr-root label { display: flex; flex-direction: column; gap: 4px; }\n.omr-muted { color: var(--omr-soft); }\n.omr-sr-only { position: absolute; display: block; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }\n\n/* Header, tabs, filters */\n.omr-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }\n.omr-header p { color: var(--omr-soft); }\n.omr-controls, .omr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }\n.omr-segments { display: inline-flex; max-width: 100%; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-card); }\n.omr-root .omr-segments button, .omr-segments label span { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 7px; background-color: transparent; cursor: pointer; }\n.omr-root .omr-segments button[aria-pressed=true], .omr-segments input:checked + span { background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }\n.omr-segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }\n.omr-segments input:focus-visible + span { outline: 2px solid var(--omr-accent); outline-offset: 2px; }\n.omr-dot { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 8px; border: 2px solid var(--omr-accent); border-radius: 50%; background: var(--omr-accent); }\n.omr-dot-off { border-color: var(--omr-text); background: transparent; }\n.omr-tabs { display: flex; gap: 4px; margin: 12px 0 16px; border-bottom: 1px solid var(--omr-line); }\n.omr-root .omr-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background-color: transparent; }\n.omr-root .omr-tabs button[aria-selected=true] { border-color: var(--omr-accent); font-weight: 700; }\n.omr-root .omr-filter-toggle { display: none; }\n.omr-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }\n.omr-filters label { color: var(--omr-soft); font-size: 13px; }\n.omr-filters select { color: var(--omr-text); font-size: 14px; }\n.omr-chips:not(:empty) { margin-top: 10px; }\n.omr-notice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; background: var(--omr-card); }\n.omr-notice > span { padding: 6px 0; }\n.omr-reading { transition: opacity .15s ease; }\n.omr-dim { opacity: .55; }\n.omr-skeleton div { height: 90px; margin: 12px 0; border-radius: 10px; background: var(--omr-line); }\n\n/* Boxes and rows */\n.omr-box { margin: 12px 0 0; padding: 16px 18px; border: 1px solid var(--omr-line); border-radius: 10px; background: var(--omr-card); overflow-wrap: anywhere; }\n.omr-box > .omr-table + button { margin-top: 12px; }\n.omr-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }\n.omr-grid-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n.omr-grid .omr-box { margin: 0; }\n.omr-side { display: flex; flex-direction: column; gap: 12px; }\n.omr-side > :last-child { flex: 1; }\n.omr-root .omr-row { border: 0; border-radius: 6px; background-color: transparent; text-align: left; }\n.omr-root .omr-row[aria-pressed=true] { background: var(--omr-picked); }\n.omr-progress { display: block; height: 6px; border-radius: 3px; background: var(--omr-hover); overflow: hidden; }\n.omr-progress i { display: block; height: 100%; border-radius: 3px; background: var(--omr-accent); }\n\n/* Key figures */\n.omr-figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }\n.omr-root .omr-figure { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 2px; padding: 12px; text-align: left; }\n.omr-figure span { color: var(--omr-soft); font-size: 13px; }\n.omr-figure strong { font-size: 22px; line-height: 1.3; white-space: nowrap; }\n.omr-figure strong.omr-unmeasured { font-size: 16px; font-weight: 500; line-height: 1.8; }\n.omr-root .omr-figure[aria-pressed=true] { border-color: var(--omr-accent); box-shadow: inset 0 0 0 1px var(--omr-accent); }\n\n/* Charts: tones come from the theme only, told apart by lightness and pattern */\n.omr-series-0 { background: var(--omr-accent); }\n.omr-series-1 { background: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card)); }\n.omr-series-2 { background: repeating-linear-gradient(45deg, var(--omr-accent) 0 2px, var(--omr-card) 2px 5px); box-shadow: inset 0 0 0 1px var(--omr-accent); }\n.omr-series-3 { background: color-mix(in srgb, var(--omr-text) 16%, var(--omr-card)); box-shadow: inset 0 0 0 1px var(--omr-soft); }\n.omr-series-4 { background: repeating-linear-gradient(0deg, var(--omr-text) 0 1px, var(--omr-card) 1px 4px); box-shadow: inset 0 0 0 1px var(--omr-text); }\n.omr-reference { border: 1.5px solid var(--omr-text); background: transparent; }\n.omr-hatch { background: repeating-linear-gradient(45deg, var(--omr-line) 0 1px, transparent 1px 7px); }\n.omr-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; font-size: 13px; }\n.omr-legend span { display: flex; align-items: center; gap: 6px; }\n.omr-legend i { flex: none; width: 12px; height: 12px; border-radius: 2px; }\n.omr-legend i.omr-swatch-line { height: 4px; }\n.omr-chart { position: relative; height: 210px; margin: 0 0 30px 58px; border-radius: 4px; }\n.omr-tick { position: absolute; right: 0; left: 0; height: 0; border-top: 1px solid var(--omr-line); }\n.omr-tick span { position: absolute; top: -9px; right: 100%; padding-right: 8px; color: var(--omr-soft); font-size: 12px; line-height: 18px; white-space: nowrap; }\n.omr-plot { position: absolute; inset: 0; display: flex; }\n.omr-gap { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; }\n.omr-gap span { padding: 4px 8px; background: var(--omr-card); color: var(--omr-soft); font-size: 12px; text-align: center; overflow-wrap: normal; }\n.omr-columns { position: relative; display: flex; flex: 1; }\n.omr-columns svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }\n.omr-columns line { stroke-width: 2; }\n.omr-line-0 { stroke: var(--omr-accent); }\n.omr-line-1 { stroke: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card)); }\n.omr-column { position: relative; flex: 1; height: 100%; cursor: pointer; }\n.omr-column-active { background: var(--omr-hover); }\n.omr-stack, .omr-overlay, .omr-bar-missing { position: absolute; inset: 0; width: min(70%, 90px); margin: 0 auto; }\n.omr-stack { display: flex; flex-direction: column-reverse; }\n.omr-bar { display: block; flex: none; }\n.omr-overlay .omr-bar { position: absolute; bottom: 0; left: 0; width: 100%; }\n.omr-overlay .omr-series-0 { left: 15%; width: 70%; }\n.omr-point { position: absolute; left: 50%; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; }\n.omr-root .omr-column small { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; }\n.omr-tooltip { position: absolute; z-index: 3; top: 0; left: clamp(0px, calc(var(--omr-x) - 125px), calc(100% - 250px)); width: 250px; padding: 10px 12px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); background-clip: padding-box; box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); font-size: 13px; pointer-events: none; }\n.omr-tooltip div { display: flex; justify-content: space-between; gap: 12px; }\n.omr-tooltip b { white-space: nowrap; }\n.omr-duration { display: grid; grid-template-columns: 130px minmax(0, 1fr) 50px; align-items: center; gap: 12px; min-height: 26px; font-size: 13px; }\n.omr-duration b { text-align: right; }\n.omr-root .omr-errors .omr-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 170px; align-items: center; gap: 12px; width: 100%; padding: 8px; border-top: 1px solid var(--omr-line); border-radius: 0; }\n.omr-errors small { display: block; }\n.omr-errors .omr-row > b { text-align: right; }\n\n/* Breakdowns */\n.omr-model { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(40px, 1fr) 96px 76px 84px 56px; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 8px; }\n.omr-model + .omr-model { border-top: 1px solid var(--omr-line); }\n.omr-root .omr-model.omr-row { border-top: 1px solid var(--omr-line); border-radius: 0; padding: 6px 8px; }\n.omr-model > :nth-child(n+3) { text-align: right; white-space: nowrap; }\n.omr-model-head { min-height: 28px; color: var(--omr-soft); font-size: 12px; }\n.omr-model-name small { display: block; }\n.omr-cost-missing { grid-column: 4 / -1; color: var(--omr-soft); font-size: 13px; }\n.omr-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; width: 100%; padding: 6px 8px 8px; }\n.omr-root .omr-share { padding: 6px 8px 8px; }\n.omr-share b { font-weight: 500; }\n.omr-share .omr-progress { grid-column: 1 / -1; }\n.omr-service { display: flex; align-items: baseline; gap: 4px; padding: 7px 0; }\n.omr-service + .omr-service { border-top: 1px solid var(--omr-line); }\n.omr-service > :nth-child(2) { flex: 1; }\n.omr-service small { display: block; }\n.omr-calculation summary { display: list-item; padding: 8px 0; min-height: 44px; line-height: 28px; cursor: pointer; }\n.omr-calculation { padding-block: 4px; }\n\n/* Decisions */\n.omr-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }\n.omr-table th { color: var(--omr-soft); font-size: 12px; font-weight: 500; }\n.omr-table td, .omr-table th { padding: 6px 8px; border-bottom: 1px solid var(--omr-line); text-align: left; vertical-align: middle; }\n.omr-table th:nth-child(1) { width: 98px; }\n.omr-table th:nth-child(2) { width: 25%; }\n.omr-table th:nth-child(4) { width: 100px; }\n.omr-table th:nth-child(5), .omr-table th:nth-child(6) { width: 84px; }\n.omr-table th:nth-child(7) { width: 78px; }\n.omr-table th:nth-child(8) { width: 56px; }\n.omr-table small { display: block; }\n.omr-decision-error td[data-label=Statut] { font-weight: 700; }\n.omr-decision-error > :first-child { box-shadow: inset 3px 0 0 var(--omr-text); }\n.omr-detail td { background: var(--omr-hover); }\n.omr-root .omr-chevron { width: 44px; padding: 0; border-color: transparent; background-color: transparent; font-size: 20px; }\n.omr-chevron span { display: inline-block; transition: transform .15s ease; }\n.omr-chevron[aria-expanded=true] span { transform: rotate(90deg); }\n\n/* The host sidebar takes part of the window: react to the page's own width. */\n@container omr (max-width: 1000px) {\n  .omr-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }\n  .omr-grid:not(.omr-grid-half) { grid-template-columns: minmax(0, 1fr); }\n  .omr-side { flex-direction: row; }\n  .omr-side > * { flex: 1; }\n}\n@container omr (max-width: 640px) {\n  .omr-tabs button { flex: 1 1 auto; padding-inline: 6px; }\n  .omr-root .omr-segments button { padding-inline: 11px; }\n  .omr-controls { gap: 4px 8px; }\n  .omr-root .omr-filter-toggle { display: block; }\n  .omr-filters { display: none; }\n  .omr-filters-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }\n  .omr-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .omr-box { padding: 14px; }\n  .omr-side { flex-direction: column; }\n  .omr-grid-half { grid-template-columns: minmax(0, 1fr); }\n  .omr-chart { margin-left: 50px; }\n  .omr-wide-only { display: none; }\n  .omr-tooltip { width: 210px; left: clamp(-50px, calc(var(--omr-x) - 105px), calc(100% - 210px)); }\n  .omr-duration { grid-template-columns: 112px minmax(0, 1fr) 40px; }\n  .omr-root .omr-errors .omr-row { grid-template-columns: minmax(0, 1fr) auto; }\n  .omr-errors .omr-row > small { grid-column: 1 / -1; }\n  .omr-model-head { display: none; }\n  .omr-model, .omr-root .omr-model.omr-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 10px 4px; }\n  .omr-model > :nth-child(n+4) { font-size: 13px; text-align: left; }\n  .omr-model > [data-label]::before { content: attr(data-label); display: block; color: var(--omr-soft); font-size: 11px; }\n  .omr-model-name { grid-column: 1 / 3; }\n  .omr-model > .omr-progress { grid-column: 1 / -1; grid-row: 2; }\n  .omr-model > :nth-child(3) { grid-row: 1; grid-column: 3; }\n  .omr-cost-missing { grid-column: 1 / -1; }\n  .omr-table, .omr-table tbody, .omr-table tr, .omr-table td { display: block; }\n  .omr-table thead { display: none; }\n  .omr-table td { padding: 0; border: 0; }\n  .omr-table tr:not(.omr-detail) { position: relative; display: flex; flex-wrap: wrap; gap: 1px 10px; padding: 10px 46px 10px 8px; border-top: 1px solid var(--omr-line); }\n  .omr-table td:nth-child(1) { order: 1; color: var(--omr-soft); }\n  .omr-table td:nth-child(7) { order: 2; }\n  .omr-table td:nth-child(2) { order: 3; flex: 1 0 100%; font-size: 14px; font-weight: 600; }\n  .omr-table td:nth-child(3) { order: 4; flex: 1 0 100%; }\n  .omr-table td:nth-child(4) { order: 5; }\n  .omr-table td:nth-child(5) { order: 6; }\n  .omr-table td:nth-child(6) { order: 7; }\n  .omr-table td:nth-child(5) span::after { content: \" tokens\"; }\n  .omr-table td:nth-child(6) span::before { content: \"co\u00fbt \"; color: var(--omr-soft); }\n  .omr-table small { display: inline; margin-left: 6px; }\n  .omr-table td:nth-child(8) { position: absolute; top: calc(50% - 22px); right: 0; }\n  .omr-decision-error > :first-child { box-shadow: none; }\n  .omr-table .omr-decision-error { box-shadow: inset 3px 0 0 var(--omr-text); }\n  .omr-table .omr-detail td { padding: 8px; color: inherit; font-size: 13px; font-weight: 400; }\n}\n\n/* Settings */\n.omr-set { display: grid; gap: 12px; }\n.omr-set .omr-box { margin: 0; }\n.omr-root .omr-set-subtitle { max-width: 75ch; margin: -6px 0 14px; }\n.omr-set-muted { color: var(--omr-soft); font-size: 13px; }\n.omr-set-block, .omr-set-editor, .omr-set-fieldset { margin: 18px 0; }\n.omr-set-block:first-of-type { margin-top: 0; }\n.omr-set-custom { display: flex; align-items: center; padding: 8px 14px; border-radius: 7px; background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }\n.omr-root .omr-set-switch { display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; font-weight: 600; text-align: left; }\n.omr-set-track { display: inline-flex; flex: none; width: 44px; height: 26px; padding: 3px; border-radius: 20px; background: var(--omr-soft); }\n.omr-set-track span { width: 20px; height: 20px; border-radius: 50%; background: var(--omr-bg); transition: transform .15s ease; }\n.omr-set-switch[aria-checked=true] .omr-set-track { background: var(--omr-accent); }\n.omr-set-switch[aria-checked=true] .omr-set-track span { transform: translateX(18px); }\n.omr-set-levels { margin: 18px 0; border-block: 1px solid var(--omr-line); }\n.omr-set-level { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr); align-items: center; gap: 16px; padding: 12px 0; }\n.omr-set-level + .omr-set-level { border-top: 1px solid var(--omr-line); }\n.omr-set-level-engine { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }\n.omr-set-level-title { display: flex; flex-direction: column; gap: 1px; }\n.omr-set-share small { display: block; }\n.omr-set-read { display: flex; flex-direction: column; gap: 4px; }\n.omr-set-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; }\n.omr-set-color-0 { background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card)); }\n.omr-set-color-1 { background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card)); }\n.omr-set-color-2 { background: var(--omr-text); }\n.omr-set-chart-wrap { padding: 8px 22px 0; }\n.omr-set-chart { position: relative; display: flex; align-items: flex-end; height: 130px; border-bottom: 1px solid var(--omr-soft); }\n.omr-set-bin { display: flex; flex: 1; padding-right: 2px; }\n.omr-set-bin span { flex-basis: 0; }\n.omr-set-handle { position: absolute; z-index: 1; top: -8px; bottom: -6px; display: flex; justify-content: center; width: 44px; transform: translateX(-50%); cursor: ew-resize; touch-action: none; }\n.omr-set-handle span { position: relative; width: 2px; background: var(--omr-text); }\n.omr-set-handle span::before { content: \"\"; position: absolute; top: 0; left: -8px; width: 18px; height: 18px; border: 2px solid var(--omr-card); border-radius: 50%; background: var(--omr-text); box-shadow: 0 0 0 1px var(--omr-text); }\n.omr-set-axis { display: flex; justify-content: space-between; padding-top: 6px; color: var(--omr-soft); font-size: 12px; }\n.omr-set-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }\n.omr-set-number { flex: 0 1 220px; }\n.omr-set-fieldset { padding: 0; border: 0; }\n.omr-root .omr-set-radio { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }\n.omr-set-radio input { width: 20px; height: 20px; accent-color: var(--omr-accent); }\n.omr-set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }\n.omr-root .omr-set-primary:not(:disabled) { border-color: var(--omr-text); background-color: var(--omr-text); color: var(--omr-card); font-weight: 600; }\n.omr-set-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 10px; border-left: 4px solid var(--omr-text); font-weight: 600; }\n.omr-set-pending { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; }\n.omr-set-toast { position: sticky; z-index: 5; top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); }\n@container omr (max-width: 640px) {\n  .omr-set-level, .omr-set-level-engine { grid-template-columns: minmax(0, 1fr); gap: 10px; }\n  .omr-set-number { flex: 1 1 130px; }\n}\n.omr-scope { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }\n.omr-scope h2, .omr-scope h3 { margin: 0; }\n.omr-scope:has(> h2) { margin-bottom: 12px; }\n.omr-scope:has(> h3) { margin-bottom: 8px; }\n.omr-set-section > * + .omr-scope { margin-top: 18px; }\n.omr-scope + .omr-set-levels { margin-top: 0; }\n.omr-root button.omr-scope-button { flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; margin: -10px 0; padding: 0; border: 0; background: transparent; color: var(--omr-soft); display: inline-flex; align-items: center; justify-content: center; }\n.omr-root button.omr-scope-button:hover, .omr-root button.omr-scope-button[aria-expanded=true] { color: var(--omr-accent); background: transparent; }\n.omr-scope-button span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 700; }\n.omr-scope-tooltip { position: absolute; z-index: 4; top: 100%; left: 0; width: min(440px, 100%); max-height: min(80vh, 600px); overflow: auto; padding: 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); color: var(--omr-text); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; }\n.omr-scope-tooltip[hidden] { display: none; }\n.omr-scope-tooltip.omr-scope-above { top: auto; bottom: 100%; }\n.omr-scope-tooltip dl, .omr-scope-tooltip dd { margin: 0; }\n.omr-scope-tooltip dl { display: grid; gap: 8px; }\n.omr-scope-tooltip dt { font-weight: 700; }\n.omr-set-block > input { display: block; max-width: 520px; }\n.omr-set-block > .omr-set-muted { display: block; }\n\n/* OMR tab of omr-v2: header, four figures, the daily chart, the project table. In the app --omr-card is a 5 % veil: what must hide something uses --omr-bg. */\n.omr-root.omr-v2 { --omr-v2-card: var(--portal-radius-settings-card, var(--radius-xl, 10px)); --omr-v2-control: var(--portal-radius-control, var(--radius-sm, 8px)); }\n.omr-v2.omr-root :is(button, select, input), .omr-v2 .omr-segments, .omr-v2 .omr-notice { border-radius: var(--omr-v2-control); }\n\n.omr-v2-header { justify-content: flex-start; gap: 8px 20px; }\n.omr-root .omr-v2-header label { flex-direction: row; align-items: center; gap: 8px; }\n.omr-root.omr-v2 .omr-v2-header :is(select, input) { width: auto; }\n.omr-v2-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }\n.omr-root.omr-v2 .omr-set-switch { margin-left: auto; padding-inline: 8px; }\n.omr-v2-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }\n\n.omr-v2-figures.omr-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }\n/* Subgrid: the values of one row stay aligned when a neighbour's label wraps. */\n.omr-v2-figures > .omr-figure { display: grid; grid-row: span 3; grid-template-rows: subgrid; justify-items: start; align-content: start; row-gap: 2px; border: 1px solid var(--omr-line); border-radius: var(--omr-v2-card); background: var(--omr-card); padding: 12px 14px; }\n.omr-v2-figures small { display: block; }\n\n.omr-v2-chart, .omr-v2-projects { margin-top: 12px; border: 1px solid var(--omr-line); border-radius: var(--omr-v2-card); background: var(--omr-card); }\n.omr-v2-chart { padding: 14px 18px; }\n.omr-v2-chart header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }\n.omr-v2-chart header h2 { margin: 0; }\n.omr-v2-readout { color: var(--omr-soft); font-size: 13px; }\n.omr-v2-chart .omr-segments { margin-left: auto; }\n.omr-v2-body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 360px auto; column-gap: 8px; margin-top: 34px; }\n.omr-v2-y { position: relative; color: var(--omr-soft); font-size: 12px; }\n.omr-v2-y span { position: absolute; right: 0; transform: translateY(50%); white-space: nowrap; }\n.omr-v2-plot { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; }\n.omr-v2-plot i { display: block; }\n.omr-v2-grid { position: absolute; right: 0; left: 0; border-bottom: 1px solid color-mix(in srgb, var(--omr-line) 55%, transparent); }\n.omr-v2-zero { border-color: var(--omr-soft); }\n.omr-v2-day { position: absolute; top: 0; bottom: 0; }\n.omr-v2-segment { position: absolute; right: 0; left: 0; width: min(64%, 88px); min-height: 2px; margin-inline: auto; border-bottom: 1px solid var(--omr-bg); }\n.omr-v2-below { border-top: 1px solid var(--omr-bg); border-bottom: 0; }\n.omr-v2-today { opacity: .5; }\n.omr-v2-hover, .omr-v2-brush { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--omr-accent) 14%, transparent); pointer-events: none; }\n.omr-v2-brush { border-inline: 2px solid var(--omr-accent); }\n.omr-v2-dim { position: absolute; z-index: 1; top: 0; bottom: 0; background: color-mix(in srgb, var(--omr-bg) 65%, transparent); pointer-events: none; }\n.omr-v2-tag { position: absolute; z-index: 2; bottom: calc(100% + 6px); padding: 2px 8px; border: 1px solid var(--omr-line); border-radius: var(--omr-v2-control); background: var(--omr-bg); font-size: 12px; white-space: nowrap; pointer-events: none; }\n.omr-v2-gap { position: absolute; top: 0; bottom: 0; left: 0; display: flex; justify-content: center; align-items: center; container-type: inline-size; pointer-events: none; }\n.omr-v2-gap span { padding: 4px 8px; background: var(--omr-bg); color: var(--omr-soft); font-size: 12px; text-align: center; }\n@container (max-width: 100px) { .omr-v2-gap span { display: none; } }\n.omr-v2-x { position: relative; grid-column: 2; height: 18px; margin-top: 8px; color: var(--omr-soft); font-size: 12px; }\n.omr-v2-x span { position: absolute; white-space: nowrap; }\n.omr-v2-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--omr-line); list-style: none; font-size: 13px; }\n.omr-v2-legend li { display: flex; align-items: center; gap: 8px; }\n.omr-v2-legend span { overflow-wrap: anywhere; }\n/* Reserved: nothing moves when the value goes from the period to one day. */\n.omr-v2-legend b { min-width: 10ch; white-space: nowrap; }\n.omr-v2-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 2px; }\n\n.omr-v2-projects { padding: 4px 10px; }\n.omr-v2-projects table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }\n.omr-v2-projects :is(th, td) { height: 48px; padding: 2px 8px; border-bottom: 1px solid var(--omr-line); text-align: right; overflow-wrap: anywhere; }\n.omr-v2-projects :is(th, td):first-child { width: 32%; text-align: left; }\n.omr-v2-projects thead th { height: 40px; color: var(--omr-soft); font-size: 12px; font-weight: 500; }\n.omr-v2-projects tbody th { font-weight: 500; }\n.omr-root.omr-v2 .omr-v2-name { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; border: 0; background-color: transparent; text-align: left; }\n.omr-v2-row { cursor: pointer; }\n.omr-v2-row:hover { background: var(--omr-hover); }\n.omr-v2-row.omr-v2-chosen { background: var(--omr-picked); box-shadow: inset 3px 0 0 var(--omr-accent); }\n.omr-v2-chosen .omr-v2-name { font-weight: 700; }\n.omr-v2-total :is(th, td) { border-bottom: 0; font-weight: 700; }\n.omr-v2-projects .omr-v2-total th { padding-left: 28px; font-weight: 700; }\n\n.omr-v2-calculation { margin-top: 18px; border-top: 1px solid var(--omr-line); }\n.omr-v2-calculation p { max-width: 80ch; }\n\n.omr-v2-loading i { display: block; border-radius: var(--omr-v2-card); background: color-mix(in srgb, var(--omr-line) 55%, transparent); }\n/* Kept under prefers-reduced-motion: a slow fade is the only sign that the page is reading. */\n.omr-root .omr-v2-loading i { animation: omr-v2-pulse 2.4s ease-in-out infinite !important; }\n@keyframes omr-v2-pulse { 50% { opacity: .45; } }\n.omr-v2-loading .omr-v2-tile { height: 106px; }\n.omr-v2-loading .omr-v2-ghost-chart { height: 560px; margin-top: 12px; }\n.omr-v2-ghost-table { display: grid; gap: 8px; margin-top: 12px; }\n.omr-v2-loading .omr-v2-ghost-row { height: 40px; }\n\n@container omr (max-width: 900px) {\n  .omr-v2-header { column-gap: 12px; }\n  .omr-root.omr-v2 .omr-set-switch { margin-left: -8px; }\n}\n@container omr (max-width: 720px) {\n  .omr-v2-figures.omr-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n}\n@container omr (max-width: 640px) {\n  /* The buttons of the form share their line with the switch. */\n  .omr-v2-range { display: contents; }\n  .omr-v2-range label { flex: 1 1 130px; }\n  .omr-root.omr-v2 .omr-v2-range input { flex: 1; width: 100%; padding-inline: 6px; font-size: 14px; }\n  .omr-v2-chart { padding: 12px; }\n  .omr-v2-chart header h2 { width: 100%; }\n  .omr-v2-readout { flex: 1; }\n  .omr-v2-body { grid-template-rows: 260px auto; }\n  .omr-v2-segment { width: 82%; }\n  .omr-v2-legend li { width: 100%; }\n  .omr-v2-legend span { flex: 1; }\n  .omr-v2-legend b { text-align: right; }\n  .omr-v2-loading .omr-v2-ghost-chart { height: 540px; }\n  .omr-v2-projects { border: 0; padding: 0; background: transparent; }\n  .omr-v2-projects :is(table, tbody, tr, th, td) { display: block; }\n  .omr-v2-projects thead { display: none; }\n  .omr-v2-projects tr { margin-bottom: 8px; padding: 6px 12px; border: 1px solid var(--omr-line); border-radius: var(--omr-v2-card); background: var(--omr-card); }\n  .omr-v2-projects .omr-v2-row.omr-v2-chosen { border-color: var(--omr-accent); background: var(--omr-picked); }\n  .omr-v2-projects :is(th, td):first-child { width: auto; }\n  .omr-v2-projects :is(th, td) { height: auto; padding: 2px 0; border: 0; }\n  .omr-v2-projects td { display: flex; justify-content: space-between; gap: 12px; }\n  .omr-v2-projects td::before { content: attr(data-label); color: var(--omr-soft); }\n  .omr-v2-projects .omr-v2-total th { padding: 10px 0; }\n}\n";
+  style.textContent="/* Generated by hermes-omr-decide/scripts/build.py from its src/ and from hermes-omr-v2/src/: edit there. */\n.omr-root {\n  --omr-text: var(--ui-text-primary, var(--midground, var(--foreground)));\n  --omr-soft: var(\n    --ui-text-secondary,\n    var(--color-text-secondary, var(--color-muted-foreground, var(--omr-text)))\n  );\n  --omr-bg: var(--portal-page-background, var(--background));\n  --omr-card: var(--ui-bg-card, var(--color-card, var(--background)));\n  --omr-line: var(\n    --ui-stroke-secondary,\n    var(\n      --color-border,\n      color-mix(in srgb, var(--midground-base, var(--foreground)) 15%, transparent)\n    )\n  );\n  --omr-accent: var(--dt-primary-solid, var(--ui-accent, var(--color-primary, var(--omr-text))));\n  --omr-hover: color-mix(in srgb, var(--omr-text) 6%, transparent);\n  --omr-picked: color-mix(in srgb, var(--omr-accent) 12%, transparent);\n  container: omr / inline-size;\n  min-height: 100%;\n  padding: 20px clamp(14px, 3vw, 40px) 60px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  font: inherit;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.45;\n}\n.omr-root * {\n  box-sizing: border-box;\n  min-width: 0;\n}\n.omr-root h1 {\n  margin: 0;\n  font-size: 26px;\n  line-height: 1.2;\n}\n.omr-root h2 {\n  margin: 0 0 12px;\n  font-size: 16px;\n}\n.omr-root h3 {\n  margin: 0 0 8px;\n  font-size: 14px;\n}\n.omr-root p {\n  margin: 6px 0;\n}\n.omr-root small {\n  color: var(--omr-soft);\n  font-size: 12px;\n  font-weight: 400;\n}\n.omr-root button,\n.omr-root select,\n.omr-root input {\n  color: inherit;\n  font: inherit;\n}\n.omr-root button,\n.omr-root select,\n.omr-root input:not([type=\"radio\"]) {\n  min-height: 44px;\n  padding: 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-root select,\n.omr-root input:not([type=\"radio\"]) {\n  width: 100%;\n  padding-inline: 10px;\n}\n.omr-root select option {\n  background: var(--omr-card);\n  color: var(--omr-text);\n}\n.omr-root button {\n  cursor: pointer;\n  transition:\n    background-color 0.15s ease,\n    border-color 0.15s ease;\n}\n.omr-root button:hover:not(:disabled) {\n  background-image: linear-gradient(var(--omr-hover), var(--omr-hover));\n}\n.omr-root button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.omr-root :focus-visible {\n  outline: 2px solid var(--omr-accent);\n  outline-offset: 2px;\n}\n.omr-root label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.omr-muted {\n  color: var(--omr-soft);\n}\n.omr-sr-only {\n  position: absolute;\n  display: block;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n}\n\n/* Header, tabs, filters */\n.omr-header {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px 24px;\n}\n.omr-header p {\n  color: var(--omr-soft);\n}\n.omr-controls,\n.omr-chips {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n}\n.omr-segments {\n  display: inline-flex;\n  max-width: 100%;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-root .omr-segments button,\n.omr-segments label span {\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 8px 14px;\n  border: 0;\n  border-radius: 7px;\n  background-color: transparent;\n  cursor: pointer;\n}\n.omr-root .omr-segments button[aria-pressed=\"true\"],\n.omr-segments input:checked + span {\n  background: var(--omr-picked);\n  box-shadow: inset 0 0 0 1.5px var(--omr-accent);\n  font-weight: 600;\n}\n.omr-segments input {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  opacity: 0;\n}\n.omr-segments input:focus-visible + span {\n  outline: 2px solid var(--omr-accent);\n  outline-offset: 2px;\n}\n.omr-dot {\n  display: inline-block;\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-right: 8px;\n  border: 2px solid var(--omr-accent);\n  border-radius: 50%;\n  background: var(--omr-accent);\n}\n.omr-dot-off {\n  border-color: var(--omr-text);\n  background: transparent;\n}\n.omr-tabs {\n  display: flex;\n  gap: 4px;\n  margin: 12px 0 16px;\n  border-bottom: 1px solid var(--omr-line);\n}\n.omr-root .omr-tabs button {\n  border: 0;\n  border-bottom: 3px solid transparent;\n  border-radius: 0;\n  background-color: transparent;\n}\n.omr-root .omr-tabs button[aria-selected=\"true\"] {\n  border-color: var(--omr-accent);\n  font-weight: 700;\n}\n.omr-root .omr-filter-toggle {\n  display: none;\n}\n.omr-filters {\n  display: grid;\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 10px;\n}\n.omr-filters label {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-filters select {\n  color: var(--omr-text);\n  font-size: 14px;\n}\n.omr-chips:not(:empty) {\n  margin-top: 10px;\n}\n.omr-notice {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px 16px;\n  margin: 0 0 12px;\n  padding: 8px 8px 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-left: 4px solid var(--omr-accent);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-notice > span {\n  padding: 6px 0;\n}\n.omr-reading {\n  transition: opacity 0.15s ease;\n}\n.omr-dim {\n  opacity: 0.55;\n}\n.omr-skeleton div {\n  height: 90px;\n  margin: 12px 0;\n  border-radius: 10px;\n  background: var(--omr-line);\n}\n\n/* Boxes and rows */\n.omr-box {\n  margin: 12px 0 0;\n  padding: 16px 18px;\n  border: 1px solid var(--omr-line);\n  border-radius: 10px;\n  background: var(--omr-card);\n  overflow-wrap: anywhere;\n}\n.omr-box > .omr-table + button {\n  margin-top: 12px;\n}\n.omr-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);\n  gap: 12px;\n  margin-top: 12px;\n}\n.omr-grid-half {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.omr-grid .omr-box {\n  margin: 0;\n}\n.omr-side {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.omr-side > :last-child {\n  flex: 1;\n}\n.omr-root .omr-row {\n  border: 0;\n  border-radius: 6px;\n  background-color: transparent;\n  text-align: left;\n}\n.omr-root .omr-row[aria-pressed=\"true\"] {\n  background: var(--omr-picked);\n}\n.omr-progress {\n  display: block;\n  height: 6px;\n  border-radius: 3px;\n  background: var(--omr-hover);\n  overflow: hidden;\n}\n.omr-progress i {\n  display: block;\n  height: 100%;\n  border-radius: 3px;\n  background: var(--omr-accent);\n}\n\n/* Key figures */\n.omr-figures {\n  display: grid;\n  grid-template-columns: repeat(6, minmax(0, 1fr));\n  gap: 8px;\n  margin-top: 14px;\n}\n.omr-root .omr-figure {\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  align-items: flex-start;\n  gap: 2px;\n  padding: 12px;\n  text-align: left;\n}\n.omr-figure span {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-figure strong {\n  font-size: 22px;\n  line-height: 1.3;\n  white-space: nowrap;\n}\n.omr-figure strong.omr-unmeasured {\n  font-size: 16px;\n  font-weight: 500;\n  line-height: 1.8;\n}\n.omr-root .omr-figure[aria-pressed=\"true\"] {\n  border-color: var(--omr-accent);\n  box-shadow: inset 0 0 0 1px var(--omr-accent);\n}\n\n/* Charts: tones come from the theme only, told apart by lightness and pattern */\n.omr-series-0 {\n  background: var(--omr-accent);\n}\n.omr-series-1 {\n  background: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card));\n}\n.omr-series-2 {\n  background: repeating-linear-gradient(45deg, var(--omr-accent) 0 2px, var(--omr-card) 2px 5px);\n  box-shadow: inset 0 0 0 1px var(--omr-accent);\n}\n.omr-series-3 {\n  background: color-mix(in srgb, var(--omr-text) 16%, var(--omr-card));\n  box-shadow: inset 0 0 0 1px var(--omr-soft);\n}\n.omr-series-4 {\n  background: repeating-linear-gradient(0deg, var(--omr-text) 0 1px, var(--omr-card) 1px 4px);\n  box-shadow: inset 0 0 0 1px var(--omr-text);\n}\n.omr-reference {\n  border: 1.5px solid var(--omr-text);\n  background: transparent;\n}\n.omr-hatch {\n  background: repeating-linear-gradient(45deg, var(--omr-line) 0 1px, transparent 1px 7px);\n}\n.omr-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 16px;\n  margin-bottom: 14px;\n  font-size: 13px;\n}\n.omr-legend span {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.omr-legend i {\n  flex: none;\n  width: 12px;\n  height: 12px;\n  border-radius: 2px;\n}\n.omr-legend i.omr-swatch-line {\n  height: 4px;\n}\n.omr-chart {\n  position: relative;\n  height: 210px;\n  margin: 0 0 30px 58px;\n  border-radius: 4px;\n}\n.omr-tick {\n  position: absolute;\n  right: 0;\n  left: 0;\n  height: 0;\n  border-top: 1px solid var(--omr-line);\n}\n.omr-tick span {\n  position: absolute;\n  top: -9px;\n  right: 100%;\n  padding-right: 8px;\n  color: var(--omr-soft);\n  font-size: 12px;\n  line-height: 18px;\n  white-space: nowrap;\n}\n.omr-plot {\n  position: absolute;\n  inset: 0;\n  display: flex;\n}\n.omr-gap {\n  display: flex;\n  flex: 0 0 auto;\n  justify-content: center;\n  align-items: center;\n}\n.omr-gap span {\n  padding: 4px 8px;\n  background: var(--omr-card);\n  color: var(--omr-soft);\n  font-size: 12px;\n  text-align: center;\n  overflow-wrap: normal;\n}\n.omr-columns {\n  position: relative;\n  display: flex;\n  flex: 1;\n}\n.omr-columns svg {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  pointer-events: none;\n}\n.omr-columns line {\n  stroke-width: 2;\n}\n.omr-line-0 {\n  stroke: var(--omr-accent);\n}\n.omr-line-1 {\n  stroke: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card));\n}\n.omr-column {\n  position: relative;\n  flex: 1;\n  height: 100%;\n  cursor: pointer;\n}\n.omr-column-active {\n  background: var(--omr-hover);\n}\n.omr-stack,\n.omr-overlay,\n.omr-bar-missing {\n  position: absolute;\n  inset: 0;\n  width: min(70%, 90px);\n  margin: 0 auto;\n}\n.omr-stack {\n  display: flex;\n  flex-direction: column-reverse;\n}\n.omr-bar {\n  display: block;\n  flex: none;\n}\n.omr-overlay .omr-bar {\n  position: absolute;\n  bottom: 0;\n  left: 0;\n  width: 100%;\n}\n.omr-overlay .omr-series-0 {\n  left: 15%;\n  width: 70%;\n}\n.omr-point {\n  position: absolute;\n  left: 50%;\n  width: 9px;\n  height: 9px;\n  margin: 0 0 -4.5px -4.5px;\n  border-radius: 50%;\n}\n.omr-root .omr-column small {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 50%;\n  transform: translateX(-50%);\n  white-space: nowrap;\n}\n.omr-tooltip {\n  position: absolute;\n  z-index: 3;\n  top: 0;\n  left: clamp(0px, calc(var(--omr-x) - 125px), calc(100% - 250px));\n  width: 250px;\n  padding: 10px 12px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  background-clip: padding-box;\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n  font-size: 13px;\n  pointer-events: none;\n}\n.omr-tooltip div {\n  display: flex;\n  justify-content: space-between;\n  gap: 12px;\n}\n.omr-tooltip b {\n  white-space: nowrap;\n}\n.omr-duration {\n  display: grid;\n  grid-template-columns: 130px minmax(0, 1fr) 50px;\n  align-items: center;\n  gap: 12px;\n  min-height: 26px;\n  font-size: 13px;\n}\n.omr-duration b {\n  text-align: right;\n}\n.omr-root .omr-errors .omr-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 60px 170px;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 8px;\n  border-top: 1px solid var(--omr-line);\n  border-radius: 0;\n}\n.omr-errors small {\n  display: block;\n}\n.omr-errors .omr-row > b {\n  text-align: right;\n}\n\n/* Breakdowns */\n.omr-model {\n  display: grid;\n  grid-template-columns: minmax(0, 1.9fr) minmax(40px, 1fr) 96px 76px 84px 56px;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 44px;\n  padding: 6px 8px;\n}\n.omr-model + .omr-model {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-root .omr-model.omr-row {\n  border-top: 1px solid var(--omr-line);\n  border-radius: 0;\n  padding: 6px 8px;\n}\n.omr-model > :nth-child(n + 3) {\n  text-align: right;\n  white-space: nowrap;\n}\n.omr-model-head {\n  min-height: 28px;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-model-name small {\n  display: block;\n}\n.omr-cost-missing {\n  grid-column: 4 / -1;\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-share {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 4px 12px;\n  width: 100%;\n  padding: 6px 8px 8px;\n}\n.omr-root .omr-share {\n  padding: 6px 8px 8px;\n}\n.omr-share b {\n  font-weight: 500;\n}\n.omr-share .omr-progress {\n  grid-column: 1 / -1;\n}\n.omr-service {\n  display: flex;\n  align-items: baseline;\n  gap: 4px;\n  padding: 7px 0;\n}\n.omr-service + .omr-service {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-service > :nth-child(2) {\n  flex: 1;\n}\n.omr-service small {\n  display: block;\n}\n.omr-calculation summary {\n  display: list-item;\n  padding: 8px 0;\n  min-height: 44px;\n  line-height: 28px;\n  cursor: pointer;\n}\n.omr-calculation {\n  padding-block: 4px;\n}\n\n/* Decisions */\n.omr-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 13px;\n  table-layout: fixed;\n}\n.omr-table th {\n  color: var(--omr-soft);\n  font-size: 12px;\n  font-weight: 500;\n}\n.omr-table td,\n.omr-table th {\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--omr-line);\n  text-align: left;\n  vertical-align: middle;\n}\n.omr-table th:nth-child(1) {\n  width: 98px;\n}\n.omr-table th:nth-child(2) {\n  width: 25%;\n}\n.omr-table th:nth-child(4) {\n  width: 100px;\n}\n.omr-table th:nth-child(5),\n.omr-table th:nth-child(6) {\n  width: 84px;\n}\n.omr-table th:nth-child(7) {\n  width: 78px;\n}\n.omr-table th:nth-child(8) {\n  width: 56px;\n}\n.omr-table small {\n  display: block;\n}\n.omr-decision-error td[data-label=\"Statut\"] {\n  font-weight: 700;\n}\n.omr-decision-error > :first-child {\n  box-shadow: inset 3px 0 0 var(--omr-text);\n}\n.omr-detail td {\n  background: var(--omr-hover);\n}\n.omr-root .omr-chevron {\n  width: 44px;\n  padding: 0;\n  border-color: transparent;\n  background-color: transparent;\n  font-size: 20px;\n}\n.omr-chevron span {\n  display: inline-block;\n  transition: transform 0.15s ease;\n}\n.omr-chevron[aria-expanded=\"true\"] span {\n  transform: rotate(90deg);\n}\n\n/* The host sidebar takes part of the window: react to the page's own width. */\n@container omr (max-width: 1000px) {\n  .omr-figures {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n  .omr-grid:not(.omr-grid-half) {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .omr-side {\n    flex-direction: row;\n  }\n  .omr-side > * {\n    flex: 1;\n  }\n}\n@container omr (max-width: 640px) {\n  .omr-tabs button {\n    flex: 1 1 auto;\n    padding-inline: 6px;\n  }\n  .omr-root .omr-segments button {\n    padding-inline: 11px;\n  }\n  .omr-controls {\n    gap: 4px 8px;\n  }\n  .omr-root .omr-filter-toggle {\n    display: block;\n  }\n  .omr-filters {\n    display: none;\n  }\n  .omr-filters-open {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    margin-top: 10px;\n  }\n  .omr-figures {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .omr-box {\n    padding: 14px;\n  }\n  .omr-side {\n    flex-direction: column;\n  }\n  .omr-grid-half {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .omr-chart {\n    margin-left: 50px;\n  }\n  .omr-wide-only {\n    display: none;\n  }\n  .omr-tooltip {\n    width: 210px;\n    left: clamp(-50px, calc(var(--omr-x) - 105px), calc(100% - 210px));\n  }\n  .omr-duration {\n    grid-template-columns: 112px minmax(0, 1fr) 40px;\n  }\n  .omr-root .omr-errors .omr-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n  }\n  .omr-errors .omr-row > small {\n    grid-column: 1 / -1;\n  }\n  .omr-model-head {\n    display: none;\n  }\n  .omr-model,\n  .omr-root .omr-model.omr-row {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 4px 8px;\n    padding: 10px 4px;\n  }\n  .omr-model > :nth-child(n + 4) {\n    font-size: 13px;\n    text-align: left;\n  }\n  .omr-model > [data-label]::before {\n    content: attr(data-label);\n    display: block;\n    color: var(--omr-soft);\n    font-size: 11px;\n  }\n  .omr-model-name {\n    grid-column: 1 / 3;\n  }\n  .omr-model > .omr-progress {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n  .omr-model > :nth-child(3) {\n    grid-row: 1;\n    grid-column: 3;\n  }\n  .omr-cost-missing {\n    grid-column: 1 / -1;\n  }\n  .omr-table,\n  .omr-table tbody,\n  .omr-table tr,\n  .omr-table td {\n    display: block;\n  }\n  .omr-table thead {\n    display: none;\n  }\n  .omr-table td {\n    padding: 0;\n    border: 0;\n  }\n  .omr-table tr:not(.omr-detail) {\n    position: relative;\n    display: flex;\n    flex-wrap: wrap;\n    gap: 1px 10px;\n    padding: 10px 46px 10px 8px;\n    border-top: 1px solid var(--omr-line);\n  }\n  .omr-table td:nth-child(1) {\n    order: 1;\n    color: var(--omr-soft);\n  }\n  .omr-table td:nth-child(7) {\n    order: 2;\n  }\n  .omr-table td:nth-child(2) {\n    order: 3;\n    flex: 1 0 100%;\n    font-size: 14px;\n    font-weight: 600;\n  }\n  .omr-table td:nth-child(3) {\n    order: 4;\n    flex: 1 0 100%;\n  }\n  .omr-table td:nth-child(4) {\n    order: 5;\n  }\n  .omr-table td:nth-child(5) {\n    order: 6;\n  }\n  .omr-table td:nth-child(6) {\n    order: 7;\n  }\n  .omr-table td:nth-child(5) span::after {\n    content: \" tokens\";\n  }\n  .omr-table td:nth-child(6) span::before {\n    content: \"co\u00fbt \";\n    color: var(--omr-soft);\n  }\n  .omr-table small {\n    display: inline;\n    margin-left: 6px;\n  }\n  .omr-table td:nth-child(8) {\n    position: absolute;\n    top: calc(50% - 22px);\n    right: 0;\n  }\n  .omr-decision-error > :first-child {\n    box-shadow: none;\n  }\n  .omr-table .omr-decision-error {\n    box-shadow: inset 3px 0 0 var(--omr-text);\n  }\n  .omr-table .omr-detail td {\n    padding: 8px;\n    color: inherit;\n    font-size: 13px;\n    font-weight: 400;\n  }\n}\n/* Settings */\n.omr-set {\n  display: grid;\n  gap: 12px;\n}\n.omr-set .omr-box {\n  margin: 0;\n}\n.omr-root .omr-set-subtitle {\n  max-width: 75ch;\n  margin: -6px 0 14px;\n}\n.omr-set-muted {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-set-block,\n.omr-set-editor,\n.omr-set-fieldset {\n  margin: 18px 0;\n}\n.omr-set-block:first-of-type {\n  margin-top: 0;\n}\n.omr-set-custom {\n  display: flex;\n  align-items: center;\n  padding: 8px 14px;\n  border-radius: 7px;\n  background: var(--omr-picked);\n  box-shadow: inset 0 0 0 1.5px var(--omr-accent);\n  font-weight: 600;\n}\n.omr-root .omr-set-switch {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 4px 0;\n  border: 0;\n  background: transparent;\n  font-weight: 600;\n  text-align: left;\n}\n.omr-set-track {\n  display: inline-flex;\n  flex: none;\n  width: 44px;\n  height: 26px;\n  padding: 3px;\n  border-radius: 20px;\n  background: var(--omr-soft);\n}\n.omr-set-track span {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  background: var(--omr-bg);\n  transition: transform 0.15s ease;\n}\n.omr-set-switch[aria-checked=\"true\"] .omr-set-track {\n  background: var(--omr-accent);\n}\n.omr-set-switch[aria-checked=\"true\"] .omr-set-track span {\n  transform: translateX(18px);\n}\n.omr-set-levels {\n  margin: 18px 0;\n  border-block: 1px solid var(--omr-line);\n}\n.omr-set-level {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr);\n  align-items: center;\n  gap: 16px;\n  padding: 12px 0;\n}\n.omr-set-level + .omr-set-level {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-set-level-engine {\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);\n}\n.omr-set-level-title {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n.omr-set-share small {\n  display: block;\n}\n.omr-set-read {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.omr-set-swatch {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  margin-right: 8px;\n  border-radius: 2px;\n}\n.omr-set-color-0 {\n  background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card));\n}\n.omr-set-color-1 {\n  background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card));\n}\n.omr-set-color-2 {\n  background: var(--omr-text);\n}\n.omr-set-chart-wrap {\n  padding: 8px 22px 0;\n}\n.omr-set-chart {\n  position: relative;\n  display: flex;\n  align-items: flex-end;\n  height: 130px;\n  border-bottom: 1px solid var(--omr-soft);\n}\n.omr-set-bin {\n  display: flex;\n  flex: 1;\n  padding-right: 2px;\n}\n.omr-set-bin span {\n  flex-basis: 0;\n}\n.omr-set-handle {\n  position: absolute;\n  z-index: 1;\n  top: -8px;\n  bottom: -6px;\n  display: flex;\n  justify-content: center;\n  width: 44px;\n  transform: translateX(-50%);\n  cursor: ew-resize;\n  touch-action: none;\n}\n.omr-set-handle span {\n  position: relative;\n  width: 2px;\n  background: var(--omr-text);\n}\n.omr-set-handle span::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  left: -8px;\n  width: 18px;\n  height: 18px;\n  border: 2px solid var(--omr-card);\n  border-radius: 50%;\n  background: var(--omr-text);\n  box-shadow: 0 0 0 1px var(--omr-text);\n}\n.omr-set-axis {\n  display: flex;\n  justify-content: space-between;\n  padding-top: 6px;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-set-inputs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 12px;\n  margin-top: 12px;\n}\n.omr-set-number {\n  flex: 0 1 220px;\n}\n.omr-set-fieldset {\n  padding: 0;\n  border: 0;\n}\n.omr-root .omr-set-radio {\n  flex-direction: row;\n  align-items: center;\n  gap: 10px;\n  min-height: 44px;\n}\n.omr-set-radio input {\n  width: 20px;\n  height: 20px;\n  accent-color: var(--omr-accent);\n}\n.omr-set-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin-top: 16px;\n}\n.omr-root .omr-set-primary:not(:disabled) {\n  border-color: var(--omr-text);\n  background-color: var(--omr-text);\n  color: var(--omr-card);\n  font-weight: 600;\n}\n.omr-set-error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  padding: 4px 10px;\n  border-left: 4px solid var(--omr-text);\n  font-weight: 600;\n}\n.omr-set-pending {\n  margin: 12px 0;\n  padding: 10px 14px;\n  border: 1px solid var(--omr-line);\n  border-left: 4px solid var(--omr-accent);\n  border-radius: 8px;\n}\n.omr-set-toast {\n  position: sticky;\n  z-index: 5;\n  top: 8px;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px;\n  padding: 8px 8px 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n}\n@container omr (max-width: 640px) {\n  .omr-set-level,\n  .omr-set-level-engine {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 10px;\n  }\n  .omr-set-number {\n    flex: 1 1 130px;\n  }\n}\n.omr-scope {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n.omr-scope h2,\n.omr-scope h3 {\n  margin: 0;\n}\n.omr-scope:has(> h2) {\n  margin-bottom: 12px;\n}\n.omr-scope:has(> h3) {\n  margin-bottom: 8px;\n}\n.omr-set-section > * + .omr-scope {\n  margin-top: 18px;\n}\n.omr-scope + .omr-set-levels {\n  margin-top: 0;\n}\n.omr-root button.omr-scope-button {\n  flex: 0 0 44px;\n  width: 44px;\n  height: 44px;\n  min-width: 44px;\n  margin: -10px 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--omr-soft);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.omr-root button.omr-scope-button:hover,\n.omr-root button.omr-scope-button[aria-expanded=\"true\"] {\n  color: var(--omr-accent);\n  background: transparent;\n}\n.omr-scope-button span {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  border: 1.5px solid currentColor;\n  border-radius: 50%;\n  font-size: 12px;\n  font-weight: 700;\n}\n.omr-scope-tooltip {\n  position: absolute;\n  z-index: 4;\n  top: 100%;\n  left: 0;\n  width: min(440px, 100%);\n  max-height: min(80vh, 600px);\n  overflow: auto;\n  padding: 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n  font-size: 13px;\n  font-weight: 400;\n  line-height: 1.45;\n  text-align: left;\n}\n.omr-scope-tooltip[hidden] {\n  display: none;\n}\n.omr-scope-tooltip.omr-scope-above {\n  top: auto;\n  bottom: 100%;\n}\n.omr-scope-tooltip dl,\n.omr-scope-tooltip dd {\n  margin: 0;\n}\n.omr-scope-tooltip dl {\n  display: grid;\n  gap: 8px;\n}\n.omr-scope-tooltip dt {\n  font-weight: 700;\n}\n.omr-set-block > input {\n  display: block;\n  max-width: 520px;\n}\n.omr-set-block > .omr-set-muted {\n  display: block;\n}\n\n/* OMR tab of omr-v2: header, four figures, the daily chart, the project table. In the app --omr-card is a 5 % veil: what must hide something uses --omr-bg. */\n.omr-root.omr-v2 {\n  --omr-v2-card: var(--portal-radius-settings-card, var(--radius-xl, 10px));\n  --omr-v2-control: var(--portal-radius-control, var(--radius-sm, 8px));\n}\n.omr-v2.omr-root :is(button, select, input),\n.omr-v2 .omr-segments,\n.omr-v2 .omr-notice {\n  border-radius: var(--omr-v2-control);\n}\n\n.omr-v2-header {\n  justify-content: flex-start;\n  gap: 8px 20px;\n}\n.omr-root .omr-v2-header label {\n  flex-direction: row;\n  align-items: center;\n  gap: 8px;\n}\n.omr-root.omr-v2 .omr-v2-header :is(select, input) {\n  width: auto;\n}\n.omr-v2-range {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin: 0;\n}\n.omr-root.omr-v2 .omr-set-switch {\n  margin-left: auto;\n  padding-inline: 8px;\n}\n.omr-v2-chip {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  margin-top: 10px;\n}\n\n.omr-v2-figures.omr-figures {\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  margin-top: 12px;\n}\n/* Subgrid: the values of one row stay aligned when a neighbour's label wraps. */\n.omr-v2-figures > .omr-figure {\n  display: grid;\n  grid-row: span 3;\n  grid-template-rows: subgrid;\n  justify-items: start;\n  align-content: start;\n  row-gap: 2px;\n  border: 1px solid var(--omr-line);\n  border-radius: var(--omr-v2-card);\n  background: var(--omr-card);\n  padding: 12px 14px;\n}\n.omr-v2-figures small {\n  display: block;\n}\n\n.omr-v2-chart,\n.omr-v2-projects {\n  margin-top: 12px;\n  border: 1px solid var(--omr-line);\n  border-radius: var(--omr-v2-card);\n  background: var(--omr-card);\n}\n.omr-v2-chart {\n  padding: 14px 18px;\n}\n.omr-v2-chart header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 16px;\n}\n.omr-v2-chart header h2 {\n  margin: 0;\n}\n.omr-v2-readout {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-v2-chart .omr-segments {\n  margin-left: auto;\n}\n.omr-v2-body {\n  display: grid;\n  grid-template-columns: auto minmax(0, 1fr);\n  grid-template-rows: 360px auto;\n  column-gap: 8px;\n  margin-top: 34px;\n}\n.omr-v2-y {\n  position: relative;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-v2-y span {\n  position: absolute;\n  right: 0;\n  transform: translateY(50%);\n  white-space: nowrap;\n}\n.omr-v2-plot {\n  position: relative;\n  touch-action: pan-y;\n  cursor: crosshair;\n  user-select: none;\n}\n.omr-v2-plot i {\n  display: block;\n}\n.omr-v2-grid {\n  position: absolute;\n  right: 0;\n  left: 0;\n  border-bottom: 1px solid color-mix(in srgb, var(--omr-line) 55%, transparent);\n}\n.omr-v2-zero {\n  border-color: var(--omr-soft);\n}\n.omr-v2-day {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n}\n.omr-v2-segment {\n  position: absolute;\n  right: 0;\n  left: 0;\n  width: min(64%, 88px);\n  min-height: 2px;\n  margin-inline: auto;\n  border-bottom: 1px solid var(--omr-bg);\n}\n.omr-v2-below {\n  border-top: 1px solid var(--omr-bg);\n  border-bottom: 0;\n}\n.omr-v2-today {\n  opacity: 0.5;\n}\n.omr-v2-hover,\n.omr-v2-brush {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  background: color-mix(in srgb, var(--omr-accent) 14%, transparent);\n  pointer-events: none;\n}\n.omr-v2-brush {\n  border-inline: 2px solid var(--omr-accent);\n}\n.omr-v2-dim {\n  position: absolute;\n  z-index: 1;\n  top: 0;\n  bottom: 0;\n  background: color-mix(in srgb, var(--omr-bg) 65%, transparent);\n  pointer-events: none;\n}\n.omr-v2-tag {\n  position: absolute;\n  z-index: 2;\n  bottom: calc(100% + 6px);\n  padding: 2px 8px;\n  border: 1px solid var(--omr-line);\n  border-radius: var(--omr-v2-control);\n  background: var(--omr-bg);\n  font-size: 12px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.omr-v2-gap {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: 0;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  container-type: inline-size;\n  pointer-events: none;\n}\n.omr-v2-gap span {\n  padding: 4px 8px;\n  background: var(--omr-bg);\n  color: var(--omr-soft);\n  font-size: 12px;\n  text-align: center;\n}\n@container (max-width: 100px) {\n  .omr-v2-gap span {\n    display: none;\n  }\n}\n.omr-v2-x {\n  position: relative;\n  grid-column: 2;\n  height: 18px;\n  margin-top: 8px;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-v2-x span {\n  position: absolute;\n  white-space: nowrap;\n}\n.omr-v2-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px 20px;\n  margin: 14px 0 0;\n  padding: 12px 0 0;\n  border-top: 1px solid var(--omr-line);\n  list-style: none;\n  font-size: 13px;\n}\n.omr-v2-legend li {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.omr-v2-legend span {\n  overflow-wrap: anywhere;\n}\n/* Reserved: nothing moves when the value goes from the period to one day. */\n.omr-v2-legend b {\n  min-width: 10ch;\n  white-space: nowrap;\n}\n.omr-v2-swatch {\n  display: inline-block;\n  flex: none;\n  width: 12px;\n  height: 12px;\n  border-radius: 2px;\n}\n\n.omr-v2-projects {\n  padding: 4px 10px;\n}\n.omr-v2-projects table {\n  width: 100%;\n  border-collapse: collapse;\n  table-layout: fixed;\n  font-size: 14px;\n}\n.omr-v2-projects :is(th, td) {\n  height: 48px;\n  padding: 2px 8px;\n  border-bottom: 1px solid var(--omr-line);\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n.omr-v2-projects :is(th, td):first-child {\n  width: 32%;\n  text-align: left;\n}\n.omr-v2-projects thead th {\n  height: 40px;\n  color: var(--omr-soft);\n  font-size: 12px;\n  font-weight: 500;\n}\n.omr-v2-projects tbody th {\n  font-weight: 500;\n}\n.omr-root.omr-v2 .omr-v2-name {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 4px 0;\n  border: 0;\n  background-color: transparent;\n  text-align: left;\n}\n.omr-v2-row {\n  cursor: pointer;\n}\n.omr-v2-row:hover {\n  background: var(--omr-hover);\n}\n.omr-v2-row.omr-v2-chosen {\n  background: var(--omr-picked);\n  box-shadow: inset 3px 0 0 var(--omr-accent);\n}\n.omr-v2-chosen .omr-v2-name {\n  font-weight: 700;\n}\n.omr-v2-total :is(th, td) {\n  border-bottom: 0;\n  font-weight: 700;\n}\n.omr-v2-projects .omr-v2-total th {\n  padding-left: 28px;\n  font-weight: 700;\n}\n\n.omr-v2-calculation {\n  margin-top: 18px;\n  border-top: 1px solid var(--omr-line);\n}\n.omr-v2-calculation p {\n  max-width: 80ch;\n}\n\n.omr-v2-loading i {\n  display: block;\n  border-radius: var(--omr-v2-card);\n  background: color-mix(in srgb, var(--omr-line) 55%, transparent);\n}\n/* Kept under prefers-reduced-motion: a slow fade is the only sign that the page is reading. */\n.omr-root .omr-v2-loading i {\n  animation: omr-v2-pulse 2.4s ease-in-out infinite !important;\n}\n@keyframes omr-v2-pulse {\n  50% {\n    opacity: 0.45;\n  }\n}\n.omr-v2-loading .omr-v2-tile {\n  height: 106px;\n}\n.omr-v2-loading .omr-v2-ghost-chart {\n  height: 560px;\n  margin-top: 12px;\n}\n.omr-v2-ghost-table {\n  display: grid;\n  gap: 8px;\n  margin-top: 12px;\n}\n.omr-v2-loading .omr-v2-ghost-row {\n  height: 40px;\n}\n\n@container omr (max-width: 900px) {\n  .omr-v2-header {\n    column-gap: 12px;\n  }\n  .omr-root.omr-v2 .omr-set-switch {\n    margin-left: -8px;\n  }\n}\n@container omr (max-width: 720px) {\n  .omr-v2-figures.omr-figures {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n@container omr (max-width: 640px) {\n  /* The buttons of the form share their line with the switch. */\n  .omr-v2-range {\n    display: contents;\n  }\n  .omr-v2-range label {\n    flex: 1 1 130px;\n  }\n  .omr-root.omr-v2 .omr-v2-range input {\n    flex: 1;\n    width: 100%;\n    padding-inline: 6px;\n    font-size: 14px;\n  }\n  .omr-v2-chart {\n    padding: 12px;\n  }\n  .omr-v2-chart header h2 {\n    width: 100%;\n  }\n  .omr-v2-readout {\n    flex: 1;\n  }\n  .omr-v2-body {\n    grid-template-rows: 260px auto;\n  }\n  .omr-v2-segment {\n    width: 82%;\n  }\n  .omr-v2-legend li {\n    width: 100%;\n  }\n  .omr-v2-legend span {\n    flex: 1;\n  }\n  .omr-v2-legend b {\n    text-align: right;\n  }\n  .omr-v2-loading .omr-v2-ghost-chart {\n    height: 540px;\n  }\n  .omr-v2-projects {\n    border: 0;\n    padding: 0;\n    background: transparent;\n  }\n  .omr-v2-projects :is(table, tbody, tr, th, td) {\n    display: block;\n  }\n  .omr-v2-projects thead {\n    display: none;\n  }\n  .omr-v2-projects tr {\n    margin-bottom: 8px;\n    padding: 6px 12px;\n    border: 1px solid var(--omr-line);\n    border-radius: var(--omr-v2-card);\n    background: var(--omr-card);\n  }\n  .omr-v2-projects .omr-v2-row.omr-v2-chosen {\n    border-color: var(--omr-accent);\n    background: var(--omr-picked);\n  }\n  .omr-v2-projects :is(th, td):first-child {\n    width: auto;\n  }\n  .omr-v2-projects :is(th, td) {\n    height: auto;\n    padding: 2px 0;\n    border: 0;\n  }\n  .omr-v2-projects td {\n    display: flex;\n    justify-content: space-between;\n    gap: 12px;\n  }\n  .omr-v2-projects td::before {\n    content: attr(data-label);\n    color: var(--omr-soft);\n  }\n  .omr-v2-projects .omr-v2-total th {\n    padding: 10px 0;\n  }\n}\n";
   document.head.appendChild(style);
   ctx.onDispose(()=>style.remove());
   ctx.registerMany([{id:'page',area:ROUTES_AREA,title:'OMR',data:{path:'/omr-v2'},render:()=>h(Page)}, {id:'nav',area:SIDEBAR_NAV_AREA,order:41,data:{codicon:'pulse',label:'OMR',path:'/omr-v2'}}]);

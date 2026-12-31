@@ -80,15 +80,7 @@ class PackagedContinuityTest(unittest.TestCase):
                 if data["model"] == "synthetic-decider":
                     body = {
                         "model": data["model"],
-                        "choices": [
-                            {
-                                "message": {
-                                    "content": json.dumps(
-                                        {"required_quality": 1, "reason": "simple"}
-                                    )
-                                }
-                            }
-                        ],
+                        "choices": [{"message": {"content": json.dumps({"required_quality": 1, "reason": "simple"})}}],
                         "usage": {"prompt_tokens": 2, "completion_tokens": 1},
                     }
                 else:
@@ -125,14 +117,17 @@ class PackagedContinuityTest(unittest.TestCase):
                 str(Path(__file__).with_name("desktop_sidecar.py")),
             ]
         )
-        with tempfile.TemporaryDirectory() as state_dir, subprocess.Popen(
-            command + [state_dir],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            env=dict(os.environ, PATH="/nonexistent", OMR_PRICE_REFRESH="off"),
-        ) as process:
+        with (
+            tempfile.TemporaryDirectory() as state_dir,
+            subprocess.Popen(
+                command + [state_dir],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=dict(os.environ, PATH="/nonexistent", OMR_PRICE_REFRESH="off"),
+            ) as process,
+        ):
             self.addCleanup(lambda: process.poll() is None and process.kill())
 
             assert process.stdin is not None and process.stdout is not None
@@ -180,13 +175,9 @@ class PackagedContinuityTest(unittest.TestCase):
                     }
                 )
 
-                def request(
-                    messages, session="33333333-3333-4333-8333-333333333333"
-                ):
+                def request(messages, session="33333333-3333-4333-8333-333333333333"):
                     previous_count = len(ipc({"command": "snapshot"})["receipts"])
-                    client = http.client.HTTPConnection(
-                        "127.0.0.1", state["port"], timeout=10
-                    )
+                    client = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=10)
                     try:
                         client.request(
                             "POST",
@@ -214,9 +205,7 @@ class PackagedContinuityTest(unittest.TestCase):
                 start = [{"role": "user", "content": "synthetic task"}]
                 plain = start + [{"role": "assistant", "content": "Here is"}]
                 status, response, _ = request(plain)
-                self.assertEqual(
-                    (status, response.get("model")), (200, "synthetic-small")
-                )
+                self.assertEqual((status, response.get("model")), (200, "synthetic-small"))
                 self.assertEqual(calls, ["synthetic-decider", "synthetic-small"])
                 cycle = start + [
                     {
@@ -244,12 +233,8 @@ class PackagedContinuityTest(unittest.TestCase):
                 prefilled = cycle + [{"role": "assistant", "content": "Here is"}]
                 count = len(calls)
                 status, response, receipt = request(prefilled)
-                self.assertEqual(
-                    (status, response.get("model")), (200, "synthetic-small")
-                )
-                self.assertEqual(
-                    calls[count:], ["synthetic-small"], "must skip decider"
-                )
+                self.assertEqual((status, response.get("model")), (200, "synthetic-small"))
+                self.assertEqual(calls[count:], ["synthetic-small"], "must skip decider")
                 self.assertEqual(
                     receipt["reason"],
                     "tool_continuity",
@@ -277,9 +262,7 @@ class PackagedContinuityTest(unittest.TestCase):
                 for messages in (new_turn, plain):
                     count = len(calls)
                     status, response, _ = request(messages)
-                    self.assertEqual(
-                        (status, response.get("model")), (200, "large")
-                    )
+                    self.assertEqual((status, response.get("model")), (200, "large"))
                     self.assertEqual(calls[count:], ["synthetic-decider", "large"])
                 ipc({"command": "shutdown", "force": False})
                 process.wait(timeout=10)

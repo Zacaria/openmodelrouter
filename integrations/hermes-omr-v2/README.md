@@ -28,9 +28,21 @@ The switch writes `plugins.entries.omr-v2.settings.buffer_enabled`, which is rea
 API, mounted at `/api/plugins/omr-v2/`: `POST /buffer` with `{"enabled": bool}`, and `GET /buffer?days=7` or `GET /buffer?start=2026-01-05&end=2026-01-12` (up to 366 days, both ends included), answering
 
 ```json
-{"enabled": true, "since": "ISO|null", "today": "2026-01-12", "dates": ["2026-01-12"],
- "total": {"buffered": 12, "queries": 3, "tokens_avoided": 81234, "cost_avoided_usd": 0.41, "unpriced": 0},
- "daily": [{}], "projects": [{"id": "p_1", "name": "Atelier", "total": {}, "daily": [{}]}]}
+{
+  "enabled": true,
+  "since": "ISO|null",
+  "today": "2026-01-12",
+  "dates": ["2026-01-12"],
+  "total": {
+    "buffered": 12,
+    "queries": 3,
+    "tokens_avoided": 81234,
+    "cost_avoided_usd": 0.41,
+    "unpriced": 0
+  },
+  "daily": [{}],
+  "projects": [{ "id": "p_1", "name": "Atelier", "total": {}, "daily": [{}] }]
+}
 ```
 
 `daily` has one entry per date, in the local time of the Hermes host. A day without any row is `null`, drawn as a hatched gap, never 0. A project is the one of the chat (`sessions.project_id`); chats without a known project share the entry whose `id` is `null`. Projects add up to `total`. A chat deleted from Hermes keeps its tokens but loses its project and its price.

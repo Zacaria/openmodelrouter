@@ -76,9 +76,7 @@ def check_replies(stdout, key):
         rows = [json.loads(line) for line in stdout.splitlines()]
         require(len(rows) == 3, "expected init, snapshot and shutdown replies")
         for row in rows[:2]:
-            require(
-                set(row) == {"ok"} and isinstance(row["ok"], dict), "sidecar IPC failed"
-            )
+            require(set(row) == {"ok"} and isinstance(row["ok"], dict), "sidecar IPC failed")
             state = row["ok"]
             require(
                 state["config"]["connections"] == [],
@@ -103,11 +101,7 @@ def smoke(binary, target):
         {"command": "snapshot"},
         {"command": "shutdown"},
     ]
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(("PYTHON", "OMR_", "_PYI"))
-    }
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "OMR_", "_PYI"))}
     env["PATH"] = ""
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     with tempfile.TemporaryDirectory(prefix="omr-ci-smoke-") as directory:
@@ -157,12 +151,8 @@ def contract(target, root=ROOT):
             capture_output=True,
         )
     package = json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))
-    tauri = json.loads(
-        (root / "desktop/src-tauri/tauri.conf.json").read_text(encoding="utf-8")
-    )
-    cargo = tomllib.loads(
-        (root / "desktop/src-tauri/Cargo.toml").read_text(encoding="utf-8")
-    )
+    tauri = json.loads((root / "desktop/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
+    cargo = tomllib.loads((root / "desktop/src-tauri/Cargo.toml").read_text(encoding="utf-8"))
     version = package["version"]
     require(
         re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", version),
@@ -177,23 +167,16 @@ def contract(target, root=ROOT):
         "unexpected native build command",
     )
     require(
-        all(
-            name in package["scripts"]
-            for name in ["check", "test", "build", "format:check"]
-        ),
+        all(name in package["scripts"] for name in ["check", "test", "build", "format:check"]),
         "missing npm checks",
     )
     for section in ["dependencies", "devDependencies"]:
         require(
-            all(
-                re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", v)
-                for v in package.get(section, {}).values()
-            ),
+            all(re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", v) for v in package.get(section, {}).values()),
             "npm dependencies must be exact versions",
         )
     require(
-        tauri["build"]["beforeBuildCommand"] == "npm run build"
-        and tauri["build"]["frontendDist"] == "../dist",
+        tauri["build"]["beforeBuildCommand"] == "npm run build" and tauri["build"]["frontendDist"] == "../dist",
         "frontend build contract changed",
     )
     require(
@@ -222,11 +205,7 @@ def find_bundles(base, target):
 
 def linuxdeploy_tool(tool=None):
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-    tool = (
-        Path(tool)
-        if tool is not None
-        else cache / "tauri/linuxdeploy-07333c6-x86_64.AppImage"
-    )
+    tool = Path(tool) if tool is not None else cache / "tauri/linuxdeploy-07333c6-x86_64.AppImage"
     require(
         digest(tool)
         in {
@@ -266,26 +245,16 @@ def relocated_sidecar_sha256(original, tool=None):
 
 def verify_tree(tree, original, target, *, package_format=None, linuxdeploy=None):
     app_names = (
-        ["omr-desktop.exe", "OMR Desktop.exe"]
-        if TARGETS[target]["os"] == "Windows"
-        else ["omr-desktop", "OMR Desktop"]
+        ["omr-desktop.exe", "OMR Desktop.exe"] if TARGETS[target]["os"] == "Windows" else ["omr-desktop", "OMR Desktop"]
     )
-    apps = [
-        p
-        for name in app_names
-        for p in Path(tree).rglob(name)
-        if p.is_file() and not p.is_symlink()
-    ]
+    apps = [p for name in app_names for p in Path(tree).rglob(name) if p.is_file() and not p.is_symlink()]
     require(len(apps) == 1, "expected exactly one native application executable")
     check_binary(apps[0], target)
     licenses = {}
     for filename in LICENSES:
         copies = list(Path(tree).rglob(filename))
         require(
-            len(copies) == 1
-            and copies[0].is_file()
-            and not copies[0].is_symlink()
-            and copies[0].stat().st_size > 0,
+            len(copies) == 1 and copies[0].is_file() and not copies[0].is_symlink() and copies[0].stat().st_size > 0,
             f"missing or invalid packaged license: {filename}",
         )
         licenses[filename] = digest(copies[0])
@@ -353,9 +322,7 @@ def verify_package(package, original, target):
                 info = verify_tree(apps[0], original, target)
                 return {**info, "method": "readonly-dmg-mount"}
             finally:
-                subprocess.run(
-                    ["hdiutil", "detach", str(mount)], check=True, timeout=60
-                )
+                subprocess.run(["hdiutil", "detach", str(mount)], check=True, timeout=60)
         if os_name == "Linux":
             if package.suffix == ".deb":
                 subprocess.run(
@@ -377,9 +344,7 @@ def verify_package(package, original, target):
                 tree = work / "squashfs-root"
                 method = "appimage-extract"
             return {
-                **verify_tree(
-                    tree, original, target, package_format=package.suffix.lstrip(".")
-                ),
+                **verify_tree(tree, original, target, package_format=package.suffix.lstrip(".")),
                 "method": method,
             }
         install = work / "installed"
@@ -397,9 +362,7 @@ def verify_package(package, original, target):
         finally:
             uninstall = install / "uninstall.exe"
             if uninstall.is_file():
-                subprocess.run(
-                    [str(uninstall), "/S", f"_?={install}"], check=True, timeout=120
-                )
+                subprocess.run([str(uninstall), "/S", f"_?={install}"], check=True, timeout=120)
 
 
 def collect(target, output, root=ROOT):
@@ -410,9 +373,7 @@ def collect(target, output, root=ROOT):
     suffix = ".exe" if TARGETS[target]["os"] == "Windows" else ""
     original = root / "desktop/src-tauri/binaries" / f"omr-engine-{target}{suffix}"
     smoke(original, target)
-    packages = find_bundles(
-        root / "desktop/src-tauri/target" / target / "release/bundle", target
-    )
+    packages = find_bundles(root / "desktop/src-tauri/target" / target / "release/bundle", target)
     rows = []
     # Verify before exposing any candidate artifacts.
     for package in packages:
@@ -427,9 +388,7 @@ def collect(target, output, root=ROOT):
                 "embedded_sidecar": evidence,
             }
         )
-    source = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=root, text=True
-    ).strip()
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     require(re.fullmatch("[0-9a-f]{40}", source), "invalid source SHA")
     require(
         not subprocess.check_output(
@@ -455,12 +414,8 @@ def collect(target, output, root=ROOT):
         "gui_launch": "not-tested",
         "provider_generation": "not-tested",
     }
-    (output / "verification.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
-    (output / "SHA256SUMS").write_text(
-        "".join(f"{row['sha256']}  {row['name']}\n" for row in rows), encoding="utf-8"
-    )
+    (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output / "SHA256SUMS").write_text("".join(f"{row['sha256']}  {row['name']}\n" for row in rows), encoding="utf-8")
     return report
 
 
@@ -488,20 +443,14 @@ def verify_download(directory, expected_source):
             "download is not the reviewed composition source",
         )
         require(
-            re.fullmatch(
-                r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", report["version"]
-            ),
+            re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", report["version"]),
             "invalid version",
         )
         seen.add(target)
         rows = report["packages"]
-        expected_names = {
-            f"OMR-Desktop-{report['version']}-{target}.{ext}"
-            for ext in TARGETS[target]["extensions"]
-        }
+        expected_names = {f"OMR-Desktop-{report['version']}-{target}.{ext}" for ext in TARGETS[target]["extensions"]}
         require(
-            len(rows) == len(expected_names)
-            and {r["name"] for r in rows} == expected_names,
+            len(rows) == len(expected_names) and {r["name"] for r in rows} == expected_names,
             "unexpected packages",
         )
         sums = "".join(f"{row['sha256']}  {row['name']}\n" for row in rows)
@@ -511,20 +460,15 @@ def verify_download(directory, expected_source):
         )
         for row in rows:
             file = manifest.parent / row["name"]
-            require(
-                file.is_file() and not file.is_symlink(), "missing or symlinked package"
-            )
+            require(file.is_file() and not file.is_symlink(), "missing or symlinked package")
             require(
                 file.stat().st_size == row["size"] and digest(file) == row["sha256"],
                 "package checksum mismatch",
             )
-            require(
-                row["embedded_sidecar"]["ipc"] == "pass", "embedded IPC not verified"
-            )
+            require(row["embedded_sidecar"]["ipc"] == "pass", "embedded IPC not verified")
         reports.append(report)
     require(
-        len({r["source_sha"] for r in reports}) == 1
-        and len({r["version"] for r in reports}) == 1,
+        len({r["source_sha"] for r in reports}) == 1 and len({r["version"] for r in reports}) == 1,
         "matrix contains different source commits or versions",
     )
     return reports

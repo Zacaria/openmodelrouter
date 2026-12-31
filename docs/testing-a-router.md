@@ -4,12 +4,12 @@ OMR’s automatic routing is experimental and does not yet reliably beat a well-
 
 ## Choose a test set
 
-| Set | Use and limitation |
-|---|---|
-| [Short validation tasks](../tools/savings/tasks/validation/) | Automatically checked, but too easy to test when a strong model is needed: Haiku solved all of them in the published Claude campaign. |
-| [Tuning tasks](../tools/savings/tasks/tuning/) | Used to tune the router. Never use these as independent validation. |
+| Set                                                                 | Use and limitation                                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Short validation tasks](../tools/savings/tasks/validation/)        | Automatically checked, but too easy to test when a strong model is needed: Haiku solved all of them in the published Claude campaign.                        |
+| [Tuning tasks](../tools/savings/tasks/tuning/)                      | Used to tune the router. Never use these as independent validation.                                                                                          |
 | [SWE-bench conversations](../tools/savings/swebench-chat-tasks.txt) | Seven-message sessions, but the 16 Python tasks were selected from earlier GPT results at two extremes; they are public and could have appeared in training. |
-| [Terminal-Bench tasks](../tools/savings/tbench-tasks.txt) | Broader terminal work, but the same fixed model's solved count moved by five tasks between dates. Infrastructure and sampling add noise. |
+| [Terminal-Bench tasks](../tools/savings/tbench-tasks.txt)           | Broader terminal work, but the same fixed model's solved count moved by five tasks between dates. Infrastructure and sampling add noise.                     |
 
 See the [campaign index](../results/README.md), each campaign's `campaign.json` (`task_set`, `method`, `limits`, `missing` and prices), and the [measurements](savings.md) before comparing. For a better set, fix the selection rule before seeing router results; keep tuning and validation separate. Include small-model successes, cases where only the strong model succeeds, and intermediate cases, multiple languages and multi-message work. Provide an automatic check for each task; verify that it fails on the starting state and passes on a reference solution. Prior model results used for selection can bias the set: disclose them and do not claim it represents the whole benchmark.
 

@@ -80,16 +80,14 @@ describe("Profils et règles", () => {
       expect(advanced).toContain(label);
     expect(advanced?.match(/aria-describedby=/g)).toHaveLength(8);
     expect(result).not.toMatch(/\(Fusion\)|\(Jev\)|Choix de l’agent/);
-    expect(
-      result.indexOf("Économie minimale pour changer de modèle (%)"),
-    ).toBeLessThan(result.indexOf("<summary>Réglages avancés"));
+    expect(result.indexOf("Économie minimale pour changer de modèle (%)")).toBeLessThan(
+      result.indexOf("<summary>Réglages avancés"),
+    );
   });
   it("shows five newest versions, their changes, and the remaining count", () => {
     const result = html();
     expect(result.match(/class="revision-row"/g)).toHaveLength(5);
-    expect(result).toContain(
-      "Version 7 · 1 fournisseur · 1 modèle activé · Différences : règles",
-    );
+    expect(result).toContain("Version 7 · 1 fournisseur · 1 modèle activé · Différences : règles");
     expect(result).toContain("Version 3");
     expect(result).not.toContain("Version 2 ·");
     expect(result).toContain("Afficher les 2 autres");

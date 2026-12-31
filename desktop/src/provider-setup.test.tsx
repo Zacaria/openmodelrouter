@@ -10,14 +10,10 @@ const state = {
 
 describe("provider setup", () => {
   it("offers the four existing provider types without guessing models", () => {
-    const html = renderToStaticMarkup(
-      <ProviderSetup busy={false} add={() => {}} />,
-    );
+    const html = renderToStaticMarkup(<ProviderSetup busy={false} add={() => {}} />);
     expect(html).toContain('role="combobox"');
     expect(
-      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) =>
-        tag.includes('aria-hidden="true"'),
-      ),
+      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) => tag.includes('aria-hidden="true"')),
     ).toBe(true);
     expect(html).toContain("Choisir un fournisseur");
     expect(html).not.toContain('value="synthetic');
@@ -38,12 +34,7 @@ describe("provider setup", () => {
   });
   it("shows the real file path and refuses reload while a draft exists", () => {
     const html = renderToStaticMarkup(
-      <ConfigFilePanel
-        state={state}
-        busy={false}
-        dirty={true}
-        load={() => {}}
-      />,
+      <ConfigFilePanel state={state} busy={false} dirty={true} load={() => {}} />,
     );
     expect(html).toContain("/isolated/OMR/providers.json");
     expect(html).toContain("Fichier modifié");

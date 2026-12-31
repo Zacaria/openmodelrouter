@@ -3,11 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Topology, ReceiptDetails } from "./components/observability";
 import type { Config, Receipt } from "./types";
-import App, {
-  ReasoningEffortSettings,
-  AttentionNeeded,
-  restoreConnection,
-} from "./App";
+import App, { ReasoningEffortSettings, AttentionNeeded, restoreConnection } from "./App";
 import { formatDuration, plural } from "./metrics";
 import { version } from "../package.json";
 
@@ -94,19 +90,9 @@ describe("local routing presentation", () => {
     expect(advanced).toContain("Avancé</summary>");
     expect(advanced).not.toMatch(/<details[^>]*\bopen=/);
     const everyday = nav.replace(advanced, "");
-    for (const name of [
-      "État",
-      "Fournisseurs",
-      "Chat",
-      "Consommation",
-      "Réglages",
-    ])
+    for (const name of ["État", "Fournisseurs", "Chat", "Consommation", "Réglages"])
       expect(everyday).toContain(`>${name}</button>`);
-    for (const name of [
-      "Profils &amp; règles",
-      "Stratégies natives",
-      "Inspecteur",
-    ]) {
+    for (const name of ["Profils &amp; règles", "Stratégies natives", "Inspecteur"]) {
       expect(advanced).toContain(`>${name}</button>`);
       expect(everyday).not.toContain(`>${name}</button>`);
     }
@@ -120,9 +106,7 @@ describe("local routing presentation", () => {
     expect(html).not.toContain("12 840");
   });
   it("shows empty topology without fabricating a route or available decider", () => {
-    const html = renderToStaticMarkup(
-      <Topology config={config} receipts={[]} revision={3} />,
-    );
+    const html = renderToStaticMarkup(<Topology config={config} receipts={[]} revision={3} />);
     expect(html).toContain("Aucune demande pour l’instant");
     expect(html).toContain("Décideur non configuré");
     expect(html).toContain("0 modèle direct autorisé");
@@ -167,16 +151,12 @@ describe("local routing presentation", () => {
     ["decider_not_configured", "Le mode direct reste disponible."],
     ["invalid_decision", "Aucun modèle n’a été lancé."],
     ["no_compatible_candidates", "Aucun modèle actif n’est compatible"],
-    [
-      "continuity_route_unavailable",
-      "Ne rejouez pas un résultat d’outil sur une autre route.",
-    ],
+    ["continuity_route_unavailable", "Ne rejouez pas un résultat d’outil sur une autre route."],
   ])("explains %s while keeping its technical code", (error, guidance) => {
     const html = renderToStaticMarkup(
       <ReceiptDetails receipt={{ ...receipt, status: "blocked", error }} />,
     );
-    const alert =
-      html.match(/<div[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
+    const alert = html.match(/<div[^>]*role="alert"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
     expect(alert).toContain(guidance);
     expect(html).toContain(error);
     expect(alert).not.toContain("<button");
@@ -187,9 +167,7 @@ describe("local routing presentation", () => {
       const html = renderToStaticMarkup(
         <ReceiptDetails receipt={{ ...receipt, status: "error", error }} />,
       );
-      expect(html).toContain(
-        "Action impossible. Vérifiez les réglages et l’état du moteur.",
-      );
+      expect(html).toContain("Action impossible. Vérifiez les réglages et l’état du moteur.");
       expect(html).toContain(error);
     },
   );
@@ -280,21 +258,15 @@ describe("local routing presentation", () => {
         }}
       />,
     );
-    expect(html).toContain(
-      "Le total natif ne correspond pas aux sous-compteurs",
-    );
+    expect(html).toContain("Le total natif ne correspond pas aux sous-compteurs");
     expect(html).toContain("ne prouvent pas une consommation nulle");
     expect(html).toContain("634");
   });
   it("does not invent missing decider output tokens", () => {
     const html = renderToStaticMarkup(
-      <ReceiptDetails
-        receipt={{ ...receipt, decision_usage: { input_tokens: 5 } }}
-      />,
+      <ReceiptDetails receipt={{ ...receipt, decision_usage: { input_tokens: 5 } }} />,
     );
-    expect(html).toContain(
-      "Décideur · durée / tokens</dt><dd>Non mesuré / Non mesuré",
-    );
+    expect(html).toContain("Décideur · durée / tokens</dt><dd>Non mesuré / Non mesuré");
   });
 });
 
@@ -307,19 +279,13 @@ describe("état et restauration", () => {
   };
   it("affiche uniquement les points à régler", () => {
     const clean = { config, connection_states: {} } as any;
-    expect(
-      renderToStaticMarkup(
-        <AttentionNeeded state={clean} navigate={() => {}} />,
-      ),
-    ).toBe("");
+    expect(renderToStaticMarkup(<AttentionNeeded state={clean} navigate={() => {}} />)).toBe("");
     const pending = {
       ...clean,
       config: { ...config, connections: [connection] },
       connection_states: { local: { discovery: "failed" } },
     };
-    const html = renderToStaticMarkup(
-      <AttentionNeeded state={pending} navigate={() => {}} />,
-    );
+    const html = renderToStaticMarkup(<AttentionNeeded state={pending} navigate={() => {}} />);
     expect(html).toContain("À régler");
     expect(html).toContain("Les profils automatiques attendent un décideur");
     expect(html).toContain("Local ne répond pas");
@@ -391,10 +357,10 @@ describe("état et restauration", () => {
       formatDuration(3200),
       formatDuration(72000),
     ]).toEqual(["Non mesuré", "850 ms", "3,2 s", "1 min 12 s"]);
-    expect([
-      plural(0, "modèle"),
-      plural(1, "modèle"),
-      plural(2, "modèle"),
-    ]).toEqual(["0 modèle", "1 modèle", "2 modèles"]);
+    expect([plural(0, "modèle"), plural(1, "modèle"), plural(2, "modèle")]).toEqual([
+      "0 modèle",
+      "1 modèle",
+      "2 modèles",
+    ]);
   });
 });

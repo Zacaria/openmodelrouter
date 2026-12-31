@@ -62,10 +62,10 @@ installation from an end user's machine is used to launch it.
 
 ## Native matrix and evidence
 
-| Runner | Triple | Packages |
-| --- | --- | --- |
+| Runner         | Triple                   | Packages      |
+| -------------- | ------------------------ | ------------- |
 | `ubuntu-22.04` | x86_64-unknown-linux-gnu | deb, AppImage |
-| `windows-2022` | x86_64-pc-windows-msvc | NSIS exe |
+| `windows-2022` | x86_64-pc-windows-msvc   | NSIS exe      |
 
 No universal macOS or untested Linux/Windows arm64 claim. Linux uses WebKitGTK
 4.1 and native Tauri system dependencies from the runner's OS repositories. OS

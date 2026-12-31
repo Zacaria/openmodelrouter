@@ -21,18 +21,12 @@ describe("subscription setup", () => {
   });
   it("does not claim real inference or import another application's subscription", () => {
     const codex = renderToStaticMarkup(
-      <SubscriptionAccess
-        connection={createProvider("codex")}
-        disabled={false}
-      />,
+      <SubscriptionAccess connection={createProvider("codex")} disabled={false} />,
     );
     expect(codex).toContain("Connecter Codex");
     expect(codex).toContain("ne sont pas importées");
     const nous = renderToStaticMarkup(
-      <SubscriptionAccess
-        connection={createProvider("nous")}
-        disabled={false}
-      />,
+      <SubscriptionAccess connection={createProvider("nous")} disabled={false} />,
     );
     expect(nous).toContain("Connecter Nous Portal");
     expect(nous).toContain("Hermes doit être installé");

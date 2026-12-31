@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-  ChatPlayground,
-  ChatConversation,
-  chatRoutes,
-  handleComposerKey,
-} from "./chat-playground";
+import { ChatPlayground, ChatConversation, chatRoutes, handleComposerKey } from "./chat-playground";
 
 vi.mock("@ai-sdk/react", () => ({
   useChat: () => ({
@@ -62,13 +57,9 @@ describe("Chat playground", () => {
         decider: { ...consent, consent: false },
       } as Config),
     ).toEqual(chatRoutes({ connections } as Config));
-    expect(
-      chatRoutes({ connections: [], decider: consent } as unknown as Config),
-    ).toEqual([]);
+    expect(chatRoutes({ connections: [], decider: consent } as unknown as Config)).toEqual([]);
     for (const protocol of ["responses", "anthropic"]) {
-      const single = [
-        { ...connections[0], models: [{ ...model, protocols: [protocol] }] },
-      ];
+      const single = [{ ...connections[0], models: [{ ...model, protocols: [protocol] }] }];
       expect(
         chatRoutes({
           connections: single,
@@ -105,10 +96,7 @@ describe("Chat playground", () => {
   });
   it("offers a real empty state without inventing a model", () => {
     const html = renderToStaticMarkup(
-      <ChatPlayground
-        config={{ connections: [] } as unknown as Config}
-        revision={1}
-      />,
+      <ChatPlayground config={{ connections: [] } as unknown as Config} revision={1} />,
     );
     expect(html).toContain("Aucun modèle activé");
     expect(html).not.toContain("Envoyer");
@@ -136,11 +124,7 @@ describe("Chat playground", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
     handleComposerKey({ ...event, shiftKey: true } as never, true, send);
-    handleComposerKey(
-      { ...event, nativeEvent: { isComposing: true } } as never,
-      true,
-      send,
-    );
+    handleComposerKey({ ...event, nativeEvent: { isComposing: true } } as never, true, send);
     handleComposerKey(event as never, false, send);
     expect(send).toHaveBeenCalledTimes(1);
   });
@@ -155,9 +139,7 @@ describe("Chat playground", () => {
         onHasMessages={() => {}}
       />,
     );
-    expect(
-      html.match(/Le fournisseur a refusé cette génération/g),
-    ).toHaveLength(1);
+    expect(html.match(/Le fournisseur a refusé cette génération/g)).toHaveLength(1);
     expect(html).not.toContain("Transport :");
     expect(html).not.toContain("chat_refused");
   });

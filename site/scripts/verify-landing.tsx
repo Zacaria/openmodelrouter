@@ -18,6 +18,5 @@ for (const [path, lang] of [
   ["fr/index.html", "fr"],
 ] as const) {
   const actual = await readFile(join(payload, path), "utf8");
-  if (actual !== renderPage(lang, downloads))
-    throw new Error(`Landing mismatch: ${path}`);
+  if (actual !== renderPage(lang, downloads)) throw new Error(`Landing mismatch: ${path}`);
 }

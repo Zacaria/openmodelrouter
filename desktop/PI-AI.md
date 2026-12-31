@@ -29,7 +29,7 @@ Les connexions `pi-ai` acceptent les bases `/v1` et `/api/v1`, notamment `https:
 Pour Chat uniquement, le pont accepte le contrôle `provider` dans cette forme stricte :
 
 ```json
-{"only":["cohere"],"allow_fallbacks":false,"max_price":{"prompt":0,"completion":0}}
+{ "only": ["cohere"], "allow_fallbacks": false, "max_price": { "prompt": 0, "completion": 0 } }
 ```
 
 Un seul identifiant fournisseur ASCII non vide est admis (128 caractères maximum, lettres minuscules, chiffres, `.`, `_`, `/`, `-`). Les trois champs sont obligatoires ; tout champ supplémentaire, fournisseur multiple, fallback activé, plafond non numérique ou non nul est refusé HTTP 400 avant réseau. Responses et Messages refusent ce contrôle. Le callback publié `onPayload` ajoute le contrôle validé après le parseur pi-ai : il ne doit pas disparaître pendant la conversion de format. Sans contrôle entrant, aucun contrôle fournisseur n’est injecté.
@@ -58,13 +58,13 @@ OMR_TEST_ENGINE=/chemin/absolu/omr-engine .venv/bin/python -B -m unittest test_p
 
 ## Qualification
 
-| Périmètre | État du candidat |
-| --- | --- |
-| Responses, Chat Completions, Messages | Adaptateurs réellement exécutés sur serveurs synthétiques : JSON et SSE |
-| Modèle, effort, limite de sortie, outils/résultats | Transmission prouvée ; aucun outil exécuté par le pont |
-| Erreurs, troncature, redirection, annulation et délai | Refus/arrêt bornés ; un seul appel réseau par requête |
-| Authentification | Clé OMR par IPC privé ; sans clé, aucune authentification ambiante. Pi-ai utilise Bearer pour les endpoints Anthropic non officiels ; sa règle `x-api-key` pour l'hôte officiel est inspectée, pas testée en ligne |
-| Paquet Linux x86_64 | Sidecar autonome sans runtime sur PATH et replay WebKit natif depuis le DEB extrait |
-| macOS, Windows, OAuth supplémentaires, fournisseurs réels | Non qualifiés par ce candidat |
+| Périmètre                                                 | État du candidat                                                                                                                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Responses, Chat Completions, Messages                     | Adaptateurs réellement exécutés sur serveurs synthétiques : JSON et SSE                                                                                                                                            |
+| Modèle, effort, limite de sortie, outils/résultats        | Transmission prouvée ; aucun outil exécuté par le pont                                                                                                                                                             |
+| Erreurs, troncature, redirection, annulation et délai     | Refus/arrêt bornés ; un seul appel réseau par requête                                                                                                                                                              |
+| Authentification                                          | Clé OMR par IPC privé ; sans clé, aucune authentification ambiante. Pi-ai utilise Bearer pour les endpoints Anthropic non officiels ; sa règle `x-api-key` pour l'hôte officiel est inspectée, pas testée en ligne |
+| Paquet Linux x86_64                                       | Sidecar autonome sans runtime sur PATH et replay WebKit natif depuis le DEB extrait                                                                                                                                |
+| macOS, Windows, OAuth supplémentaires, fournisseurs réels | Non qualifiés par ce candidat                                                                                                                                                                                      |
 
 Essais exclusivement synthétiques, endpoints loopback : configuration/modèle, Responses, streaming, aller-retour outils, erreurs avant/après émission, annulation, absence de fuite et exécution du paquet sans PATH de runtimes. Une preuve synthétique qualifie le raccord logiciel, pas l'accès réel à un abonnement ni la qualité d'un modèle. Les replays natifs macOS/Windows et toute activation restent hors de ce candidat.

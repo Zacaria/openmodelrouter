@@ -10,15 +10,9 @@ process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 // Rebuild only this generated directory; never leak reference sources or stale files.
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
-const downloads = await stageDownloads(
-  process.env.OMR_DOWNLOADS_MANIFEST,
-  "dist",
-);
+const downloads = await stageDownloads(process.env.OMR_DOWNLOADS_MANIFEST, "dist");
 await cp("assets", "dist/assets", { recursive: true });
-const r15Materials = await stageR15Materials(
-  process.env.OMR_R15_SOURCE_DELTA,
-  "dist",
-);
+const r15Materials = await stageR15Materials(process.env.OMR_R15_SOURCE_DELTA, "dist");
 if (r15Materials) {
   await copyFile(
     "src/r15-materials.html",

@@ -1,16 +1,13 @@
 import type { Receipt } from "./types";
 
 function sumKnown(values: (number | null | undefined)[]) {
-  const known = values.filter(
-    (value): value is number => typeof value === "number",
-  );
+  const known = values.filter((value): value is number => typeof value === "number");
   return known.length ? known.reduce((a, b) => a + b, 0) : null;
 }
 function detail(row: Receipt, names: string[], field: string) {
   for (const name of names) {
     const block = row.usage[name];
-    if (block && typeof block === "object" && typeof block[field] === "number")
-      return block[field];
+    if (block && typeof block === "object" && typeof block[field] === "number") return block[field];
   }
   return null;
 }
@@ -21,11 +18,7 @@ export function usageTotals(rows: Receipt[]) {
     cache: sumKnown(
       rows.map(
         (r) =>
-          detail(
-            r,
-            ["input_tokens_details", "prompt_tokens_details"],
-            "cached_tokens",
-          ) ??
+          detail(r, ["input_tokens_details", "prompt_tokens_details"], "cached_tokens") ??
           (typeof r.usage.cache_read_input_tokens === "number"
             ? r.usage.cache_read_input_tokens
             : null),
@@ -33,23 +26,14 @@ export function usageTotals(rows: Receipt[]) {
     ),
     reasoning: sumKnown(
       rows.map((r) =>
-        detail(
-          r,
-          ["output_tokens_details", "completion_tokens_details"],
-          "reasoning_tokens",
-        ),
+        detail(r, ["output_tokens_details", "completion_tokens_details"], "reasoning_tokens"),
       ),
     ),
     decision: sumKnown(
-      rows.flatMap((r) => [
-        r.decision_usage?.input_tokens,
-        r.decision_usage?.output_tokens,
-      ]),
+      rows.flatMap((r) => [r.decision_usage?.input_tokens, r.decision_usage?.output_tokens]),
     ),
-    unknown: rows.filter(
-      (r) =>
-        r.observed_input_tokens == null || r.observed_output_tokens == null,
-    ).length,
+    unknown: rows.filter((r) => r.observed_input_tokens == null || r.observed_output_tokens == null)
+      .length,
   };
 }
 export function comparisonTotals(rows: Receipt[]) {
@@ -62,10 +46,7 @@ export function comparisonTotals(rows: Receipt[]) {
   return {
     difference: measured.length
       ? measured.reduce(
-          (total, r) =>
-            total +
-            r.comparison!.reference_repriced! -
-            r.comparison!.actual_repriced!,
+          (total, r) => total + r.comparison!.reference_repriced! - r.comparison!.actual_repriced!,
           0,
         )
       : null,
@@ -112,9 +93,7 @@ export function routeStats(rows: Receipt[]) {
 export const number = (value: number | null | undefined) =>
   value == null
     ? "Non mesuré"
-    : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(
-        value,
-      );
+    : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
 export const money = (value: number | null) =>
   value == null
     ? "Non mesuré"

@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { Button, Card, Field, Input, Select } from "./components/ui";
-import {
-  createProvider,
-  providerPresets,
-  type ApiProvider,
-} from "./provider-presets";
+import { createProvider, providerPresets, type ApiProvider } from "./provider-presets";
 import type { Connection, Snapshot } from "./types";
 
 export function ProviderSetup({
@@ -71,9 +67,8 @@ export function ProviderSetup({
             Ajouter la connexion
           </Button>
           <p className="muted">
-            Les réglages sont enregistrés automatiquement. Découvrez le
-            catalogue, puis cochez les modèles à activer. Leurs capacités
-            restent à déclarer.
+            Les réglages sont enregistrés automatiquement. Découvrez le catalogue, puis cochez les
+            modèles à activer. Leurs capacités restent à déclarer.
           </p>
         </>
       }
@@ -98,8 +93,7 @@ export function ConfigFilePanel({
     synced: "Fichier synchronisé",
     changed: "Fichier modifié · chargement requis",
     invalid: "Fichier invalide · dernière configuration valide conservée",
-    unavailable:
-      "Fichier inaccessible · dernière configuration valide conservée",
+    unavailable: "Fichier inaccessible · dernière configuration valide conservée",
   };
   return (
     <Card>
@@ -109,14 +103,14 @@ export function ConfigFilePanel({
       </p>
       <p role="status">{labels[file.status]}</p>
       <p className="muted">
-        Les réglages enregistrés dans OMR écrivent ce fichier. Après une
-        modification externe, chargez-le ici. Les clés restent dans le coffre OS
-        ; le fichier ne peut pas autoriser le décideur.
+        Les réglages enregistrés dans OMR écrivent ce fichier. Après une modification externe,
+        chargez-le ici. Les clés restent dans le coffre OS ; le fichier ne peut pas autoriser le
+        décideur.
       </p>
       {dirty && (
         <p>
-          Attendez l’enregistrement automatique. En cas de refus, corrigez les
-          réglages ou abandonnez le brouillon avant de charger le fichier.
+          Attendez l’enregistrement automatique. En cas de refus, corrigez les réglages ou
+          abandonnez le brouillon avant de charger le fichier.
         </p>
       )}
       <Button variant="secondary" disabled={busy || dirty} onClick={load}>

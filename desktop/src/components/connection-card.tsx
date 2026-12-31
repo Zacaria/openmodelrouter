@@ -17,13 +17,7 @@ export function ImageSwitch({
   image: boolean;
   change: (image: boolean) => void;
 }) {
-  return (
-    <Switch
-      label="Images compatibles (déclaré)"
-      checked={image}
-      onCheckedChange={change}
-    />
-  );
+  return <Switch label="Images compatibles (déclaré)" checked={image} onCheckedChange={change} />;
 }
 
 export function ConnectionCard({
@@ -41,10 +35,7 @@ export function ConnectionCard({
   busy: boolean;
   change: (c: Connection) => void;
   remove: () => void;
-  act: <T>(
-    action: () => Promise<T>,
-    success?: string,
-  ) => Promise<T | undefined>;
+  act: <T>(action: () => Promise<T>, success?: string) => Promise<T | undefined>;
 }) {
   const [secret, setSecret] = useState("");
   const [testModel, setTestModel] = useState<Model>();
@@ -110,9 +101,7 @@ export function ConnectionCard({
             <Select
               value={c.transport ?? "http"}
               disabled={busy || !!c.subscription}
-              onValueChange={(value) =>
-                change({ ...c, transport: value as "http" | "pi-ai" })
-              }
+              onValueChange={(value) => change({ ...c, transport: value as "http" | "pi-ai" })}
               options={[
                 { value: "pi-ai", label: "pi-ai · adaptateurs fournisseurs" },
                 { value: "http", label: "HTTP direct · format inchangé" },
@@ -123,22 +112,19 @@ export function ConnectionCard({
       </div>
       {c.url.trim().toLowerCase().startsWith("http://") && (
         <p className="muted">
-          HTTP ne chiffre ni les requêtes ni la clé API. Utilisez HTTPS sur un
-          réseau non fiable.
+          HTTP ne chiffre ni les requêtes ni la clé API. Utilisez HTTPS sur un réseau non fiable.
         </p>
       )}
       {c.transport === "pi-ai" && !c.subscription && (
         <p className="muted">
-          Utilisez une clé API ou un serveur local sans clé ; les options
-          incompatibles sont refusées.
+          Utilisez une clé API ou un serveur local sans clé ; les options incompatibles sont
+          refusées.
         </p>
       )}
       {c.subscription ? (
         <SubscriptionAccess
           connection={c}
-          disabled={
-            busy || !state.config.connections.some((saved) => saved.id === c.id)
-          }
+          disabled={busy || !state.config.connections.some((saved) => saved.id === c.id)}
         />
       ) : (
         <div className="secret-row">
@@ -175,12 +161,7 @@ export function ConnectionCard({
             <Button
               variant="ghost"
               disabled={busy}
-              onClick={() =>
-                void act(
-                  () => saveSecret(c.id, ""),
-                  "Clé retirée du coffre OS.",
-                )
-              }
+              onClick={() => void act(() => saveSecret(c.id, ""), "Clé retirée du coffre OS.")}
             >
               Retirer la clé
             </Button>
@@ -209,9 +190,7 @@ export function ConnectionCard({
           Déclarer un modèle
         </Button>
       </div>
-      {discovered && (
-        <ModelCatalogue connection={c} catalogue={discovered} change={change} />
-      )}
+      {discovered && <ModelCatalogue connection={c} catalogue={discovered} change={change} />}
       {!!c.models.length && (
         <section
           className="configured-models"
@@ -226,9 +205,7 @@ export function ConnectionCard({
               open={!!expanded[m.id]}
               onToggle={(event) => {
                 const open = event.currentTarget.open;
-                setExpanded((value) =>
-                  value[m.id] === open ? value : { ...value, [m.id]: open },
-                );
+                setExpanded((value) => (value[m.id] === open ? value : { ...value, [m.id]: open }));
               }}
             >
               <summary>
@@ -246,9 +223,7 @@ export function ConnectionCard({
               {state.model_states[m.id]?.generation === "failed" &&
                 state.model_states[m.id]?.generation_diagnostic && (
                   <p className="muted">
-                    {errorMessage(
-                      state.model_states[m.id].generation_diagnostic!.code,
-                    )}
+                    {errorMessage(state.model_states[m.id].generation_diagnostic!.code)}
                   </p>
                 )}
               {expanded[m.id] && (
@@ -262,8 +237,7 @@ export function ConnectionCard({
                             ...m,
                             upstream: e.target.value,
                             benchmark_model: "",
-                            quality:
-                              m.quality_mode === "benchmark" ? 0 : m.quality,
+                            quality: m.quality_mode === "benchmark" ? 0 : m.quality,
                           })
                         }
                         placeholder="vendor/model"
@@ -295,9 +269,7 @@ export function ConnectionCard({
                     <Switch
                       label="Autoriser ce modèle"
                       checked={m.enabled}
-                      onCheckedChange={(enabled) =>
-                        updateModel({ ...m, enabled })
-                      }
+                      onCheckedChange={(enabled) => updateModel({ ...m, enabled })}
                     />
                     <Switch
                       label="Outils compatibles (déclaré)"
@@ -312,14 +284,8 @@ export function ConnectionCard({
                   <div className="form-grid model-grid">
                     <Field label="Qualité déclarée">
                       <Select
-                        value={
-                          m.quality_mode === "benchmark"
-                            ? "benchmark"
-                            : String(m.quality)
-                        }
-                        onValueChange={(value) =>
-                          updateModel(chooseQuality(m, value))
-                        }
+                        value={m.quality_mode === "benchmark" ? "benchmark" : String(m.quality)}
+                        onValueChange={(value) => updateModel(chooseQuality(m, value))}
                         options={[
                           { value: "benchmark", label: "Benchmark externe" },
                           { value: "1", label: "1 · simple" },
@@ -331,20 +297,12 @@ export function ConnectionCard({
                     <Field label="Effort en accès direct">
                       <Select
                         value={m.effort ?? ""}
-                        onValueChange={(value) =>
-                          updateModel({ ...m, effort: value || null })
-                        }
+                        onValueChange={(value) => updateModel({ ...m, effort: value || null })}
                         options={[
                           { value: "", label: "Celui de l’agent" },
-                          ...[
-                            "none",
-                            "minimal",
-                            "low",
-                            "medium",
-                            "high",
-                            "xhigh",
-                            "max",
-                          ].map((value) => ({ value, label: value })),
+                          ...["none", "minimal", "low", "medium", "high", "xhigh", "max"].map(
+                            (value) => ({ value, label: value }),
+                          ),
                         ]}
                       />
                     </Field>
@@ -385,9 +343,7 @@ export function ConnectionCard({
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={
-                        busy || !m.enabled || !m.protocols.includes("chat")
-                      }
+                      disabled={busy || !m.enabled || !m.protocols.includes("chat")}
                       onClick={() => setTestModel(m)}
                     >
                       Tester

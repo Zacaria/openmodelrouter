@@ -79,9 +79,7 @@ async def main(evidence):
             def log_message(self, format, *args):
                 pass
 
-        server = ThreadingHTTPServer(
-            ("127.0.0.1", 0), partial(Assets, directory=str(ROOT / "desktop/dist"))
-        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Assets, directory=str(ROOT / "desktop/dist")))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             async with async_playwright() as playwright:
@@ -91,9 +89,7 @@ async def main(evidence):
                     chromium_sandbox=True,
                 )
                 try:
-                    page = await browser.new_page(
-                        viewport={"width": 1280, "height": 1000}
-                    )
+                    page = await browser.new_page(viewport={"width": 1280, "height": 1000})
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     await page.expose_binding("nativeReplay", native)
                     await page.add_init_script("""
@@ -124,22 +120,14 @@ async def main(evidence):
                     await page.get_by_role("button", name="Tout voir", exact=True).click()
                     await expect(page.get_by_role("heading", name="Inspecteur", exact=True)).to_be_visible()
                     await expect(advanced).to_have_attribute("open", "")
-                    await page.get_by_role(
-                        "button", name="Fournisseurs", exact=True
-                    ).click()
+                    await page.get_by_role("button", name="Fournisseurs", exact=True).click()
                     ranking = page.get_by_role("region", name="Classement des modèles")
                     await expect(ranking).to_be_visible()
-                    await expect(
-                        ranking.get_by_text("Données récupérées le", exact=False)
-                    ).to_be_visible()
-                    await page.get_by_role(
-                        "button", name="Découvrir les modèles", exact=True
-                    ).click()
+                    await expect(ranking.get_by_text("Données récupérées le", exact=False)).to_be_visible()
+                    await page.get_by_role("button", name="Découvrir les modèles", exact=True).click()
                     before = len(calls)
                     for name in ["small", "middle", "large", "unmatched:quant"]:
-                        await page.get_by_role(
-                            "checkbox", name=name, exact=True
-                        ).click()
+                        await page.get_by_role("checkbox", name=name, exact=True).click()
                     await asyncio.sleep(1.6)
                     assert len(calls) - before == 1, calls
                     saved = runtime.config["connections"][0]["models"]
@@ -150,77 +138,38 @@ async def main(evidence):
                         "unmatched:quant": 0,
                     }
                     assert all(m["enabled"] for m in saved)
-                    await expect(
-                        ranking.get_by_text("Non classé par le benchmark", exact=True)
-                    ).to_have_count(1)
-                    await page.screenshot(
-                        path=str(evidence / "ranking-initial.png"), full_page=True
-                    )
+                    await expect(ranking.get_by_text("Non classé par le benchmark", exact=True)).to_have_count(1)
+                    await page.screenshot(path=str(evidence / "ranking-initial.png"), full_page=True)
 
                     # A late source response must preserve a newer manual correction.
                     delay = 0.6
-                    dataset["data"][1]["evaluations"][
-                        "artificial_analysis_intelligence_index"
-                    ] = 80
-                    await ranking.get_by_role(
-                        "button", name="Actualiser le classement", exact=True
-                    ).click()
-                    await ranking.get_by_role(
-                        "combobox", name="Niveau de large", exact=True
-                    ).click()
-                    await page.get_by_role(
-                        "option", name="1 · manuel", exact=True
-                    ).click()
+                    dataset["data"][1]["evaluations"]["artificial_analysis_intelligence_index"] = 80
+                    await ranking.get_by_role("button", name="Actualiser le classement", exact=True).click()
+                    await ranking.get_by_role("combobox", name="Niveau de large", exact=True).click()
+                    await page.get_by_role("option", name="1 · manuel", exact=True).click()
                     await asyncio.sleep(1.3)
-                    model = next(
-                        m
-                        for m in runtime.config["connections"][0]["models"]
-                        if m["upstream"] == "large"
-                    )
-                    assert (
-                        model["quality"] == 1 and model["quality_mode"] == "manual"
-                    ), model
-                    await ranking.get_by_role(
-                        "combobox", name="Niveau de large", exact=True
-                    ).click()
-                    await page.get_by_role(
-                        "option", name="Automatique · 2", exact=True
-                    ).click()
+                    model = next(m for m in runtime.config["connections"][0]["models"] if m["upstream"] == "large")
+                    assert model["quality"] == 1 and model["quality_mode"] == "manual", model
+                    await ranking.get_by_role("combobox", name="Niveau de large", exact=True).click()
+                    await page.get_by_role("option", name="Automatique · 2", exact=True).click()
                     await asyncio.sleep(0.6)
-                    model = next(
-                        m
-                        for m in runtime.config["connections"][0]["models"]
-                        if m["upstream"] == "large"
-                    )
-                    assert (
-                        model["quality"] == 2 and model["quality_mode"] == "benchmark"
-                    ), model
+                    model = next(m for m in runtime.config["connections"][0]["models"] if m["upstream"] == "large")
+                    assert model["quality"] == 2 and model["quality_mode"] == "benchmark", model
 
                     # Explicit association, not fuzzy matching, enables a private alias.
-                    await ranking.get_by_label(
-                        "Référence benchmark de unmatched:quant", exact=True
-                    ).fill("large")
+                    await ranking.get_by_label("Référence benchmark de unmatched:quant", exact=True).fill("large")
                     await asyncio.sleep(0.6)
                     model = next(
-                        m
-                        for m in runtime.config["connections"][0]["models"]
-                        if m["upstream"] == "unmatched:quant"
+                        m for m in runtime.config["connections"][0]["models"] if m["upstream"] == "unmatched:quant"
                     )
-                    assert (
-                        model["quality"] == 2 and model["benchmark_model"] == "large"
-                    ), model
+                    assert model["quality"] == 2 and model["benchmark_model"] == "large", model
                     before = len(calls)
                     delay = 1.2
-                    await ranking.get_by_role(
-                        "button", name="Actualiser le classement", exact=True
-                    ).click()
+                    await ranking.get_by_role("button", name="Actualiser le classement", exact=True).click()
                     await page.get_by_role("checkbox", name="small", exact=True).click()
                     await asyncio.sleep(2.9)
                     assert len(calls) - before == 2, calls
-                    assert "small" not in [
-                        m["upstream"]
-                        for m in runtime.config["connections"][0]["models"]
-                    ]
+                    assert "small" not in [m["upstream"] for m in runtime.config["connections"][0]["models"]]
                     await page.screenshot(
                         path=str(evidence / "ranking-manual-and-reference.png"),
                         full_page=True,

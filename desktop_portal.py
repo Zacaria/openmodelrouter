@@ -105,11 +105,7 @@ def host_command(program, env):
     if len(result.stdout) > 65536:
         raise ValueError("portal_unavailable")
     command = json.loads(result.stdout)
-    if (
-        not isinstance(command, list)
-        or len(command) != 4
-        or command[1:3] != ["-I", "-c"]
-    ):
+    if not isinstance(command, list) or len(command) != 4 or command[1:3] != ["-I", "-c"]:
         raise ValueError("portal_unavailable")
     tree = ast.parse(command[3])
     final = tree.body[-1]
@@ -141,11 +137,7 @@ class PortalConnector:
         self.error = None
 
     def command(self, action, program, home, url):
-        if (
-            os.name == "nt"
-            or not Path(program).is_file()
-            or not Path(program).is_absolute()
-        ):
+        if os.name == "nt" or not Path(program).is_file() or not Path(program).is_absolute():
             raise ValueError("portal_unavailable")
         match = re.fullmatch(r"http://127\.0\.0\.1:([0-9]{4,5})/v1", url)
         if not match or not 1024 <= int(match[1]) <= 65535:
@@ -208,9 +200,7 @@ class PortalConnector:
         except Exception:  # noqa: BLE001 - stop the child and sanitize IPC failures
             self.stop_child(action)
             raise ValueError("portal_unavailable") from None
-        threading.Thread(
-            target=self.read_frames, args=(action, process), daemon=True
-        ).start()
+        threading.Thread(target=self.read_frames, args=(action, process), daemon=True).start()
         return self.snapshot(url)
 
     def accept_frame(self, action, frame):
@@ -277,27 +267,16 @@ class PortalConnector:
     def secret(self, url):
         with self.lock:
             process = self.children.get("start")
-            if (
-                url != self.url
-                or not self.ready
-                or process is None
-                or process.poll() is not None
-                or not self.key
-            ):
+            if url != self.url or not self.ready or process is None or process.poll() is not None or not self.key:
                 raise ValueError("portal_unavailable")
             return self.key
 
     def snapshot(self, url):
         return {
             "url": url,
-            "login": (
-                self.children["login"].poll() if "login" in self.children else None
-            ),
-            "logging_in": "login" in self.children
-            and self.children["login"].poll() is None,
-            "running": "start" in self.children
-            and self.children["start"].poll() is None
-            and self.ready,
+            "login": (self.children["login"].poll() if "login" in self.children else None),
+            "logging_in": "login" in self.children and self.children["login"].poll() is None,
+            "running": "start" in self.children and self.children["start"].poll() is None and self.ready,
             "auth": self.auth,
             "error": self.error,
         }

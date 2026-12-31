@@ -1,15 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
-import {
-  mkdtemp,
-  writeFile,
-  readFile,
-  readdir,
-  symlink,
-  rm,
-  mkdir,
-} from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, readdir, symlink, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stageDownloads } from "../scripts/downloads.ts";
@@ -95,9 +87,7 @@ test("a numeric package with no GitHub status renders without inventing one", as
     for (const lang of ["en", "fr"] as const) {
       const html = renderPage(lang, downloads);
       const data = JSON.parse(
-        html.match(
-          /<script id="release-data" type="application\/json">(.*?)<\/script>/s,
-        )![1],
+        html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
       );
       assert.equal(data.packages[0].prerelease, null);
       assert.equal(data.packages[0].notes, "");
@@ -153,9 +143,7 @@ test("mixed platform releases retain each package version and source in both loc
     for (const lang of ["en", "fr"] as const) {
       const html = renderPage(lang, downloads);
       const data = JSON.parse(
-        html.match(
-          /<script id="release-data" type="application\/json">(.*?)<\/script>/s,
-        )![1],
+        html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
       );
       assert.equal("version" in data, false);
       assert.equal("commit" in data, false);
@@ -204,16 +192,12 @@ test("empty, partial and complete manifests expose only admitted platforms and c
       for (const lang of ["en", "fr"] as const) {
         const html = renderPage(lang, ds);
         const data = JSON.parse(
-          html.match(
-            /<script id="release-data" type="application\/json">(.*?)<\/script>/s,
-          )![1],
+          html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
         );
         assert.equal(data.packages.length, count);
         for (const item of ds) assert.ok(html.includes(`href="${item.href}"`));
         assert.equal(
-          html.includes(
-            lang === "fr" ? "avertissement de sécurité" : "security warning",
-          ),
+          html.includes(lang === "fr" ? "avertissement de sécurité" : "security warning"),
           count === 4,
         );
       }
@@ -267,10 +251,7 @@ test("rejects invalid SemVer, release status, metadata, names, duplicate/mixed i
     assert.deepEqual(await readdir(out), []);
     await stage(root, out, [entry]);
     await assert.rejects(stage(root, out, [entry]));
-    assert.deepEqual(
-      await readFile(join(out, "downloads", entry.version, entry.file)),
-      bytes,
-    );
+    assert.deepEqual(await readFile(join(out, "downloads", entry.version, entry.file)), bytes);
   });
 });
 
@@ -290,10 +271,7 @@ test("a numeric version rejects contradictory release status before copying any 
       };
       for (const [index, item] of [first, second].entries()) {
         await writeFile(join(root, item.file), bytes);
-        assert.equal(
-          (await stage(root, join(root, `individual-${index}`), [item])).length,
-          1,
-        );
+        assert.equal((await stage(root, join(root, `individual-${index}`), [item])).length, 1);
       }
       await assert.rejects(stage(root, out, [first, second]));
       assert.deepEqual(await readdir(out), []);

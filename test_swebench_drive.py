@@ -42,32 +42,57 @@ class Finished(unittest.TestCase):
 
 class Delegation(unittest.TestCase):
     def test_back_to_sol_counts_only_returns(self):
-        self.assertEqual(swebench.back_to_sol(['gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.1-terra',
-                                               'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.1-sol']), 2)
-        self.assertEqual(swebench.back_to_sol(['gpt-6.1-sol']), 0)
+        self.assertEqual(
+            swebench.back_to_sol(
+                ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.1-sol"]
+            ),
+            2,
+        )
+        self.assertEqual(swebench.back_to_sol(["gpt-6.1-sol"]), 0)
 
     def test_receipt_stats_sorts_and_resolves_routes_and_reasons(self):
-        receipts = [{'timestamp': '3', 'route': 's', 'reason': 'tool_failure'},
-                    {'timestamp': '1', 'route': 's'},
-                    {'timestamp': '2', 'route': 'unknown', 'model_observed': 'gpt-6.1-terra', 'reason': None}]
-        models = {'s': {'upstream': 'gpt-6.1-sol'}}
-        self.assertEqual(swebench.receipt_stats(receipts, models), (1, {'none': 2, 'tool_failure': 1}))
+        receipts = [
+            {"timestamp": "3", "route": "s", "reason": "tool_failure"},
+            {"timestamp": "1", "route": "s"},
+            {"timestamp": "2", "route": "unknown", "model_observed": "gpt-6.1-terra", "reason": None},
+        ]
+        models = {"s": {"upstream": "gpt-6.1-sol"}}
+        self.assertEqual(swebench.receipt_stats(receipts, models), (1, {"none": 2, "tool_failure": 1}))
 
     def test_comparison_uses_shared_selected_tasks_and_weighted_request_share(self):
-        baseline = {'a': {'sol': [{'solved': True, 'usd': 2.0}]},
-                    'baseline-only': {'sol': [{'solved': True, 'usd': 100.0}]}}
+        baseline = {
+            "a": {"sol": [{"solved": True, "usd": 2.0}]},
+            "baseline-only": {"sol": [{"solved": True, "usd": 100.0}]},
+        }
+
         def row(task, solved, usd, counts):
-            return {'task': task, 'started_at': '2026', 'solved': solved, 'usd': usd,
-                    'requests': sum(counts.values()), 'requests_by_model': counts, 'back_to_sol': 1,
-                    'reasons': {'none': 1}, 'cached_input': None, 'exception': None, 'agent_seconds': 10}
-        rows = [row('a', True, 0.5, {'gpt-6.1-terra medium': 3, 'gpt-6.1-sol': 1}),
-                row('a', False, 1.0, {}), row('run-only', True, 10.0, {'gpt-6.1-terra': 1})]
-        tasks, totals = swebench.delegation_data(baseline, rows, {'a': 'hard'}, {'a', 'run-only'}, 'sol-terra')
-        self.assertEqual(list(tasks), ['a'])
-        self.assertEqual([r['terra_share'] for r in tasks['a']['sol-terra']], [0.75, None])
-        self.assertEqual(totals['sol'], {'trials': 1, 'solved': 1, 'usd': 2.0, 'mean_usd': 2.0})
-        self.assertEqual(totals['sol-terra'], {'trials': 2, 'solved': 1, 'usd': 1.5, 'mean_usd': 0.75,
-                                               'requests': 4, 'terra_share': 0.75})
+            return {
+                "task": task,
+                "started_at": "2026",
+                "solved": solved,
+                "usd": usd,
+                "requests": sum(counts.values()),
+                "requests_by_model": counts,
+                "back_to_sol": 1,
+                "reasons": {"none": 1},
+                "cached_input": None,
+                "exception": None,
+                "agent_seconds": 10,
+            }
+
+        rows = [
+            row("a", True, 0.5, {"gpt-6.1-terra medium": 3, "gpt-6.1-sol": 1}),
+            row("a", False, 1.0, {}),
+            row("run-only", True, 10.0, {"gpt-6.1-terra": 1}),
+        ]
+        tasks, totals = swebench.delegation_data(baseline, rows, {"a": "hard"}, {"a", "run-only"}, "sol-terra")
+        self.assertEqual(list(tasks), ["a"])
+        self.assertEqual([r["terra_share"] for r in tasks["a"]["sol-terra"]], [0.75, None])
+        self.assertEqual(totals["sol"], {"trials": 1, "solved": 1, "usd": 2.0, "mean_usd": 2.0})
+        self.assertEqual(
+            totals["sol-terra"],
+            {"trials": 2, "solved": 1, "usd": 1.5, "mean_usd": 0.75, "requests": 4, "terra_share": 0.75},
+        )
 
 
 if __name__ == "__main__":

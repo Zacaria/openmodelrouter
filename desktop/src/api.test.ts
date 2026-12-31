@@ -7,8 +7,7 @@ describe("generation diagnostic messages", () => {
       "Le test a atteint son plafond de sortie sans réponse complète. La génération n’est pas vérifiée.",
     generation_incomplete:
       "Le fournisseur a renvoyé une réponse incomplète. La génération n’est pas vérifiée.",
-    generation_refused:
-      "Le modèle a refusé la demande de test. La génération n’est pas vérifiée.",
+    generation_refused: "Le modèle a refusé la demande de test. La génération n’est pas vérifiée.",
     generation_empty:
       "Le modèle n’a renvoyé aucun texte exploitable. La génération n’est pas vérifiée.",
     generation_identity_mismatch:
@@ -19,8 +18,7 @@ describe("generation diagnostic messages", () => {
       "Le fournisseur n’a rien envoyé pendant 5 minutes. OMR a arrêté la requête, sans nouvel essai.",
     generation_timeout:
       "Le test a dépassé son délai. Aucun nouvel essai n’est lancé automatiquement.",
-    generation_cancelled:
-      "Le test a été annulé. La génération n’est pas vérifiée.",
+    generation_cancelled: "Le test a été annulé. La génération n’est pas vérifiée.",
     generation_unavailable:
       "Le test a rencontré une erreur de transport ou de serveur. Consultez le reçu.",
   };
@@ -31,8 +29,6 @@ describe("generation diagnostic messages", () => {
     },
   );
   it("does not echo arbitrary upstream text", () => {
-    expect(errorMessage("untrusted provider body")).not.toContain(
-      "untrusted provider body",
-    );
+    expect(errorMessage("untrusted provider body")).not.toContain("untrusted provider body");
   });
 });

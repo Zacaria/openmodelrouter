@@ -76,9 +76,7 @@ def main():
                 pass
 
             def do_POST(self):
-                payload = json.loads(
-                    self.rfile.read(int(self.headers["Content-Length"]))
-                )
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 name, data = payload["name"], payload.get("args", {})
                 request = data.get("request", {})
                 op = request.get("command", name)
@@ -116,18 +114,19 @@ def main():
                         finally:
                             writes["active"] -= 1
                     elif op == "discover":
-                        assert any(
-                            c["id"] == request["connection"]
-                            for c in runtime.config["connections"]
-                        )
+                        assert any(c["id"] == request["connection"] for c in runtime.config["connections"])
                         result = CATALOGUE
                     elif op == "benchmark_refresh":
-                        result = {"version": None, "models": [], "fetched_at": None, "retry_at": 0, "configured": False, **benchmark_fixture}
+                        result = {
+                            "version": None,
+                            "models": [],
+                            "fetched_at": None,
+                            "retry_at": 0,
+                            "configured": False,
+                            **benchmark_fixture,
+                        }
                     elif op == "save_secret":
-                        assert any(
-                            c["id"] == data["connection"]
-                            for c in runtime.config["connections"]
-                        )
+                        assert any(c["id"] == data["connection"] for c in runtime.config["connections"])
                         fixture_secrets[data["connection"]] = data["secret"]
                         result = None
                     elif op == "test_generation":
@@ -140,9 +139,7 @@ def main():
                         if generation_fixture["fail"]:
                             runtime.model_states[request["model"].split("/")[-1]] = {
                                 "generation": "failed",
-                                "generation_diagnostic": {
-                                    "code": "generation_budget_exhausted"
-                                },
+                                "generation_diagnostic": {"code": "generation_budget_exhausted"},
                             }
                             raise ValueError("generation_budget_exhausted")
                         result = {"fixture": True}
@@ -150,7 +147,9 @@ def main():
                         if request["action"] == "start":
                             codex_fixture.update(
                                 status="starting" if codex_fixture["defer_auth"] else "waiting",
-                                auth=None if codex_fixture["defer_auth"] else {
+                                auth=None
+                                if codex_fixture["defer_auth"]
+                                else {
                                     "url": "https://auth.openai.com/codex/device",
                                     "code": "TEST-1234",
                                 },
@@ -204,9 +203,7 @@ def main():
                 self.end_headers()
                 self.wfile.write(body)
 
-        server = ThreadingHTTPServer(
-            ("127.0.0.1", 0), partial(Handler, directory=str(ROOT / "dist"))
-        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(ROOT / "dist")))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -226,6 +223,7 @@ def main():
                   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = {unregisterListener: () => {}};
                 """)
                 page = context.new_page()
+
                 def portal_polls():
                     return sum(call["op"] == "portal" and call["action"] == "status" for call in calls)
 
@@ -242,9 +240,7 @@ def main():
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}")
-                expect(
-                    page.get_by_role("button", name="Visite guidée", exact=True)
-                ).to_have_count(0)
+                expect(page.get_by_role("button", name="Visite guidée", exact=True)).to_have_count(0)
                 tour_titles = [
                     "Vos modèles, au même endroit",
                     "Jev choisit, vos modèles répondent",
@@ -270,12 +266,11 @@ def main():
                     if index < len(tour_titles) - 1:
                         page.get_by_role("button", name=re.compile(r"^Suivant")).click()
                     else:
-                        page.get_by_role(
-                            "button", name="Terminer la visite", exact=True
-                        ).click()
-                assert page.evaluate(
-                    "JSON.parse(localStorage.getItem('omr:setup-tour:v1'))"
-                ) == {"open": False, "step": 4}
+                        page.get_by_role("button", name="Terminer la visite", exact=True).click()
+                assert page.evaluate("JSON.parse(localStorage.getItem('omr:setup-tour:v1'))") == {
+                    "open": False,
+                    "step": 4,
+                }
                 assert not any(
                     call["op"]
                     in (
@@ -295,47 +290,27 @@ def main():
                     "five real setup targets, replay and skip without credential, consent or inference effects"
                 )
                 page.get_by_role("button", name="Fournisseurs", exact=True).click()
-                expect(
-                    page.get_by_role(
-                        "button", name="Appliquer les réglages", exact=True
-                    )
-                ).to_have_count(0)
+                expect(page.get_by_role("button", name="Appliquer les réglages", exact=True)).to_have_count(0)
                 page.get_by_role("combobox", name="Type de fournisseur").click()
                 page.get_by_role("option", name="OpenRouter", exact=True).click()
-                page.get_by_text(
-                    "Détails avancés · nouvelle connexion", exact=True
-                ).click()
-                page.get_by_label("URL de la nouvelle connexion").fill(
-                    "https://openrouter.ai:443/api/v1"
-                )
-                page.get_by_role(
-                    "button", name="Ajouter la connexion", exact=True
-                ).click()
+                page.get_by_text("Détails avancés · nouvelle connexion", exact=True).click()
+                page.get_by_label("URL de la nouvelle connexion").fill("https://openrouter.ai:443/api/v1")
+                page.get_by_role("button", name="Ajouter la connexion", exact=True).click()
                 connection = page.locator(".connection")
-                connection.get_by_label(
-                    "Clé API · optionnelle pour un serveur local", exact=True
-                ).fill("synthetic-vault-canary")
-                connection.get_by_role(
-                    "button", name="Enregistrer dans le coffre OS", exact=True
-                ).click()
-                expect(
-                    page.get_by_text("Clé enregistrée dans le coffre OS.", exact=True)
-                ).to_be_visible()
-                assert [
-                    c["op"] for c in calls if c["op"] in ("save_config", "save_secret")
-                ] == ["save_config", "save_secret"]
+                connection.get_by_label("Clé API · optionnelle pour un serveur local", exact=True).fill(
+                    "synthetic-vault-canary"
+                )
+                connection.get_by_role("button", name="Enregistrer dans le coffre OS", exact=True).click()
+                expect(page.get_by_text("Clé enregistrée dans le coffre OS.", exact=True)).to_be_visible()
+                assert [c["op"] for c in calls if c["op"] in ("save_config", "save_secret")] == [
+                    "save_config",
+                    "save_secret",
+                ]
                 assert (
-                    fixture_secrets
-                    and "synthetic-vault-canary"
-                    not in (Path(directory) / "providers.json").read_text()
+                    fixture_secrets and "synthetic-vault-canary" not in (Path(directory) / "providers.json").read_text()
                 )
-                assert (
-                    runtime.config["connections"][0]["url"]
-                    == "https://openrouter.ai:443/api/v1"
-                )
-                checks.append(
-                    "add → autosave → explicit fixture vault; no Apply; no key in providers.json"
-                )
+                assert runtime.config["connections"][0]["url"] == "https://openrouter.ai:443/api/v1"
+                checks.append("add → autosave → explicit fixture vault; no Apply; no key in providers.json")
 
                 connection.locator("details").first.locator("summary").click()
                 name = connection.get_by_label("Nom de la connexion", exact=True)
@@ -346,34 +321,20 @@ def main():
                 name.fill("Latest edit")
                 assert name.input_value() == "Latest edit"
                 gate.set()
-                expect(
-                    page.get_by_text("Réglages enregistrés", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages enregistrés", exact=True)).to_be_visible()
                 expect(name).to_have_value("Latest edit")
                 assert runtime.config["connections"][0]["name"] == "Latest edit"
                 assert writes["maximum"] == 1
-                checks.append(
-                    "in-flight response preserves newest edits; coalesced serial CAS writes"
-                )
+                checks.append("in-flight response preserves newest edits; coalesced serial CAS writes")
 
                 name.fill("OpenRouter fixture")
-                connection.get_by_role(
-                    "button", name="Découvrir les modèles", exact=True
-                ).click()
+                connection.get_by_role("button", name="Découvrir les modèles", exact=True).click()
                 catalogue = connection.locator(".model-catalogue")
                 expect(catalogue.get_by_role("checkbox")).to_have_count(604)
-                expect(
-                    catalogue.get_by_text("0 / 604 sélectionnés", exact=True)
-                ).to_be_visible()
-                scroll = catalogue.get_by_role(
-                    "region", name="Résultats du catalogue", exact=True
-                )
-                assert scroll.evaluate(
-                    "e => e.scrollHeight > e.clientHeight && e.clientHeight <= 310"
-                )
-                checks.append(
-                    "real component renders all 604 IDs in bounded scroll region, no truncation"
-                )
+                expect(catalogue.get_by_text("0 / 604 sélectionnés", exact=True)).to_be_visible()
+                scroll = catalogue.get_by_role("region", name="Résultats du catalogue", exact=True)
+                assert scroll.evaluate("e => e.scrollHeight > e.clientHeight && e.clientHeight <= 310")
+                checks.append("real component renders all 604 IDs in bounded scroll region, no truncation")
 
                 # Block the snapshot after a pending draft is discarded.
                 url = connection.get_by_label("URL API · HTTP ou HTTPS /v1", exact=True)
@@ -381,36 +342,24 @@ def main():
                 checkbox = catalogue.locator("button.checkbox").first
                 snapshot_waiting.clear()
                 snapshot_gate.clear()
-                page.get_by_role(
-                    "button", name="Abandonner le brouillon", exact=True
-                ).click()
+                page.get_by_role("button", name="Abandonner le brouillon", exact=True).click()
                 assert snapshot_waiting.wait(5)
-                expect(
-                    page.get_by_text("Rechargement de la configuration…", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Rechargement de la configuration…", exact=True)).to_be_visible()
                 assert checkbox.evaluate("e => !!e.closest('[inert]')")
                 assert name.evaluate("e => !!e.closest('[inert]')")
                 checkbox.click(force=True, timeout=2000)
                 assert checkbox.get_attribute("data-state") == "unchecked"
                 snapshot_gate.set()
-                expect(
-                    page.get_by_text("Brouillon abandonné.", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Brouillon abandonné.", exact=True)).to_be_visible()
                 assert checkbox.get_attribute("data-state") == "unchecked"
-                checks.append(
-                    "discard snapshot barrier prevents catalogue and other configuration edits"
-                )
+                checks.append("discard snapshot barrier prevents catalogue and other configuration edits")
 
                 search = catalogue.get_by_label("Rechercher un modèle", exact=True)
                 search.fill("OPENAI/model-1")
                 visible_count = catalogue.get_by_role("checkbox").count()
                 assert 0 < visible_count < 604
-                catalogue.get_by_role(
-                    "button", name="Tout sélectionner", exact=True
-                ).click()
-                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(
-                    visible_count
-                )
+                catalogue.get_by_role("button", name="Tout sélectionner", exact=True).click()
+                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(visible_count)
                 search.fill("anthropic/model-2")
                 hidden_count = visible_count
                 visible_count = catalogue.get_by_role("checkbox").count()
@@ -419,35 +368,16 @@ def main():
                 expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(1)
                 catalogue.get_by_role("button", name="Effacer", exact=True).click()
                 search.fill("OPENAI/model-1")
-                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(
-                    hidden_count
-                )
+                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(hidden_count)
                 search.fill("nothing-matches")
-                expect(
-                    catalogue.get_by_text(
-                        "Aucun résultat pour cette recherche.", exact=True
-                    )
-                ).to_be_visible()
-                expect(
-                    catalogue.get_by_role(
-                        "button", name="Tout sélectionner", exact=True
-                    )
-                ).to_be_disabled()
+                expect(catalogue.get_by_text("Aucun résultat pour cette recherche.", exact=True)).to_be_visible()
+                expect(catalogue.get_by_role("button", name="Tout sélectionner", exact=True)).to_be_disabled()
                 search.fill("")
-                catalogue.get_by_role(
-                    "button", name="Tout sélectionner", exact=True
-                ).click()
-                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(
-                    604
-                )
-                expect(
-                    page.get_by_text("Réglages enregistrés", exact=True)
-                ).to_be_visible()
+                catalogue.get_by_role("button", name="Tout sélectionner", exact=True).click()
+                expect(catalogue.get_by_role("checkbox", checked=True)).to_have_count(604)
+                expect(page.get_by_text("Réglages enregistrés", exact=True)).to_be_visible()
                 assert len(runtime.config["connections"][0]["models"]) == 604
-                assert all(
-                    m["enabled"] and not m["tools"]
-                    for m in runtime.config["connections"][0]["models"]
-                )
+                assert all(m["enabled"] and not m["tools"] for m in runtime.config["connections"][0]["models"])
                 assert not runtime.model_states
                 assert connection.locator(".model .model-grid").count() == 0
                 checks.append(
@@ -462,12 +392,8 @@ def main():
                             theme,
                         )
                         catalogue.scroll_into_view_if_needed()
-                        assert page.evaluate(
-                            "document.documentElement.scrollWidth <= innerWidth"
-                        )
-                        page.screenshot(
-                            path=str(args.evidence / f"catalogue-{theme}-{width}.png")
-                        )
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        page.screenshot(path=str(args.evidence / f"catalogue-{theme}-{width}.png"))
                 checks.append("light/dark at 800/1180px without horizontal overflow")
 
                 catalogue.get_by_role("button", name="Effacer", exact=True).click()
@@ -475,22 +401,16 @@ def main():
                 catalogue.get_by_role("checkbox").first.click()
                 model = connection.locator(".model").first
                 model.locator("summary").click()
-                expect(
-                    model.get_by_role("combobox", name="Qualité déclarée", exact=True)
-                ).to_have_text("Benchmark externe▾")
-                expect(
-                    model.get_by_role("combobox", name="Effort transmis", exact=True)
-                ).to_contain_text("Client / non imposé")
-                model.get_by_label(
-                    "Identifiant exact du modèle amont", exact=True
-                ).fill("openai/exact-synthetic-model")
-                model.get_by_role("button", name="Tester", exact=True).click()
-                expect(page.get_by_role("dialog")).to_contain_text(
-                    "Elle peut consommer votre quota ou être facturée"
+                expect(model.get_by_role("combobox", name="Qualité déclarée", exact=True)).to_have_text(
+                    "Benchmark externe▾"
                 )
-                page.get_by_role(
-                    "button", name="Lancer le test autorisé", exact=True
-                ).click()
+                expect(model.get_by_role("combobox", name="Effort transmis", exact=True)).to_contain_text(
+                    "Client / non imposé"
+                )
+                model.get_by_label("Identifiant exact du modèle amont", exact=True).fill("openai/exact-synthetic-model")
+                model.get_by_role("button", name="Tester", exact=True).click()
+                expect(page.get_by_role("dialog")).to_contain_text("Elle peut consommer votre quota ou être facturée")
+                page.get_by_role("button", name="Lancer le test autorisé", exact=True).click()
                 expect(
                     page.get_by_text(
                         "Génération vérifiée. Reçu disponible dans l’inspecteur.",
@@ -498,33 +418,42 @@ def main():
                     )
                 ).to_be_visible()
                 success = page.get_by_text("Génération vérifiée. Reçu disponible dans l’inspecteur.", exact=True)
-                assert success.evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }") , "generation notification is outside the viewport after the scrolled action"
+                assert success.evaluate(
+                    "e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }"
+                ), "generation notification is outside the viewport after the scrolled action"
                 page.screenshot(path=str(args.evidence / "generation-scrolled.png"))
                 checks.append("generation success toast stays inside the viewport after an action below the fold")
-                assert [
-                    c["op"]
-                    for c in calls
-                    if c["op"] in ("save_config", "test_generation")
-                ][-2:] == ["save_config", "test_generation"]
+                assert [c["op"] for c in calls if c["op"] in ("save_config", "test_generation")][-2:] == [
+                    "save_config",
+                    "test_generation",
+                ]
                 checks.append(
                     "expanded real controls preserve quality/empty effort; Tester flushes exact route before explicit fixture generation"
                 )
 
                 generation_fixture["fail"] = True
                 model.get_by_role("button", name="Tester", exact=True).click()
-                page.get_by_role(
-                    "button", name="Lancer le test autorisé", exact=True
-                ).click()
-                diagnostic = "Le test a atteint son plafond de sortie sans réponse complète. La génération n’est pas vérifiée."
+                page.get_by_role("button", name="Lancer le test autorisé", exact=True).click()
+                diagnostic = (
+                    "Le test a atteint son plafond de sortie sans réponse complète. La génération n’est pas vérifiée."
+                )
                 expect(model.get_by_text(diagnostic, exact=True)).to_be_visible()
                 page.get_by_role("button", name="Actualiser le classement", exact=True).click()
-                expect(page.locator(".toast.error").filter(has_text="Ajoutez votre clé Artificial Analysis")).to_be_visible()
+                expect(
+                    page.locator(".toast.error").filter(has_text="Ajoutez votre clé Artificial Analysis")
+                ).to_be_visible()
                 error_toast = page.locator(".toast.error").filter(has_text=diagnostic)
                 expect(error_toast).to_be_visible()
-                assert error_toast.evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }")
+                assert error_toast.evaluate(
+                    "e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }"
+                )
                 assert "synthetic-vault-canary" not in page.locator(".toast-viewport").inner_text()
-                checks.append("generation failure gets a visible error toast as well as its contextual diagnostic, without secret text")
-                checks.append("an unrelated ranking refresh cannot retract a generation action error before its toast duration")
+                checks.append(
+                    "generation failure gets a visible error toast as well as its contextual diagnostic, without secret text"
+                )
+                checks.append(
+                    "an unrelated ranking refresh cannot retract a generation action error before its toast duration"
+                )
                 expect(model.locator("summary")).to_contain_text("Génération échouée")
                 page.screenshot(path=str(args.evidence / "generation-diagnostic.png"))
                 checks.append(
@@ -534,42 +463,26 @@ def main():
                 url = connection.get_by_label("URL API · HTTP ou HTTPS /v1", exact=True)
                 valid = copy.deepcopy(runtime.config)
                 url.fill("not-an-url")
-                expect(
-                    page.get_by_text("Réglages non enregistrés", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages non enregistrés", exact=True)).to_be_visible()
                 before = sum(c["op"] == "discover" for c in calls)
-                connection.get_by_role(
-                    "button", name="Découvrir les modèles", exact=True
-                ).click()
+                connection.get_by_role("button", name="Découvrir les modèles", exact=True).click()
                 expect(
-                    page.get_by_text(
-                        "Configuration refusée. Vérifiez les champs, les limites et l’URL API."
-                    ).first
+                    page.get_by_text("Configuration refusée. Vérifiez les champs, les limites et l’URL API.").first
                 ).to_be_visible()
                 assert runtime.config == valid
                 assert before == sum(c["op"] == "discover" for c in calls)
-                page.get_by_role(
-                    "button", name="Abandonner le brouillon", exact=True
-                ).click()
+                page.get_by_role("button", name="Abandonner le brouillon", exact=True).click()
                 expect(url).to_have_value(valid["connections"][0]["url"])
-                checks.append(
-                    "real invalid URL refusal preserves last valid config and blocks discovery visibly"
-                )
+                checks.append("real invalid URL refusal preserves last valid config and blocks discovery visibly")
 
                 runtime.save_config(copy.deepcopy(runtime.config), runtime.revision)
                 name.fill("Stale revision edit")
-                expect(
-                    page.get_by_text("Réglages non enregistrés", exact=False)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages non enregistrés", exact=False)).to_be_visible()
                 expect(name).to_have_value("Stale revision edit")
                 assert runtime.config == valid
-                page.get_by_role(
-                    "button", name="Abandonner le brouillon", exact=True
-                ).click()
+                page.get_by_role("button", name="Abandonner le brouillon", exact=True).click()
                 name.fill("Recovered revision")
-                expect(
-                    page.get_by_text("Réglages enregistrés", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages enregistrés", exact=True)).to_be_visible()
                 assert runtime.config["connections"][0]["name"] == "Recovered revision"
                 valid = copy.deepcopy(runtime.config)
                 checks.append(
@@ -582,29 +495,17 @@ def main():
                 external_bytes = json.dumps(external, indent=2)
                 path.write_text(external_bytes)
                 name.fill("UI conflict")
-                expect(
-                    page.get_by_text("Réglages non enregistrés", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages non enregistrés", exact=True)).to_be_visible()
                 assert path.read_text() == external_bytes
                 assert runtime.config == valid
                 expect(name).to_have_value("UI conflict")
-                page.get_by_role(
-                    "button", name="Abandonner le brouillon", exact=True
-                ).click()
-                expect(
-                    page.get_by_text("Brouillon abandonné.", exact=True).last
-                ).to_be_visible()
-                connection.get_by_role(
-                    "button", name="Découvrir les modèles", exact=True
-                ).click()
+                page.get_by_role("button", name="Abandonner le brouillon", exact=True).click()
+                expect(page.get_by_text("Brouillon abandonné.", exact=True).last).to_be_visible()
+                connection.get_by_role("button", name="Découvrir les modèles", exact=True).click()
                 expect(catalogue.get_by_role("checkbox")).to_have_count(604)
                 gate.clear()
-                page.get_by_role(
-                    "button", name="Charger le fichier", exact=True
-                ).click()
-                expect(
-                    page.get_by_text("Rechargement de la configuration…", exact=True)
-                ).to_be_visible()
+                page.get_by_role("button", name="Charger le fichier", exact=True).click()
+                expect(page.get_by_text("Rechargement de la configuration…", exact=True)).to_be_visible()
                 assert checkbox.evaluate("e => !!e.closest('[inert]')")
                 assert name.evaluate("e => !!e.closest('[inert]')")
                 checkbox.click(force=True, timeout=2000)
@@ -612,67 +513,40 @@ def main():
                 gate.set()
                 expect(name).to_have_value("External edit")
                 name.fill("After reload")
-                expect(
-                    page.get_by_text("Réglages enregistrés", exact=True)
-                ).to_be_visible()
+                expect(page.get_by_text("Réglages enregistrés", exact=True)).to_be_visible()
                 assert runtime.config["connections"][0]["name"] == "After reload"
                 checks.append(
                     "real external byte-CAS refuses overwrite, preserves draft, then explicit file reload resumes autosave"
                 )
                 page.get_by_role("combobox", name="Type de fournisseur").click()
-                page.get_by_role(
-                    "option", name="Nous Portal · abonnement", exact=True
-                ).click()
-                page.get_by_role(
-                    "button", name="Ajouter la connexion", exact=True
-                ).click()
+                page.get_by_role("option", name="Nous Portal · abonnement", exact=True).click()
+                page.get_by_role("button", name="Ajouter la connexion", exact=True).click()
                 portal = page.locator('[aria-label="Connexion Nous Portal"]')
                 opens_before = browser_opens()
-                portal.get_by_role(
-                    "button", name="Connecter Nous Portal", exact=True
-                ).click()
+                portal.get_by_role("button", name="Connecter Nous Portal", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_be_visible()
                 expect_browser_opens(opens_before + 1)
                 polls_before = portal_polls()
                 wait_for_count(portal_polls, polls_before + 2)
                 assert browser_opens() == opens_before + 1
-                expect(
-                    portal.get_by_role(
-                        "button", name="Démarrer le connecteur", exact=True
-                    )
-                ).to_be_disabled()
-                portal.get_by_role(
-                    "button", name="Ouvrir la connexion Nous Portal", exact=True
-                ).click()
+                expect(portal.get_by_role("button", name="Démarrer le connecteur", exact=True)).to_be_disabled()
+                portal.get_by_role("button", name="Ouvrir la connexion Nous Portal", exact=True).click()
                 expect_browser_opens(opens_before + 2)
                 page.set_viewport_size({"width": 800, "height": 900})
                 portal.scroll_into_view_if_needed()
-                assert page.evaluate(
-                    "document.documentElement.scrollWidth <= innerWidth"
-                )
-                page.screenshot(
-                    path=str(args.evidence / "portal-device-instructions.png")
-                )
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.screenshot(path=str(args.evidence / "portal-device-instructions.png"))
                 page.reload()
                 page.get_by_role("button", name="Fournisseurs", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_be_visible()
                 polls_before = portal_polls()
                 wait_for_count(portal_polls, polls_before + 1)
                 assert browser_opens() == opens_before + 2
-                portal.get_by_role(
-                    "button", name="Annuler la connexion", exact=True
-                ).click()
+                portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
-                expect(
-                    portal.get_by_role(
-                        "button", name="Connecter Nous Portal", exact=True
-                    )
-                ).to_be_enabled()
+                expect(portal.get_by_role("button", name="Connecter Nous Portal", exact=True)).to_be_enabled()
                 assert any(call["op"] == "open_subscription_login" for call in calls)
-                assert any(
-                    call["op"] == "portal" and call["action"] == "cancel"
-                    for call in calls
-                )
+                assert any(call["op"] == "portal" and call["action"] == "cancel" for call in calls)
                 checks.append(
                     "Nous explicit login automatically invokes the native opener once; polls and remount never reopen; manual reopening, blocked premature start and cancellation remain available; synthetic auth only"
                 )
@@ -687,20 +561,29 @@ def main():
                 expect_browser_opens(opens_before + 1)
                 portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
-                checks.append("delayed Nous instructions open the browser only when the native status supplies them; no early open")
+                checks.append(
+                    "delayed Nous instructions open the browser only when the native status supplies them; no early open"
+                )
 
                 portal_options["defer_auth"] = False
                 browser_fixture["fail"] = True
                 while page.locator(".toast").count():
                     page.locator(".toast").first.get_by_role("button").click()
-                for code in ("benchmark_key_required", "benchmark_access_denied", "benchmark_rate_limited", "benchmark_unavailable"):
+                for code in (
+                    "benchmark_key_required",
+                    "benchmark_access_denied",
+                    "benchmark_rate_limited",
+                    "benchmark_unavailable",
+                ):
                     benchmark_fixture["error"] = code
                     page.get_by_role("button", name="Actualiser le classement", exact=True).click()
                 page.set_viewport_size({"width": 400, "height": 360})
                 opens_before = browser_opens()
                 portal.get_by_role("button", name="Connecter Nous Portal", exact=True).click()
                 expect(portal.get_by_role("alert")).to_contain_text("Le navigateur")
-                expect(page.locator(".toast.error").filter(has_text="Le navigateur n’a pas pu s’ouvrir")).to_have_count(1)
+                expect(page.locator(".toast.error").filter(has_text="Le navigateur n’a pas pu s’ouvrir")).to_have_count(
+                    1
+                )
                 polls_before = portal_polls()
                 wait_for_count(portal_polls, polls_before + 1)
                 assert browser_opens() == opens_before + 1
@@ -710,13 +593,21 @@ def main():
                 portal.get_by_role("button", name="Ouvrir la connexion Nous Portal", exact=True).click()
                 expect_browser_opens(opens_before + 2)
                 expect(portal.get_by_role("alert")).to_have_count(0)
-                expect(page.locator(".toast.error").filter(has_text="Le navigateur n’a pas pu s’ouvrir")).to_have_count(0)
-                checks.append("resolving a state-origin browser error retracts its toast as well as the contextual error, without manual dismissal")
-                checks.append("with saturated compact notifications, a new browser error is immediately visible and recovery removes it instead of leaving an unseen stale notice")
+                expect(page.locator(".toast.error").filter(has_text="Le navigateur n’a pas pu s’ouvrir")).to_have_count(
+                    0
+                )
+                checks.append(
+                    "resolving a state-origin browser error retracts its toast as well as the contextual error, without manual dismissal"
+                )
+                checks.append(
+                    "with saturated compact notifications, a new browser error is immediately visible and recovery removes it instead of leaving an unseen stale notice"
+                )
                 page.set_viewport_size({"width": 1180, "height": 1000})
                 portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
-                checks.append("browser failure preserves manual URL/code and cancellation without automatic retries; successful manual reopening clears the browser error")
+                checks.append(
+                    "browser failure preserves manual URL/code and cancellation without automatic retries; successful manual reopening clears the browser error"
+                )
 
                 portal_options["defer_auth"] = True
                 opens_before = browser_opens()
@@ -733,7 +624,9 @@ def main():
                 page.wait_for_function("n => (window.__portalReplies || 0) > n", arg=replies_before)
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
                 assert browser_opens() == opens_before
-                checks.append("cancel invalidates a delayed pre-cancel status response: no stale device instructions or browser opening")
+                checks.append(
+                    "cancel invalidates a delayed pre-cancel status response: no stale device instructions or browser opening"
+                )
                 portal_options["defer_auth"] = False
                 portal_login_waiting.clear()
                 portal_login_gate.clear()
@@ -749,8 +642,12 @@ def main():
                 replies_before = page.evaluate("window.__portalReplies || 0")
                 portal_status_gate.set()
                 page.wait_for_function("n => (window.__portalReplies || 0) > n", arg=replies_before)
-                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-                assert portal.get_by_text("ABCD-EFGH", exact=True).count() == 1, "poll begun during login overwrote the completed action"
+                page.evaluate(
+                    "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+                )
+                assert portal.get_by_text("ABCD-EFGH", exact=True).count() == 1, (
+                    "poll begun during login overwrote the completed action"
+                )
                 assert browser_opens() == opens_before + 1
                 portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
@@ -767,8 +664,12 @@ def main():
                 replies_before = page.evaluate("window.__browserReplies || 0")
                 browser_open_gate.set()
                 page.wait_for_function("n => (window.__browserReplies || 0) > n", arg=replies_before)
-                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-                assert portal.get_by_role("alert").count() == 0, "older browser failure overwrote a successful manual retry"
+                page.evaluate(
+                    "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+                )
+                assert portal.get_by_role("alert").count() == 0, (
+                    "older browser failure overwrote a successful manual retry"
+                )
                 portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
                 checks.append("earlier browser failure cannot restore an error after a newer successful manual retry")
@@ -782,21 +683,21 @@ def main():
                 expect(portal).to_have_count(0)
                 portal_login_gate.set()
                 page.wait_for_function("n => (window.__portalLoginReplies || 0) > n", arg=replies_before)
-                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                page.evaluate(
+                    "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+                )
                 assert browser_opens() == opens_before
                 page.get_by_role("button", name="Fournisseurs", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_be_visible()
                 assert browser_opens() == opens_before
                 portal.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(portal.get_by_text("ABCD-EFGH", exact=True)).to_have_count(0)
-                checks.append("navigation retires a pending login response; returning shows its status without automatic browser opening")
+                checks.append(
+                    "navigation retires a pending login response; returning shows its status without automatic browser opening"
+                )
                 page.get_by_role("combobox", name="Type de fournisseur").click()
-                page.get_by_role(
-                    "option", name="Codex · abonnement ChatGPT", exact=True
-                ).click()
-                page.get_by_role(
-                    "button", name="Ajouter la connexion", exact=True
-                ).click()
+                page.get_by_role("option", name="Codex · abonnement ChatGPT", exact=True).click()
+                page.get_by_role("button", name="Ajouter la connexion", exact=True).click()
                 codex = page.locator('[aria-label="Connexion Codex"]')
                 opens_before = browser_opens()
                 codex.get_by_role("button", name="Connecter Codex", exact=True).click()
@@ -813,22 +714,30 @@ def main():
                 expect(codex.get_by_role("button", name="Connecter Codex", exact=True)).to_be_disabled()
                 expect(codex.get_by_role("alert")).not_to_contain_text("La clé n’a pas été enregistrée")
                 codex_fixture.update(poll_failure=False, status="connected", auth=None)
-                expect(codex.get_by_text("Compte connecté. Découvrez les modèles disponibles.", exact=True)).to_be_visible()
+                expect(
+                    codex.get_by_text("Compte connecté. Découvrez les modèles disponibles.", exact=True)
+                ).to_be_visible()
                 expect(codex.get_by_role("alert")).to_have_count(0)
                 assert sum(call["op"] == "subscription" and call["action"] == "start" for call in calls) == 1
                 assert browser_opens() == opens_before + 1
-                checks.append("Codex failed vault poll hides stale browser instructions/code, preserves cancellation, then recovers without restarting sign-in; synthetic IPC only")
+                checks.append(
+                    "Codex failed vault poll hides stale browser instructions/code, preserves cancellation, then recovers without restarting sign-in; synthetic IPC only"
+                )
                 codex_fixture["defer_auth"] = True
                 opens_before = browser_opens()
                 codex.get_by_role("button", name="Changer de compte Codex", exact=True).click()
                 expect(codex.get_by_text("Préparation de la connexion…", exact=True)).to_be_visible()
                 assert browser_opens() == opens_before
-                codex_fixture.update(status="waiting", auth={"url": "https://auth.openai.com/codex/device", "code": "TEST-5678"})
+                codex_fixture.update(
+                    status="waiting", auth={"url": "https://auth.openai.com/codex/device", "code": "TEST-5678"}
+                )
                 expect(codex.get_by_text("TEST-5678", exact=True)).to_be_visible()
                 expect_browser_opens(opens_before + 1)
                 codex.get_by_role("button", name="Annuler la connexion", exact=True).click()
                 expect(codex.get_by_text("TEST-5678", exact=True)).to_have_count(0)
-                checks.append("delayed Codex instructions open the browser once after status changes from starting to waiting")
+                checks.append(
+                    "delayed Codex instructions open the browser once after status changes from starting to waiting"
+                )
                 # Exercise toast lifecycle through real UI actions, not a test-only emitter.
                 toasts = page.locator(".toast")
                 for _ in range(20):
@@ -845,7 +754,9 @@ def main():
                 expect(toasts).to_have_count(1)
                 page.clock.fast_forward(4000)
                 expect(toasts).to_have_count(0)
-                checks.append("errors outlast the six-second success duration but expire after ten seconds without blocking later notices indefinitely")
+                checks.append(
+                    "errors outlast the six-second success duration but expire after ten seconds without blocking later notices indefinitely"
+                )
                 refresh_benchmark.click()
                 expect(toasts).to_have_count(1)
                 page.keyboard.press("F8")
@@ -854,20 +765,31 @@ def main():
                 expect(toasts).to_have_count(0)
                 checks.append("errors survive the success timeout; F8 reaches notifications and Escape dismisses them")
 
-                for index, code in enumerate(("benchmark_key_required", "benchmark_access_denied", "benchmark_rate_limited", "benchmark_unavailable")):
+                for index, code in enumerate(
+                    (
+                        "benchmark_key_required",
+                        "benchmark_access_denied",
+                        "benchmark_rate_limited",
+                        "benchmark_unavailable",
+                    )
+                ):
                     benchmark_fixture["error"] = code
                     refresh_benchmark.click()
                     expect(toasts).to_have_count(min(3, index + 1))
                 expect(page.locator(".toast-viewport")).to_contain_text("1 notification(s) en attente")
                 expect(page.locator(".toast-viewport")).to_contain_text("Le benchmark est indisponible")
-                checks.append("a fourth error becomes visible immediately rather than waiting behind three earlier errors")
+                checks.append(
+                    "a fourth error becomes visible immediately rather than waiting behind three earlier errors"
+                )
                 for theme in ("light", "dark"):
                     page.set_viewport_size({"width": 400, "height": 360})
                     page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
                     expect(toasts).to_have_count(1)
                     expect(page.locator(".toast-viewport")).to_contain_text("3 notification(s) en attente")
                     expect(page.locator(".toast-viewport")).to_contain_text("Le benchmark est indisponible")
-                    assert toasts.evaluate_all("items => items.every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; })")
+                    assert toasts.evaluate_all(
+                        "items => items.every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; })"
+                    )
                     assert page.locator(".toast-message").evaluate("e => e.scrollHeight <= e.clientHeight")
                     page.screenshot(path=str(args.evidence / f"toasts-small-{theme}.png"))
                 page.set_viewport_size({"width": 1180, "height": 1000})
@@ -877,13 +799,17 @@ def main():
                 expect(page.locator(".toast-viewport")).to_contain_text("Le benchmark est indisponible")
                 expect(page.locator(".toast-viewport")).to_contain_text("Ajoutez votre clé Artificial Analysis")
                 expect(page.locator(".toast-viewport")).not_to_contain_text("notification(s) en attente")
-                checks.append("three toasts on tall windows become one fully readable toast at 400×360 in both themes; queued notices survive resizing and dismissal")
+                checks.append(
+                    "three toasts on tall windows become one fully readable toast at 400×360 in both themes; queued notices survive resizing and dismissal"
+                )
 
                 page.set_viewport_size({"width": 1180, "height": 1000})
                 page.get_by_role("button", name="Quitter OMR Desktop…", exact=True).click()
                 expect(page.get_by_role("dialog")).to_be_visible()
                 close_toast = toasts.first.get_by_role("button")
-                modal_hit = close_toast.evaluate("e => { const r=e.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return {ok:e.contains(hit), rect:{x:r.x,y:r.y,width:r.width,height:r.height},hit:hit?.className,ancestors:[e,e.parentElement,e.parentElement.parentElement,e.parentElement.parentElement.parentElement].map(n=>({tag:n.tagName,cls:n.className,pointer:getComputedStyle(n).pointerEvents,z:getComputedStyle(n).zIndex}))}; }")
+                modal_hit = close_toast.evaluate(
+                    "e => { const r=e.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2); return {ok:e.contains(hit), rect:{x:r.x,y:r.y,width:r.width,height:r.height},hit:hit?.className,ancestors:[e,e.parentElement,e.parentElement.parentElement,e.parentElement.parentElement.parentElement].map(n=>({tag:n.tagName,cls:n.className,pointer:getComputedStyle(n).pointerEvents,z:getComputedStyle(n).zIndex}))}; }"
+                )
                 page.screenshot(path=str(args.evidence / "toasts-modal.png"))
                 assert modal_hit["ok"], modal_hit
                 close_toast.click()
@@ -903,14 +829,18 @@ def main():
                 expect(success).to_have_count(1)
                 page.evaluate("scrollTo(0, document.body.scrollHeight)")
                 assert page.evaluate("scrollY > 0")
-                assert success.evaluate("e => { const r=e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }")
+                assert success.evaluate(
+                    "e => { const r=e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }"
+                )
                 success.hover()
                 page.clock.fast_forward(10000)
                 expect(success).to_have_count(1)
                 page.mouse.move(10, 150)
                 page.clock.fast_forward(6100)
                 expect(success).to_have_count(0)
-                checks.append("success remains viewport-fixed after further scrolling; hover pauses expiry and leaving resumes its six-second duration")
+                checks.append(
+                    "success remains viewport-fixed after further scrolling; hover pauses expiry and leaving resumes its six-second duration"
+                )
                 assert errors == [], errors
                 browser_version = browser.version
                 context.close()
@@ -932,9 +862,7 @@ def main():
             "checks": checks,
             "passed": True,
         }
-        (args.evidence / "report.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\n"
-        )
+        (args.evidence / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
         print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

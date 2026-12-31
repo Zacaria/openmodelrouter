@@ -17,9 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class BrandTests(unittest.TestCase):
     def test_original_is_unchanged(self):
         self.assertEqual(
-            hashlib.sha256(
-                (ROOT / "design/originals/upload_3smffdyj.png").read_bytes()
-            ).hexdigest(),
+            hashlib.sha256((ROOT / "design/originals/upload_3smffdyj.png").read_bytes()).hexdigest(),
             "e07bb3cfb80edc8e5be8ec2f74959330784a934bf9f850ae08450c86ee8bfd05",
         )
 
@@ -33,9 +31,7 @@ class BrandTests(unittest.TestCase):
                 im = Image.open(ROOT / "src-tauri/icons" / name)
                 self.assertEqual(im.size, size)
                 self.assertEqual(im.mode, "RGBA")
-                self.assertEqual(
-                    cast(tuple[int, int, int, int], im.getpixel((0, 0)))[3], 0
-                )
+                self.assertEqual(cast(tuple[int, int, int, int], im.getpixel((0, 0)))[3], 0)
         with Image.open(ROOT / "src-tauri/icons/icon.ico") as im:
             self.assertEqual(
                 cast(IcoImagePlugin.IcoImageFile, im).ico.sizes(),
@@ -60,17 +56,12 @@ class BrandTests(unittest.TestCase):
         # routing sign must survive monochrome reduction. The former Y has one.
         rows = [
             any(
-                cast(int, alpha.getpixel((x, y))) > 127
-                for x in range(int(alpha.width * 0.72), int(alpha.width * 0.94))
+                cast(int, alpha.getpixel((x, y))) > 127 for x in range(int(alpha.width * 0.72), int(alpha.width * 0.94))
             )
             for y in range(alpha.height)
         ]
-        bands = sum(
-            value and (y == 0 or not rows[y - 1]) for y, value in enumerate(rows)
-        )
-        self.assertEqual(
-            bands, 3, "The menu-bar mark lost the three routing destinations"
-        )
+        bands = sum(value and (y == 0 or not rows[y - 1]) for y, value in enumerate(rows))
+        self.assertEqual(bands, 3, "The menu-bar mark lost the three routing destinations")
 
     def test_rust_uses_monochrome_template_only_on_macos(self):
         rust = (ROOT / "src-tauri/src/main.rs").read_text()

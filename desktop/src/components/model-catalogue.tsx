@@ -31,16 +31,10 @@ export function selectModels(
   const existing = new Set(models.map((model) => model.upstream));
   return [
     ...models,
-    ...[...targets]
-      .filter((id) => !existing.has(id))
-      .map((id) => newModel(id, connection)),
+    ...[...targets].filter((id) => !existing.has(id)).map((id) => newModel(id, connection)),
   ];
 }
-export function catalogueGroups(
-  connection: Connection,
-  catalogue: string[],
-  query: string,
-) {
+export function catalogueGroups(connection: Connection, catalogue: string[], query: string) {
   let openrouter = false;
   try {
     openrouter = new URL(connection.url).hostname === "openrouter.ai";
@@ -51,15 +45,12 @@ export function catalogueGroups(
   const search = query.trim().toLocaleLowerCase();
   for (const id of new Set(catalogue)) {
     if (!id.toLocaleLowerCase().includes(search)) continue;
-    const name =
-      openrouter && id.includes("/") ? id.split("/")[0] : connection.name;
+    const name = openrouter && id.includes("/") ? id.split("/")[0] : connection.name;
     const group = groups.get(name) ?? [];
     group.push(id);
     groups.set(name, group);
   }
-  return [...groups]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, ids]) => ({ name, ids }));
+  return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([name, ids]) => ({ name, ids }));
 }
 export function ModelCatalogue({
   connection,
@@ -93,8 +84,7 @@ export function ModelCatalogue({
         </span>
       </div>
       <p className="muted">
-        Capacités non vérifiées. Cocher ajoute et active le modèle ; aucun test
-        n’est lancé.
+        Capacités non vérifiées. Cocher ajoute et active le modèle ; aucun test n’est lancé.
       </p>
       <Field label="Rechercher un modèle">
         <Input
@@ -115,8 +105,7 @@ export function ModelCatalogue({
             <legend>
               {name}{" "}
               <span>
-                {ids.filter((id) => selected.has(id)).length} / {ids.length}{" "}
-                sélectionnés
+                {ids.filter((id) => selected.has(id)).length} / {ids.length} sélectionnés
               </span>
             </legend>
             {ids.map((id) => (
@@ -146,8 +135,8 @@ export function ModelCatalogue({
       </section>
       <div className="catalogue-footer">
         <small id={scopeId}>
-          {visible.length} résultats de recherche · actions sur ces{" "}
-          {visible.length} modèles, y compris hors défilement
+          {visible.length} résultats de recherche · actions sur ces {visible.length} modèles, y
+          compris hors défilement
         </small>
         <div className="actions">
           <Button

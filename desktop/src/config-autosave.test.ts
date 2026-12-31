@@ -7,8 +7,7 @@ const config = {
   decider: null,
   expected_output: 1,
 } as unknown as Config;
-const snapshot = (value: Config, revision: number) =>
-  ({ config: value, revision }) as Snapshot;
+const snapshot = (value: Config, revision: number) => ({ config: value, revision }) as Snapshot;
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: Error) => void;

@@ -65,17 +65,13 @@ for module in (
     "omr",
 ):
     path = root / f"{module}.py"
-    packaged = (
-        marshal.loads(archive.extract(module))
-        if module == "desktop_sidecar"
-        else pyz.extract(module)
-    )
+    packaged = marshal.loads(archive.extract(module)) if module == "desktop_sidecar" else pyz.extract(module)
     current = compile(path.read_bytes(), path.name, "exec", optimize=0)
     assert normalized(packaged) == normalized(current), module + " frozen source drift"
     modules[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
-assert not any(
-    "model_int8.onnx" in name or "vocab_map.npy" in name for name in archive.toc
-), "downloaded model weights must not be embedded"
+assert not any("model_int8.onnx" in name or "vocab_map.npy" in name for name in archive.toc), (
+    "downloaded model weights must not be embedded"
+)
 embedded = {}
 for path in [
     root / "desktop/provider-runtime/omr-pi",
@@ -92,13 +88,9 @@ report = {
     "source_module_sha256": modules,
     "embedded_pi_sha256": embedded,
     "weights_embedded": False,
-    "app_sha256": hashlib.sha256(
-        (root / "desktop/src-tauri/target/release/omr-desktop").read_bytes()
-    ).hexdigest(),
+    "app_sha256": hashlib.sha256((root / "desktop/src-tauri/target/release/omr-desktop").read_bytes()).hexdigest(),
     "frontend": {
-        str(p.relative_to(root / "desktop/dist")): hashlib.sha256(
-            p.read_bytes()
-        ).hexdigest()
+        str(p.relative_to(root / "desktop/dist")): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in (root / "desktop/dist").rglob("*")
         if p.is_file()
     },

@@ -19,6 +19,7 @@ judged afterwards from what --keep preserved (the work tree and Codex's last mes
 Receipts land in STATE_DIR/receipts.jsonl; costs come from Langfuse afterwards (omr_langfuse.py export + report), not from this script.
 Needs the repo's Python deps for the decider (requirements-s1d1.txt) and ~/.codex/auth.json.
 """
+
 import argparse
 import base64
 import datetime
@@ -53,8 +54,10 @@ import omr
 from desktop_engine import Runtime, decider_identity, default_config
 
 # Remote SystemOne deciders: (mode, name, url, model). Imajev is the tower GPU through the VM's SSH tunnel.
-DECIDERS = {"jev": ("byok", "TypeSafe Jev", "https://api.typesafe.ai/v1", "jev-1.13.0"),
-            "imajev": ("server", "Imajev tower", "http://127.0.0.1:38769/v1", "imajev-4b")}
+DECIDERS = {
+    "jev": ("byok", "TypeSafe Jev", "https://api.typesafe.ai/v1", "jev-1.13.0"),
+    "imajev": ("server", "Imajev tower", "http://127.0.0.1:38769/v1", "imajev-4b"),
+}
 
 
 def now():
@@ -84,27 +87,54 @@ CODEX_URL = "https://chatgpt.com/backend-api/codex"
 
 
 def stable_id(*parts):
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-headless:' + json.dumps(parts)))
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "omr-headless:" + json.dumps(parts)))
 
 
 def subscription_model(upstream, quality, effort, input_price, output_price):
     # The pi-ai adapter speaks Chat Completions and Anthropic Messages to the Codex backend as well.
-    return {"id": stable_id(stable_id("codex", CODEX_URL, "pi-ai"), upstream, quality, effort), "upstream": upstream, "protocols": ["responses", "chat", "anthropic"], "enabled": True,
-            "tools": True, "image": upstream in {"gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"},
-            "quality": quality, "input_price": input_price, "output_price": output_price,
-            "effort": effort}
+    return {
+        "id": stable_id(stable_id("codex", CODEX_URL, "pi-ai"), upstream, quality, effort),
+        "upstream": upstream,
+        "protocols": ["responses", "chat", "anthropic"],
+        "enabled": True,
+        "tools": True,
+        "image": upstream in {"gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"},
+        "quality": quality,
+        "input_price": input_price,
+        "output_price": output_price,
+        "effort": effort,
+    }
 
 
-def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, port=0, key=None, reasoning_effort="harness",
-          decider="s1d1", profile="economy", tool_delegation=None, conversation=False, effort_tier=None,
-          ladder=None, score_cuts=None):
+def start(
+    arm,
+    state,
+    local_url,
+    local_model,
+    model_name=MODEL,
+    effort=None,
+    port=0,
+    key=None,
+    reasoning_effort="harness",
+    decider="s1d1",
+    profile="economy",
+    tool_delegation=None,
+    conversation=False,
+    effort_tier=None,
+    ladder=None,
+    score_cuts=None,
+):
     runtime = Runtime(state, key or secrets.token_urlsafe(36))
     if score_cuts is not None:
         runtime.managed.score_cuts = tuple(score_cuts)
     codex = {
-        "id": stable_id("codex", CODEX_URL, "pi-ai"), "name": "Codex · abonnement ChatGPT", "url": CODEX_URL,
-        "transport": "pi-ai", "subscription": "codex",
-        "models": [subscription_model(*row) for row in (LADDER if ladder is None else ladder)] if arm == "ladder"
+        "id": stable_id("codex", CODEX_URL, "pi-ai"),
+        "name": "Codex · abonnement ChatGPT",
+        "url": CODEX_URL,
+        "transport": "pi-ai",
+        "subscription": "codex",
+        "models": [subscription_model(*row) for row in (LADDER if ladder is None else ladder)]
+        if arm == "ladder"
         else [subscription_model(model_name, 3, effort, 1.25, 10)],
     }
     config = default_config()
@@ -118,9 +148,22 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
     consent = None
     if arm in ("routed", "local"):
         local = {
-            "id": stable_id("local", local_url, None), "name": "Tour (Ollama)", "url": local_url,
-            "models": [{"id": stable_id(stable_id("local", local_url, None), local_model, 1, None), "upstream": local_model, "protocols": ["responses"], "enabled": True,
-                        "tools": True, "quality": 1, "input_price": 0, "output_price": 0, "effort": None}],
+            "id": stable_id("local", local_url, None),
+            "name": "Tour (Ollama)",
+            "url": local_url,
+            "models": [
+                {
+                    "id": stable_id(stable_id("local", local_url, None), local_model, 1, None),
+                    "upstream": local_model,
+                    "protocols": ["responses"],
+                    "enabled": True,
+                    "tools": True,
+                    "quality": 1,
+                    "input_price": 0,
+                    "output_price": 0,
+                    "effort": None,
+                }
+            ],
         }
         config["connections"] = [local] if arm == "local" else [local, codex]
     if arm in ("routed", "ladder") and decider in DECIDERS:
@@ -128,8 +171,13 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
         mode, name, url, model = DECIDERS[decider]
         server = {"id": stable_id(decider, url, None), "name": name, "url": url, "models": []}
         config["connections"].append(server)
-        config["decider"] = {"mode": mode, "protocol": decider, "connection": server["id"],
-                             "model": model, "consent": True}
+        config["decider"] = {
+            "mode": mode,
+            "protocol": decider,
+            "connection": server["id"],
+            "model": model,
+            "consent": True,
+        }
         if conversation:
             config["decider"]["conversation"] = True
         consent = decider_identity(config)
@@ -160,9 +208,17 @@ def start(arm, state, local_url, local_model, model_name=MODEL, effort=None, por
         if snapshot["status"] != "ready":
             # without a decider every request fails managed_not_running and the trial scores 0 for nothing
             raise SystemExit(f"decider {snapshot['status']}: {snapshot.get('error')}")
-    server = ThreadingHTTPServer(("127.0.0.1", port), omr.handler(
-        {"routes": {"unused": {"url": "http://127.0.0.1:1/v1", "model": "unused", "protocol": "chat"}},
-         "default_route": "unused", "decision": {"type": "fixed"}}, desktop=runtime))
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", port),
+        omr.handler(
+            {
+                "routes": {"unused": {"url": "http://127.0.0.1:1/v1", "model": "unused", "protocol": "chat"}},
+                "default_route": "unused",
+                "decision": {"type": "fixed"},
+            },
+            desktop=runtime,
+        ),
+    )
     runtime.port = server.server_port
     threading.Thread(target=server.serve_forever, daemon=True).start()
     direct = local if arm == "local" else codex
@@ -180,15 +236,31 @@ def run_task(task, port, key, model, scratch, codex_timeout):
     (home / "config.toml").write_text(
         f'model = "{model}"\nmodel_provider = "omr_desktop"\n[model_providers.omr_desktop]\n'
         f'name = "OMR Desktop"\nbase_url = "http://127.0.0.1:{port}/v1"\nwire_api = "responses"\n'
-        'env_key = "OMR_DESKTOP_KEY"\nrequest_max_retries = 0\nstream_max_retries = 0\nsupports_websockets = false\n')
+        'env_key = "OMR_DESKTOP_KEY"\nrequest_max_retries = 0\nstream_max_retries = 0\nsupports_websockets = false\n'
+    )
     env = dict(os.environ, CODEX_HOME=str(home), OMR_DESKTOP_KEY=key)
     prompt = (task / "prompt.txt").read_text().strip()
     started = now()
     t0 = time.monotonic()
     try:
-        agent = subprocess.run(["codex", "exec", "--skip-git-repo-check", "--sandbox", "workspace-write",
-                                "--output-last-message", str(scratch / "work" / f"{task.name}.last.txt"), prompt],
-                               cwd=work, env=env, capture_output=True, text=True, timeout=codex_timeout, check=False)
+        agent = subprocess.run(
+            [
+                "codex",
+                "exec",
+                "--skip-git-repo-check",
+                "--sandbox",
+                "workspace-write",
+                "--output-last-message",
+                str(scratch / "work" / f"{task.name}.last.txt"),
+                prompt,
+            ],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=codex_timeout,
+            check=False,
+        )
         agent_status = f"exit {agent.returncode}"
     except subprocess.TimeoutExpired:
         agent_status = "timeout"
@@ -198,13 +270,27 @@ def run_task(task, port, key, model, scratch, codex_timeout):
         if (task / name).exists():
             shutil.copy2(task / name, work / name)
     if not (task / "check.sh").exists():
-        return {"task": task.name, "passed": None, "agent": agent_status, "seconds": seconds, "started": started, "ended": ended}
+        return {
+            "task": task.name,
+            "passed": None,
+            "agent": agent_status,
+            "seconds": seconds,
+            "started": started,
+            "ended": ended,
+        }
     try:
         check = subprocess.run(["bash", "check.sh"], cwd=work, capture_output=True, text=True, timeout=90, check=False)
         passed = check.returncode == 0
     except subprocess.TimeoutExpired:
         passed = False
-    return {"task": task.name, "passed": passed, "agent": agent_status, "seconds": seconds, "started": started, "ended": ended}
+    return {
+        "task": task.name,
+        "passed": passed,
+        "agent": agent_status,
+        "seconds": seconds,
+        "started": started,
+        "ended": ended,
+    }
 
 
 def main():
@@ -235,11 +321,21 @@ def main():
             row = run_task(task, server.server_port, runtime.key, model, Path(scratch), args.codex_timeout)
             results.append(row)
             print(json.dumps(row), flush=True)
-            args.result.write_text(json.dumps({"arm": args.arm,
-                                               "model": args.model if args.arm == "default"
-                                               else "omr/economy" if args.arm in ("routed", "ladder") else model,
-                                               "set": "external" if args.task_dir else args.set,
-                                               "tasks": results}, indent=1))
+            args.result.write_text(
+                json.dumps(
+                    {
+                        "arm": args.arm,
+                        "model": args.model
+                        if args.arm == "default"
+                        else "omr/economy"
+                        if args.arm in ("routed", "ladder")
+                        else model,
+                        "set": "external" if args.task_dir else args.set,
+                        "tasks": results,
+                    },
+                    indent=1,
+                )
+            )
     print(f"passed {sum(bool(r['passed']) for r in results)}/{len(results)}", flush=True)
     server.shutdown()
 

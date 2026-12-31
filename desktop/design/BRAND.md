@@ -15,14 +15,14 @@ uv run --python 3.13.5 --with pillow==12.0.0 python scripts/test_brand.py
 
 Le générateur vérifie le hash source. Il supprime seulement les pixels extérieurs presque noirs reliés au bord (seuil maximum RGB 16), recadre le carré `(80, 80, 1174, 1174)`, puis réduit sans étirement. Les proportions, flux entrant et trois sorties menthe/violet/orange sont conservés. Les coins RGBA restent transparents ; les détails sombres internes ne sont pas découpés.
 
-| Dérivé | Usage |
-| --- | --- |
-| `public/brand/app-128.png` | Marque dans la navigation et favicon local |
-| `src-tauri/icons/icon.png` | PNG 512, icône native Linux et ressource Tauri |
-| `src-tauri/icons/icon.ico` | Windows : 16/24/32/48/64/128/256 |
-| `src-tauri/icons/icon.icns` | macOS : conteneur desktop, jusqu’à 1024 |
-| `src-tauri/icons/tray.png` | Tray Windows/Linux, signe de routage citron sur plaque sombre contrastée, 32 × 32 |
-| `src-tauri/icons/tray-template.png` | Template macOS noir/alpha 44 × 32, recoloré par l’OS |
+| Dérivé                              | Usage                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `public/brand/app-128.png`          | Marque dans la navigation et favicon local                                        |
+| `src-tauri/icons/icon.png`          | PNG 512, icône native Linux et ressource Tauri                                    |
+| `src-tauri/icons/icon.ico`          | Windows : 16/24/32/48/64/128/256                                                  |
+| `src-tauri/icons/icon.icns`         | macOS : conteneur desktop, jusqu’à 1024                                           |
+| `src-tauri/icons/tray.png`          | Tray Windows/Linux, signe de routage citron sur plaque sombre contrastée, 32 × 32 |
+| `src-tauri/icons/tray-template.png` | Template macOS noir/alpha 44 × 32, recoloré par l’OS                              |
 
 Le tray est une **extraction des pixels du signe de routage**, non un retracé du Y seul : crop `(180,220,1120,1010)`, sélection des pixels lumineux et colorés (`max(RGB) > 100`, `max(RGB) - min(RGB) > 40`), conservation des composantes connexes d’au moins 5 000 pixels pour retirer les reflets isolés du cadre. L’entrée, la jonction et les trois destinations sont conservées. Un épaississement optique de 9 pixels au format source puis un échantillonnage Lanczos dans 40 × 28 pixels assurent un contour compact. Le canevas macOS 44 × 32 respecte le rapport du signe ; sa mise à l’échelle effective doit être vérifiée dans la barre de menus native. Le tray couleur réduit ce même alpha dans 28 × 28 sur sa plaque sombre. La profondeur 3D, les couleurs distinctes et les reflets ne sont pas reproduits dans le template ; les trois destinations restent séparées. L’ICNS, l’ICO et le logo web complet restent inchangés.
 

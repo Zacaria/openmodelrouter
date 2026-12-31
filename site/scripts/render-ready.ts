@@ -5,10 +5,7 @@ export type Language = "en" | "fr";
 const templates = Object.fromEntries(
   ["en", "fr"].map((lang) => [
     lang,
-    readFileSync(
-      new URL(`../src/templates/${lang}.html`, import.meta.url),
-      "utf8",
-    )
+    readFileSync(new URL(`../src/templates/${lang}.html`, import.meta.url), "utf8")
       .replaceAll('hidden=""', "hidden")
       .replaceAll('href=""', 'href="#main"')
       .replace("<script defer src=", '<script defer="" src=')
@@ -17,10 +14,7 @@ const templates = Object.fromEntries(
         /<div\s+aria-label="([^"]+)"\s+class="(download-panel|package-options)"/g,
         '<div role="group" aria-label="$1" class="$2"',
       )
-      .replace(
-        '<div class="package-table" role="list">',
-        '<ul class="package-table">',
-      )
+      .replace('<div class="package-table" role="list">', '<ul class="package-table">')
       .replace("<!--packages--></div>", "<!--packages--></ul>"),
   ]),
 );
@@ -29,10 +23,7 @@ const tbench: {
   arms: Record<"sol" | "omr" | "terra", { usd: number; solved: number }>;
 } = JSON.parse(
   readFileSync(
-    new URL(
-      "../assets/savings/terminal-bench-2.0-2026-11-18.json",
-      import.meta.url,
-    ),
+    new URL("../assets/savings/terminal-bench-2.0-2026-11-18.json", import.meta.url),
     "utf8",
   ),
 );
@@ -41,18 +32,13 @@ type Bench = {
   arms: Record<string, { usd: number; solved: number }>;
 };
 const loadBench = (file: string): Bench =>
-  JSON.parse(
-    readFileSync(new URL(`../assets/savings/${file}`, import.meta.url), "utf8"),
-  );
+  JSON.parse(readFileSync(new URL(`../assets/savings/${file}`, import.meta.url), "utf8"));
 const swebench = loadBench("claude-swebench-2026-12-22.json");
 const direct = loadBench("claude-direct-omr-2026-12-23.json");
 const escapeHTML = (text: string) =>
   text.replace(
     /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ]!,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
   );
 
 export function renderPage(lang: Language, downloads: Download[]) {
@@ -60,21 +46,14 @@ export function renderPage(lang: Language, downloads: Download[]) {
   const saved = Math.round(
     ((tbench.arms.sol.usd - tbench.arms.omr.usd) / tbench.arms.sol.usd) * 100,
   );
-  const chart = (
-    bench: Bench,
-    names: string[],
-    labels: string[],
-    verb: string,
-  ) => {
+  const chart = (bench: Bench, names: string[], labels: string[], verb: string) => {
     const maxCost = Math.max(...names.map((name) => bench.arms[name].usd));
     return names
       .map((name, index) => {
         const arm = bench.arms[name];
         const width = arm.usd / maxCost;
         const label = labels[index];
-        const cost = fr
-          ? `${arm.usd.toFixed(2).replace(".", ",")} $`
-          : `$${arm.usd.toFixed(2)}`;
+        const cost = fr ? `${arm.usd.toFixed(2).replace(".", ",")} $` : `$${arm.usd.toFixed(2)}`;
         const solved = `${arm.solved}/${bench.task_count} ${verb}`;
         const value = `<span class="tbench-solved">${escapeHTML(solved)}</span>`;
         return `<li class="tbench-row${name === "omr" ? " tbench-omr" : ""}${width < 0.45 ? " is-short" : ""}"><span class="tbench-label">${escapeHTML(label)}</span><span class="tbench-cost">${escapeHTML(cost)}</span><span class="tbench-track" style="--w:${width.toFixed(4)}"><span class="tbench-bar" style="--w:${width.toFixed(4)}">${width < 0.45 ? "" : value}</span>${width < 0.45 ? value : ""}</span></li>`;
@@ -130,17 +109,13 @@ export function renderPage(lang: Language, downloads: Download[]) {
   const rows =
     release.packages
       .map((d) => {
-        const arch =
-          d.os === "macos" && d.arch === "arm64" ? "Apple Silicon" : d.arch;
+        const arch = d.os === "macos" && d.arch === "arm64" ? "Apple Silicon" : d.arch;
         return `<li><strong>${labels[d.os]} · ${arch}</strong><span>v${escapeHTML(d.version)} · .${d.format} · ${(d.bytes / 1e6).toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB</span><a href="${d.url}" download="${d.file}">${fr ? "Télécharger" : "Download"}</a><a href="${d.checksumUrl}">SHA-256</a><p class="package-notes">${escapeHTML(d.notes)}</p></li>`;
       })
       .join("") || `<li><p>${unavailable}</p></li>`;
   return (
     templates[lang]
-      .replace(
-        '"__RELEASE_DATA__"',
-        JSON.stringify(release).replace(/</g, "\\u003c"),
-      )
+      .replace('"__RELEASE_DATA__"', JSON.stringify(release).replace(/</g, "\\u003c"))
       .replace("<!--packages-->", rows)
       .replace("<!--tbench-saved-->", `${saved}${fr ? " " : ""}%`)
       .replace("<!--tbench-tasks-->", String(tbench.task_count))
@@ -150,16 +125,8 @@ export function renderPage(lang: Language, downloads: Download[]) {
           tbench,
           ["sol", "omr", "terra"],
           fr
-            ? [
-                "Sol 6.1 tout du long",
-                "OMR, même abonnement Codex",
-                "Terra 6.1 tout du long",
-              ]
-            : [
-                "Sol 6.1 all the way",
-                "OMR, same Codex subscription",
-                "Terra 6.1 all the way",
-              ],
+            ? ["Sol 6.1 tout du long", "OMR, même abonnement Codex", "Terra 6.1 tout du long"]
+            : ["Sol 6.1 all the way", "OMR, same Codex subscription", "Terra 6.1 all the way"],
           fr ? "résolues" : "solved",
         ),
       )
@@ -171,16 +138,8 @@ export function renderPage(lang: Language, downloads: Download[]) {
           swebench,
           ["opus", "omr", "haiku"],
           fr
-            ? [
-                "Opus 5.6 tout du long",
-                "OMR, modèles Claude",
-                "Haiku 5.5 tout du long",
-              ]
-            : [
-                "Opus 5.6 all the way",
-                "OMR, Claude models",
-                "Haiku 5.5 all the way",
-              ],
+            ? ["Opus 5.6 tout du long", "OMR, modèles Claude", "Haiku 5.5 tout du long"]
+            : ["Opus 5.6 all the way", "OMR, Claude models", "Haiku 5.5 all the way"],
           fr ? "résolues" : "solved",
         ),
       )

@@ -21,9 +21,7 @@ const state: NativeState = {
 };
 describe("native strategy controls", () => {
   it("does not advertise unsupported clients or expose unavailable actions", () => {
-    const html = renderToStaticMarkup(
-      <NativeStrategies state={state} run={async () => {}} />,
-    );
+    const html = renderToStaticMarkup(<NativeStrategies state={state} run={async () => {}} />);
     expect(html).toContain("Linux");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain("<button");

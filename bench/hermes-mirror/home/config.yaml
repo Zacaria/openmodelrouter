@@ -24,7 +24,7 @@ memory:
   memory_enabled: true
   user_profile_enabled: true
 approvals:
-  mode: 'off'
+  mode: "off"
 plugins:
   enabled:
     - bench-usage
