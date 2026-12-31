@@ -138,7 +138,7 @@ export function renderPage(lang: Language, downloads: Download[]) {
   return (
     templates[lang]
       .replace(
-        "<!--release-data-->",
+        '"__RELEASE_DATA__"',
         JSON.stringify(release).replace(/</g, "\\u003c"),
       )
       .replace("<!--packages-->", rows)

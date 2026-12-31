@@ -43,6 +43,7 @@ export function Inspector({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [limit, setLimit] = useState(50);
   const previousIds = useRef(new Set(rows.map((row) => row.request_id)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pagination when filters change.
   useEffect(() => {
     setLimit(50);
   }, [filterKey, filteredOut]);

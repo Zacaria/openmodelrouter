@@ -285,6 +285,7 @@ export default function App() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll resets on navigation.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [page]);
@@ -299,7 +300,7 @@ export default function App() {
       if (progress?.open || (!progress && needsOnboarding(state.config)))
         setTour(progress?.step ?? 0);
     }
-  }, [state, draft]);
+  }, [state, draft, autosave.reset]);
   useEffect(() => () => autosave.dispose(), [autosave]);
   useEffect(() => {
     const unlisten = listen("quit-requested", () => setQuitOpen(true)).catch(
@@ -315,7 +316,7 @@ export default function App() {
       void unlisten.then((fn) => fn());
       void navigation.then((fn) => fn());
     };
-  }, []);
+  }, [setQuitOpen]);
   function edit(next: Config, restoreConsent = false) {
     if (reloadLock.current) return;
     if (
@@ -525,6 +526,7 @@ export default function App() {
     const Icon = pageIcons[pages.indexOf(name)];
     return (
       <button
+        type="button"
         key={name}
         className={page === name ? "nav active" : "nav"}
         aria-current={page === name ? "page" : undefined}
@@ -584,11 +586,11 @@ export default function App() {
       </aside>
       <main inert={reloading} aria-busy={reloading}>
         <header>
-          <div className="breadcrumb" aria-label="Fil de navigation">
+          <nav className="breadcrumb" aria-label="Fil de navigation">
             <span>Espace local</span>
             <span aria-hidden="true">/</span>
             <strong>{page}</strong>
-          </div>
+          </nav>
           <div className="header-actions">
             {draft && saveStatus === "saved" && !dirty && (
               <span className="save-state" role="status">
@@ -697,7 +699,7 @@ export default function App() {
               <>
                 <AttentionNeeded state={state} navigate={setPage} />
                 <div className="overview-heading">
-                  <div className="service-strip" aria-label="État du service">
+                  <section className="service-strip" aria-label="État du service">
                     <span
                       className={
                         healthy ? "service-state" : "service-state unavailable"
@@ -718,7 +720,7 @@ export default function App() {
                     <span title="Fermer la fenêtre n’arrête pas les demandes">
                       {state.active} en cours
                     </span>
-                  </div>
+                  </section>
                   <div className="overview-actions">
                     <Button
                       onClick={() => {
@@ -784,6 +786,7 @@ export default function App() {
                         .reverse()
                         .map((row) => (
                           <button
+                            type="button"
                             className="receipt"
                             key={row.request_id}
                             onClick={(event) => {
@@ -1074,6 +1077,7 @@ export default function App() {
             )}
             {(page === "Consommation" || page === "Inspecteur") && (
               <div className="filters">
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: Select renders a labelable Radix button. */}
                 <label>
                   Période
                   <Select
@@ -1086,6 +1090,7 @@ export default function App() {
                     ]}
                   />
                 </label>
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: Select renders a labelable Radix button. */}
                 <label>
                   Choix
                   <Select

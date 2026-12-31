@@ -104,10 +104,10 @@ export function ModelCatalogue({
           placeholder="Nom ou fournisseur…"
         />
       </Field>
-      <div
+      <section
         className="catalogue-scroll"
-        role="region"
         aria-label="Résultats du catalogue"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll catalogue results.
         tabIndex={0}
       >
         {groups.map(({ name, ids }) => (
@@ -120,6 +120,7 @@ export function ModelCatalogue({
               </span>
             </legend>
             {ids.map((id) => (
+              // biome-ignore lint/a11y/noLabelWithoutControl: Radix Checkbox renders a labelable button.
               <label className="catalogue-option" key={id}>
                 <Checkbox.Root
                   className="checkbox"
@@ -142,7 +143,7 @@ export function ModelCatalogue({
               : "Aucun modèle annoncé. Vous pouvez le déclarer manuellement."}
           </p>
         )}
-      </div>
+      </section>
       <div className="catalogue-footer">
         <small id={scopeId}>
           {visible.length} résultats de recherche · actions sur ces{" "}

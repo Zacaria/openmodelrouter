@@ -49,6 +49,7 @@ export function ConnectionCard({
   const [secret, setSecret] = useState("");
   const [testModel, setTestModel] = useState<Model>();
   const [discovered, setDiscovered] = useState<string[]>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Discovery resets when the connection changes.
   useEffect(() => setDiscovered(undefined), [c.url, c.transport]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const updateModel = (model: Model) =>
@@ -212,10 +213,10 @@ export function ConnectionCard({
         <ModelCatalogue connection={c} catalogue={discovered} change={change} />
       )}
       {!!c.models.length && (
-        <div
+        <section
           className="configured-models"
-          role="region"
           aria-label="Modèles configurés"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the model list.
           tabIndex={0}
         >
           {c.models.map((m) => (
@@ -396,7 +397,7 @@ export function ConnectionCard({
               )}
             </details>
           ))}
-        </div>
+        </section>
       )}
       <Modal
         open={!!testModel}

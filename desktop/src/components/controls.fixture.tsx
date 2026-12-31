@@ -98,6 +98,7 @@ export function ControlsFixture() {
         <output data-testid="submit-count">{submitCount}</output>
       </form>
       <div className="filters">
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: Select renders a labelable Radix button. */}
         <label>
           Période
           <Select

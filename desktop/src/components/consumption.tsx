@@ -92,12 +92,14 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           <h2>
             {selection.title} · {count(selection.rows.length)}
           </h2>
-          <button onClick={() => setSelection(null)}>Fermer</button>
+          <button type="button" onClick={() => setSelection(null)}>Fermer</button>
         </div>
         <div className="receipt-list">
           {selection.rows.slice(0, limit).map((r, i) => (
             <button
+              type="button"
               className="receipt"
+              // biome-ignore lint/suspicious/noArrayIndexKey: Request IDs can repeat; the position disambiguates receipt rows.
               key={`${r.request_id}-${i}`}
               onClick={() => onOpen(r)}
             >
@@ -123,7 +125,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           ))}
         </div>
         {selection.rows.length > limit && (
-          <button onClick={() => setLimit((n) => n + 8)}>Afficher plus</button>
+          <button type="button" onClick={() => setLimit((n) => n + 8)}>Afficher plus</button>
         )}
       </div>
     );
@@ -251,6 +253,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
               ] as const
             ).map(([v, t]) => (
               <button
+                type="button"
                 key={v}
                 aria-pressed={metric === v}
                 onClick={() => setMetric(v)}
@@ -260,6 +263,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
             ))}
           </div>
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets. */}
         <svg
           viewBox="0 0 720 190"
           role="group"
@@ -278,6 +282,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
             }
             return (
               <g key={day.start}>
+                {/* biome-ignore lint/a11y/useSemanticElements: SVG hit targets cannot be HTML buttons. */}
                 <rect
                   className="chart-hit"
                   role="button"
@@ -300,6 +305,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                   const bottom = offset;
                   offset += height;
                   return (
+                    // biome-ignore lint/a11y/noStaticElementInteractions: Preserve mouse-only model selection; keyboard users can select the day.
                     <rect
                       key={name}
                       x={10 + i * w}
@@ -371,6 +377,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
         {!compared.length ? (
           <p>Non mesuré</p>
         ) : (
+          // biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets.
           <svg
             viewBox="0 0 860 190"
             role="group"
@@ -403,6 +410,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                 );
               return (
                 <g key={day.start}>
+                  {/* biome-ignore lint/a11y/useSemanticElements: SVG hit targets cannot be HTML buttons. */}
                   <rect
                     className="chart-hit"
                     role="button"
@@ -479,6 +487,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                       </td>
                       <td>
                         <button
+                          type="button"
                           disabled={!yes.length}
                           onClick={() =>
                             openSelection(
@@ -595,6 +604,7 @@ function DecisionCard({
           <p>Scores : non mesuré.</p>
         ) : (
           <>
+            {/* biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets. */}
             <svg
               viewBox="0 0 720 180"
               role="group"
@@ -624,6 +634,7 @@ function DecisionCard({
                     bin,
                   );
                 return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Histogram bins are fixed score intervals.
                   <g key={i}>
                     <title>
                       Score {score(i / 40)}–{score((i + 1) / 40)} :{" "}
@@ -636,6 +647,7 @@ function DecisionCard({
                       height={h}
                       fill={color(model?.upstream)}
                     />
+                    {/* biome-ignore lint/a11y/useSemanticElements: SVG hit targets cannot be HTML buttons. */}
                     <rect
                       className="chart-hit"
                       x={i * 18}
@@ -652,6 +664,7 @@ function DecisionCard({
                 );
               })}
               {activeCuts?.map((cut, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: These are two fixed threshold slots, which may coincide.
                 <g key={i}>
                   <line
                     x1={cut * 720}
@@ -700,7 +713,7 @@ function DecisionCard({
               </label>
             ))}
             {changed && (
-              <button onClick={() => setSimulationCuts(cuts)}>
+              <button type="button" onClick={() => setSimulationCuts(cuts)}>
                 Revenir aux seuils actuels
               </button>
             )}

@@ -31,6 +31,7 @@ export function SubscriptionAccess({
   const requestId = useRef(0);
   const browserRequestId = useRef(0);
   const openOnAuth = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Invalidate pending requests when the account changes.
   useEffect(
     () => () => {
       requestId.current += 1;
@@ -132,7 +133,7 @@ export function SubscriptionAccess({
           : ""),
   );
   return (
-    <div
+    <section
       className="stack"
       aria-label={codex ? "Connexion Codex" : "Connexion Nous Portal"}
     >
@@ -287,6 +288,6 @@ export function SubscriptionAccess({
         La connexion ne lance aucune génération. Les tests et les tâches
         utilisent les limites de votre abonnement.
       </p>
-    </div>
+    </section>
   );
 }

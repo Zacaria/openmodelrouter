@@ -70,10 +70,12 @@ export function ModelRanking({
       if (queued !== null) void refresh(queued);
     }
   }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Refresh is scheduled when the model list changes, not every render.
   useEffect(() => {
     const timer = setTimeout(() => void refresh(false), 750);
     return () => clearTimeout(timer);
   }, [listKey]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Apply once per config or data change, not callback identity.
   useEffect(() => {
     if (!data) return;
     const next = applyBenchmarks(config, data);

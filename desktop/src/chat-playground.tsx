@@ -279,6 +279,7 @@ export function ChatConversation({
   useEffect(() => {
     onHasMessages(messages.length > 0);
   }, [messages.length, onHasMessages]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll follows updated messages.
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
