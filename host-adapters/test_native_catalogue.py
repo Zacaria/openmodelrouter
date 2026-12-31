@@ -16,9 +16,7 @@ import unittest
 import uuid
 from pathlib import Path
 
-spec = importlib.util.spec_from_file_location(
-    "native_adapter", Path(__file__).with_name("launch.py")
-)
+spec = importlib.util.spec_from_file_location("native_adapter", Path(__file__).with_name("launch.py"))
 assert spec and spec.loader
 launch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launch)
@@ -45,11 +43,7 @@ class NativeCatalogueTest(unittest.TestCase):
         ]
         self.expected = {row["id"] for row in self.models}
         # Supported native config directories provide isolation; HOME alone is not used.
-        self.env = {
-            key: os.environ[key]
-            for key in ["PATH", "HOME", "TMPDIR", "LANG"]
-            if key in os.environ
-        }
+        self.env = {key: os.environ[key] for key in ["PATH", "HOME", "TMPDIR", "LANG"] if key in os.environ}
         self.env.update(
             {
                 "CODEX_HOME": str(self.root / "codex"),
@@ -61,17 +55,11 @@ class NativeCatalogueTest(unittest.TestCase):
         (self.root / "codex").mkdir()
         (self.root / "omp").mkdir()
 
-    @unittest.skipUnless(
-        os.environ.get("OMR_TEST_OMP_BIN"), "opt-in real native OMP registry"
-    )
+    @unittest.skipUnless(os.environ.get("OMR_TEST_OMP_BIN"), "opt-in real native OMP registry")
     def test_omp_native_listing_contains_every_route_and_three_modes(self):
         self.env["OMR_PROXY_KEY"] = "synthetic-only-proxy-key"
-        config = launch.omp_catalogue(
-            self.models, "http://127.0.0.1:1", 8192, 2048, authenticated=True
-        )
-        (self.root / "omp" / "models.yml").write_text(
-            json.dumps(config), encoding="utf-8"
-        )
+        config = launch.omp_catalogue(self.models, "http://127.0.0.1:1", 8192, 2048, authenticated=True)
+        (self.root / "omp" / "models.yml").write_text(json.dumps(config), encoding="utf-8")
         result = subprocess.run(
             [
                 os.environ["OMR_TEST_OMP_BIN"],
@@ -85,25 +73,20 @@ class NativeCatalogueTest(unittest.TestCase):
             env=self.env,
             text=True,
             capture_output=True,
-            timeout=40, check=False,
+            timeout=40,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("validation failed", result.stderr)
         rows = json.loads(result.stdout)["models"]
         self.assertEqual({row["id"] for row in rows}, self.expected)
         self.assertEqual(len(rows), 604)
-        print(
-            "OMP native models ls: 604 exact IDs, including 3 profiles and 601 direct routes"
-        )
+        print("OMP native models ls: 604 exact IDs, including 3 profiles and 601 direct routes")
 
-    @unittest.skipUnless(
-        os.environ.get("OMR_TEST_CODEX_BIN"), "opt-in real native Codex model/list"
-    )
+    @unittest.skipUnless(os.environ.get("OMR_TEST_CODEX_BIN"), "opt-in real native Codex model/list")
     def test_codex_native_picker_catalogue_contains_every_route_with_pagination(self):
         catalog = self.root / "codex-models.json"
-        catalog.write_text(
-            json.dumps(launch.codex_catalogue(self.models, 8192)), encoding="utf-8"
-        )
+        catalog.write_text(json.dumps(launch.codex_catalogue(self.models, 8192)), encoding="utf-8")
         process = subprocess.Popen(
             [
                 os.environ["OMR_TEST_CODEX_BIN"],
@@ -162,9 +145,7 @@ class NativeCatalogueTest(unittest.TestCase):
             {
                 "id": 1,
                 "method": "initialize",
-                "params": {
-                    "clientInfo": {"name": "omr-catalogue-test", "version": "1"}
-                },
+                "params": {"clientInfo": {"name": "omr-catalogue-test", "version": "1"}},
             }
         )
         receive(1)
@@ -187,9 +168,7 @@ class NativeCatalogueTest(unittest.TestCase):
             self.assertLess(identity, 20)
         self.assertEqual({row["id"] for row in rows}, self.expected)
         self.assertEqual(len(rows), 604)
-        print(
-            "Codex native model/list: 604 exact visible IDs with pagination; no thread/turn"
-        )
+        print("Codex native model/list: 604 exact visible IDs with pagination; no thread/turn")
 
 
 if __name__ == "__main__":

@@ -12,9 +12,7 @@ const site = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(process.env.OMR_TEST_BUILT_DIR || join(site, "dist"));
 const server = createServer(async (req, res) => {
   try {
-    const path = decodeURIComponent(
-      new URL(req.url, "http://localhost").pathname,
-    );
+    const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
     // Exercise a host that serves the index without redirecting the URL.
     const target =
       path === "/assets/materials/0.3.2"
@@ -66,15 +64,12 @@ try {
       assert.ok(
         await page.evaluate(() =>
           [...document.styleSheets].some(
-            (sheet) =>
-              sheet.href?.endsWith("/styles.css") && sheet.cssRules.length > 0,
+            (sheet) => sheet.href?.endsWith("/styles.css") && sheet.cssRules.length > 0,
           ),
         ),
         "stylesheet must be applied",
       );
-      const github = page
-        .locator("footer")
-        .getByRole("link", { name: "GitHub", exact: true });
+      const github = page.locator("footer").getByRole("link", { name: "GitHub", exact: true });
       const headerGithub = page
         .locator("header")
         .getByRole("link", { name: "GitHub", exact: true });
@@ -91,19 +86,14 @@ try {
         const text = range.getBoundingClientRect();
         return {
           display: getComputedStyle(el).display,
-          difference: Math.abs(
-            (svg.top + svg.bottom - text.top - text.bottom) / 2,
-          ),
+          difference: Math.abs((svg.top + svg.bottom - text.top - text.bottom) / 2),
         };
       });
       assert.equal(alignment.display, "flex");
       assert.ok(alignment.difference <= 2, JSON.stringify(alignment));
       assert.equal(await github.count(), 1);
       assert.ok(await github.isVisible());
-      assert.equal(
-        await github.getAttribute("href"),
-        "https://github.com/Zacaria/openmodelrouter",
-      );
+      assert.equal(await github.getAttribute("href"), "https://github.com/Zacaria/openmodelrouter");
       const output = process.env.OMR_BROWSER_OUTPUT;
       if (output) {
         await mkdir(output, { recursive: true });
@@ -126,14 +116,10 @@ try {
         await menu.click();
       } else {
         const downloadBox = await page.locator(".header-cta").boundingBox();
-        assert.ok(
-          downloadBox && headerBox!.x + headerBox!.width <= downloadBox.x,
-        );
+        assert.ok(downloadBox && headerBox!.x + headerBox!.width <= downloadBox.x);
       }
       await headerGithub.focus();
-      assert.ok(
-        await headerGithub.evaluate((el) => document.activeElement === el),
-      );
+      assert.ok(await headerGithub.evaluate((el) => document.activeElement === el));
       await github.focus();
       assert.ok(await github.evaluate((el) => document.activeElement === el));
       await page.route("https://github.com/Zacaria/openmodelrouter", (route) =>
@@ -162,9 +148,7 @@ try {
       await github.click();
       assert.equal(page.url(), "https://github.com/Zacaria/openmodelrouter");
       await page.goBack();
-      await page.goto(
-        `http://127.0.0.1:${server.address().port}/assets/materials/0.3.2/`,
-      );
+      await page.goto(`http://127.0.0.1:${server.address().port}/assets/materials/0.3.2/`);
       assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2/");
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
@@ -193,13 +177,9 @@ try {
           .digest("hex"),
         R15_SOURCE_DELTA_SHA256,
       );
-      await page.goto(
-        `http://127.0.0.1:${server.address().port}/assets/materials/0.3.2`,
-      );
+      await page.goto(`http://127.0.0.1:${server.address().port}/assets/materials/0.3.2`);
       assert.equal(new URL(page.url()).pathname, "/assets/materials/0.3.2");
-      const directLink = page.locator(
-        'a[href="/assets/materials/0.3.2/rebuild.tar"]',
-      );
+      const directLink = page.locator('a[href="/assets/materials/0.3.2/rebuild.tar"]');
       assert.equal(await directLink.count(), 1);
       const [directDownload] = await Promise.all([
         page.waitForEvent("download"),

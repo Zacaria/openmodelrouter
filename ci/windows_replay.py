@@ -82,9 +82,7 @@ def exercise_routes(view, backend, report=None):
                 credentials,
                 {
                     "model": "omr/" + profile,
-                    "messages": [
-                        {"role": "user", "content": "SYNTHETIC-REQUEST-CANARY " + task}
-                    ],
+                    "messages": [{"role": "user", "content": "SYNTHETIC-REQUEST-CANARY " + task}],
                 },
             )
         )
@@ -97,10 +95,7 @@ def exercise_routes(view, backend, report=None):
                 if reply["model"] in ("synthetic-small", "synthetic-large")
                 else "unexpected_model",
                 "models": [
-                    {
-                        key: model[key]
-                        for key in ("upstream", "quality", "enabled", "protocols")
-                    }
+                    {key: model[key] for key in ("upstream", "quality", "enabled", "protocols")}
                     for model in connection["models"]
                 ],
                 "receipt": {
@@ -131,9 +126,7 @@ def exercise_routes(view, backend, report=None):
             "messages": [{"role": "user", "content": "SYNTHETIC-REQUEST-CANARY"}],
         },
     )
-    require(
-        b"[DONE]" in stream and b"synthetic-small" in stream, "invalid_direct_stream"
-    )
+    require(b"[DONE]" in stream and b"synthetic-small" in stream, "invalid_direct_stream")
     require(
         backend.models[start:].count("synthetic-decider") == decisions,
         "direct_used_decider",
@@ -157,9 +150,7 @@ def require(condition, code):
         raise ReplayError(code)
 
 
-LAST_MODEL = (
-    "(//*[contains(concat(' ',normalize-space(@class),' '),' model ')])[last()]"
-)
+LAST_MODEL = "(//*[contains(concat(' ',normalize-space(@class),' '),' model ')])[last()]"
 
 
 def save(view, step, revision, accepted):
@@ -207,25 +198,41 @@ def configure(view, backend):
     view.switch("Outils compatibles", LAST_MODEL)
     view.fill("Entrée · USD / M tokens", "1", LAST_MODEL)
     view.fill("Sortie · USD / M tokens", "2", LAST_MODEL)
-    save(view, "respondent-model", revision, lambda c: c["connections"][0]["models"][0]["output_price"] == 2
-         and c["connections"][0]["models"][0]["input_price"] == 1
-         and c["connections"][0]["models"][0]["tools"]
-         and "chat" in c["connections"][0]["models"][0]["protocols"])
+    save(
+        view,
+        "respondent-model",
+        revision,
+        lambda c: (
+            c["connections"][0]["models"][0]["output_price"] == 2
+            and c["connections"][0]["models"][0]["input_price"] == 1
+            and c["connections"][0]["models"][0]["tools"]
+            and "chat" in c["connections"][0]["models"][0]["protocols"]
+        ),
+    )
     port = view.read("snapshot")["port"]
     view.button("Découvrir les modèles")
     view.expect_text("Modèles annoncés par l’API")
     require(not backend.models, "discovery_sent_generation")
     revision = view.read("snapshot")["revision"]
-    view.click("//label[contains(@class,'catalogue-option')][span[normalize-space(.)='synthetic-large']]//button[@role='checkbox']")
+    view.click(
+        "//label[contains(@class,'catalogue-option')][span[normalize-space(.)='synthetic-large']]//button[@role='checkbox']"
+    )
     view.open_details("synthetic-large", LAST_MODEL + "/..")
     view.select("Qualité déclarée", "3", LAST_MODEL, option="3 · complexe")
     view.fill("Entrée · USD / M tokens", "10", LAST_MODEL)
     view.fill("Sortie · USD / M tokens", "20", LAST_MODEL)
-    save(view, "catalogue-model", revision, lambda c: len(c["connections"][0]["models"]) == 2
-         and c["connections"][0]["models"][1]["enabled"]
-         and c["connections"][0]["models"][1]["quality"] == 3
-         and c["connections"][0]["models"][1]["input_price"] == 10
-         and c["connections"][0]["models"][1]["output_price"] == 20)
+    save(
+        view,
+        "catalogue-model",
+        revision,
+        lambda c: (
+            len(c["connections"][0]["models"]) == 2
+            and c["connections"][0]["models"][1]["enabled"]
+            and c["connections"][0]["models"][1]["quality"] == 3
+            and c["connections"][0]["models"][1]["input_price"] == 10
+            and c["connections"][0]["models"][1]["output_price"] == 20
+        ),
+    )
     require(view.read("snapshot")["port"] == port, "config_restarted_gateway")
     view.page("Profils & règles")
     connection = view.read("snapshot")["config"]["connections"][0]
@@ -243,11 +250,18 @@ def configure(view, backend):
     view.fill("Identifiant exact du modèle de décision", "synthetic-decider")
     view.switch("J’autorise l’envoi")
     view.select("Modèle de référence", connection["models"][1]["id"], option=f"{connection['name']} / synthetic-large")
-    save(view, "decider", revision, lambda c: c["decider"] is not None
-         and c["decider"]["model"] == "synthetic-decider"
-         and c["decider"]["connection"] == connection["id"]
-         and c["decider"]["consent"]
-         and c["baseline"] == connection["models"][1]["id"])
+    save(
+        view,
+        "decider",
+        revision,
+        lambda c: (
+            c["decider"] is not None
+            and c["decider"]["model"] == "synthetic-decider"
+            and c["decider"]["connection"] == connection["id"]
+            and c["decider"]["consent"]
+            and c["baseline"] == connection["models"][1]["id"]
+        ),
+    )
 
 
 def inspect_gui(view):
@@ -267,10 +281,7 @@ def inspect_gui(view):
     )
     wait_for(lambda: view.has("//*[@role='dialog']"), "receipt_dialog_missing")
     require(
-        not any(
-            c in view.text()
-            for c in ("SYNTHETIC-REQUEST-CANARY", "SYNTHETIC-RESPONSE-CANARY")
-        ),
+        not any(c in view.text() for c in ("SYNTHETIC-REQUEST-CANARY", "SYNTHETIC-RESPONSE-CANARY")),
         "inspector_leaks_transcript",
     )
     view.click("//*[@role='dialog']//button[@aria-label='Fermer']")
@@ -283,8 +294,12 @@ def managed_inference(view, backend):
     revision = view.read("snapshot")["revision"]
     view.select("Mode du décideur", "managed", option="Modèle ouvert géré par OMR")
     view.switch("J’autorise la classification locale")
-    save(view, "managed-decider", revision, lambda c: c["decider"] is not None
-         and c["decider"].get("mode") == "managed" and c["decider"]["consent"])
+    save(
+        view,
+        "managed-decider",
+        revision,
+        lambda c: c["decider"] is not None and c["decider"].get("mode") == "managed" and c["decider"]["consent"],
+    )
     view.switch("J’autorise le téléchargement")
     view.button("Télécharger et vérifier s1d1")
     wait_for(
@@ -318,31 +333,23 @@ def managed_inference(view, backend):
         require(receipt["status"] == "completed", "managed_route_not_completed")
         usage = receipt["decision_usage"]
         require(
-            receipt["required_quality"] in (1, 2, 3)
-            and usage["input_tokens"] > 0
-            and usage["output_tokens"] == 0,
+            receipt["required_quality"] in (1, 2, 3) and usage["input_tokens"] > 0 and usage["output_tokens"] == 0,
             "real_managed_decision_required",
         )
-        decisions.append(
-            {"required_quality": receipt["required_quality"], "usage": usage}
-        )
+        decisions.append({"required_quality": receipt["required_quality"], "usage": usage})
     require(
         [row["required_quality"] for row in decisions] == [1, 2],
         "managed_classifier_constant_or_wrong",
     )
     view.button("Arrêter le modèle géré")
-    wait_for(
-        lambda: not view.read("snapshot")["managed"]["running"], "managed_stop_failed"
-    )
+    wait_for(lambda: not view.read("snapshot")["managed"]["running"], "managed_stop_failed")
     view.button("Démarrer le modèle géré")
     wait_for(
         lambda: view.read("snapshot")["managed"]["status"] == "ready",
         "managed_restart_failed",
         180,
     )
-    require(
-        backend.models.count("synthetic-decider") == 4, "managed_used_remote_decider"
-    )
+    require(backend.models.count("synthetic-decider") == 4, "managed_used_remote_decider")
     return {
         "inference": "real-local-cpu",
         "checkpoint": checkpoint,
@@ -424,9 +431,7 @@ def _lifecycle(view, native, report):
         state = native("ExitState")
         return state if not state["alive"] and not state["processes"] else None
 
-    state = wait_for(
-        stopped, "app_or_sidecar_still_running", fatal_errors=(ReplayError,)
-    )
+    state = wait_for(stopped, "app_or_sidecar_still_running", fatal_errors=(ReplayError,))
     wait_for(lambda: port_closed(port), "gateway_still_listening")
     report["shutdown"] = state
     report["passes"].append("explicit-quit")
@@ -445,24 +450,17 @@ def verify_installed(root, row):
         )
         relative = PurePosixPath(name)
         require(
-            not relative.is_absolute()
-            and ".." not in relative.parts
-            and relative.name in names,
+            not relative.is_absolute() and ".." not in relative.parts and relative.name in names,
             "unsafe_installed_path",
         )
         path = Path(root).joinpath(*relative.parts)
         require(
             # Only links inside the install root matter: system ancestors may be links
             # (macOS /var -> /private/var) without letting a binary escape the root.
-            path.is_file()
-            and not any(
-                p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)
-            ),
+            path.is_file() and not any(p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)),
             "missing_installed_binary",
         )
-        require(
-            path.resolve().is_relative_to(Path(root).resolve()), "installed_path_escape"
-        )
+        require(path.resolve().is_relative_to(Path(root).resolve()), "installed_path_escape")
         require(digest(path) == row[hash_key], "installed_hash_mismatch")
         paths.append(path)
     return tuple(paths)
@@ -474,9 +472,7 @@ def inspect_state(folders, forbidden=()):
     model_directory_seen = False
     for folder in map(Path, folders):
         require(
-            folder.name == "io.havesomecode.omr"
-            and not folder.is_symlink()
-            and not folder.is_junction(),
+            folder.name == "io.havesomecode.omr" and not folder.is_symlink() and not folder.is_junction(),
             "unsafe_state_directory",
         )
         for path in sorted(folder.rglob("*")):
@@ -500,9 +496,7 @@ def inspect_state(folders, forbidden=()):
                     "invalid_checkpoint_file",
                 )
                 sha = digest(path)
-                require(
-                    sha == PUBLIC_MODEL_FILES[path.name], "checkpoint_hash_mismatch"
-                )
+                require(sha == PUBLIC_MODEL_FILES[path.name], "checkpoint_hash_mismatch")
                 models_seen.add(path.name)
                 rows.append(
                     {
@@ -562,9 +556,7 @@ def validate_environment(env, system):
 
 def validate_host(env, system, folders, processes):
     validate_environment(env, system)
-    if len(folders) != 2 or any(
-        Path(p).name != "io.havesomecode.omr" or Path(p).exists() for p in folders
-    ):
+    if len(folders) != 2 or any(Path(p).name != "io.havesomecode.omr" or Path(p).exists() for p in folders):
         raise ReplayError("fresh_known_folders_required")
     if processes:
         raise ReplayError("preexisting_omr_process")
@@ -586,9 +578,7 @@ def child_environment():
     )
     env = {k: os.environ[k] for k in names if k in os.environ}
     if env.get("SystemRoot"):
-        env["PATH"] = (
-            str(Path(env["SystemRoot"]) / "System32") + os.pathsep + env["SystemRoot"]
-        )
+        env["PATH"] = str(Path(env["SystemRoot"]) / "System32") + os.pathsep + env["SystemRoot"]
     return env
 
 
@@ -608,11 +598,7 @@ def native_action(root, action, app_pid=0, report=None, window_identity=None):
                 str(root),
                 "-AppPid",
                 str(app_pid),
-                *(
-                    ["-WindowIdentity", json.dumps(window_identity)]
-                    if window_identity
-                    else []
-                ),
+                *(["-WindowIdentity", json.dumps(window_identity)] if window_identity else []),
             ],
             check=False,
             capture_output=True,
@@ -714,8 +700,7 @@ def error_code(error):
     code = str(error)
     return (
         code
-        if isinstance(error, (ReplayError, AutomationError))
-        and re.fullmatch(r"[a-z][a-z0-9_]{0,100}", code)
+        if isinstance(error, (ReplayError, AutomationError)) and re.fullmatch(r"[a-z][a-z0-9_]{0,100}", code)
         else type(error).__name__
     )
 
@@ -725,9 +710,7 @@ def cleanup_step(report, stage, operation):
     try:
         operation()
     except Exception as error:  # noqa: BLE001 -- each resource must still be handled.
-        report.setdefault("cleanup_errors", []).append(
-            {"stage": stage, "error": error_code(error)}
-        )
+        report.setdefault("cleanup_errors", []).append({"stage": stage, "error": error_code(error)})
 
 
 def cleanup(native, driver_process, app_process, report):
@@ -750,9 +733,7 @@ def cleanup(native, driver_process, app_process, report):
 def perform(args, report):
     report["phase"] = "hosted-preflight"
     validate_environment(os.environ, platform.system())
-    root = Path(
-        tempfile.mkdtemp(prefix="omr-windows-replay-", dir=os.environ["RUNNER_TEMP"])
-    ).resolve()
+    root = Path(tempfile.mkdtemp(prefix="omr-windows-replay-", dir=os.environ["RUNNER_TEMP"])).resolve()
     (root / ".omr-replay-owner").write_text(
         f"{os.environ['GITHUB_RUN_ID']}:{os.environ['GITHUB_RUN_ATTEMPT']}",
         encoding="utf-8",
@@ -770,12 +751,8 @@ def perform(args, report):
         packages = list(args.directory.glob("OMR-Desktop-*.exe"))
         require(len(packages) == 1, "one_installer_required")
         args.installer_sha256 = digest(packages[0])
-    report["candidate"] = verify(
-        args.directory, args.manifest_sha256, args.installer_sha256
-    )
-    manifest = json.loads(
-        (args.directory / "verification.json").read_text(encoding="utf-8")
-    )
+    report["candidate"] = verify(args.directory, args.manifest_sha256, args.installer_sha256)
+    manifest = json.loads((args.directory / "verification.json").read_text(encoding="utf-8"))
     report["passes"].append("candidate-integrity")
     report["phase"] = "webview2-tooling"
     runtime = native_action(root, "Runtime")
@@ -838,9 +815,7 @@ def perform(args, report):
                 if window_identity is None:
                     window_identity = result["identity"]
                 else:
-                    require(
-                        result["identity"] == window_identity, "window_identity_changed"
-                    )
+                    require(result["identity"] == window_identity, "window_identity_changed")
             return result
 
         wait_for(
@@ -865,23 +840,17 @@ def perform(args, report):
         def screenshot(name):
             encoded = view.command("/screenshot")
             if isinstance(encoded, str):
-                (args.report.parent / f"{name}.png").write_bytes(
-                    base64.b64decode(encoded, validate=True)
-                )
+                (args.report.parent / f"{name}.png").write_bytes(base64.b64decode(encoded, validate=True))
 
         screenshot("onboarding")
         ephemeral_key = view.read("credentials")["key"]
         report["initial_processes"] = native("State")
         require(
-            report["initial_processes"]["alive"]
-            and report["initial_processes"]["visible"],
+            report["initial_processes"]["alive"] and report["initial_processes"]["visible"],
             "visible_native_app_required",
         )
         require(
-            any(
-                p["name"] == "omr-engine.exe"
-                for p in report["initial_processes"]["processes"]
-            ),
+            any(p["name"] == "omr-engine.exe" for p in report["initial_processes"]["processes"]),
             "installed_sidecar_required",
         )
         report["passes"].append("launch-real-webview")

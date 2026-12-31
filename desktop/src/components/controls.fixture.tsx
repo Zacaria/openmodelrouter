@@ -83,11 +83,7 @@ export function ControlsFixture() {
             Indisponible
           </label>
         </div>
-        <Switch
-          label="Activer la connexion"
-          checked={false}
-          onCheckedChange={() => {}}
-        />
+        <Switch label="Activer la connexion" checked={false} onCheckedChange={() => {}} />
         <div className="dialog-actions">
           <Button type="button" variant="secondary">
             Annuler

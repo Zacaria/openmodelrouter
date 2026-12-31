@@ -26,9 +26,7 @@ class SidecarEncodingTests(unittest.TestCase):
             )
 
             def send(**request):
-                process.stdin.write(
-                    json.dumps(request, ensure_ascii=False).encode("utf-8") + b"\n"
-                )
+                process.stdin.write(json.dumps(request, ensure_ascii=False).encode("utf-8") + b"\n")
                 process.stdin.flush()
                 return json.loads(process.stdout.readline())
 

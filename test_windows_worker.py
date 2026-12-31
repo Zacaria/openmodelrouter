@@ -19,11 +19,7 @@ class WindowsContractTest(unittest.TestCase):
 
         self.assertTrue(hasattr(desktop_windows, "ensure_owner_job"))
         tree = ast.parse((ROOT / "desktop_windows.py").read_text())
-        spawn = next(
-            node
-            for node in tree.body
-            if isinstance(node, ast.FunctionDef) and node.name == "spawn"
-        )
+        spawn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "spawn")
         self.assertEqual(ast.unparse(spawn.body[0]), "ensure_owner_job()")
 
     def test_windows_freeze_collects_runtime_dlls_and_uses_native_lock(self):
@@ -89,9 +85,7 @@ class WindowsJobTest(unittest.TestCase):
                 "Job.assign=lambda self,p:(Path(sys.argv[1]).write_text(str(p.pid)),os._exit(31));"
                 "spawn([sys.executable,'-I','-c','import time;time.sleep(60)'])"
             )
-            parent = subprocess.run(
-                [sys.executable, "-I", "-c", code, str(marker)], timeout=15, check=False
-            )
+            parent = subprocess.run([sys.executable, "-I", "-c", code, str(marker)], timeout=15, check=False)
             self.assertEqual(parent.returncode, 31)
             pid = int(marker.read_text())
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -102,11 +96,7 @@ class WindowsJobTest(unittest.TestCase):
                     deadline = time.monotonic() + 5
                     while True:
                         exit_code = ctypes.c_ulong()
-                        self.assertTrue(
-                            kernel.GetExitCodeProcess(
-                                ctypes.c_void_p(handle), ctypes.byref(exit_code)
-                            )
-                        )
+                        self.assertTrue(kernel.GetExitCodeProcess(ctypes.c_void_p(handle), ctypes.byref(exit_code)))
                         if exit_code.value != 259:
                             break
                         self.assertLess(
@@ -128,9 +118,7 @@ class WindowsJobTest(unittest.TestCase):
                 "p=subprocess.Popen([sys.executable,'-I','-c','import time;time.sleep(60)']); "
                 f"Path({str(marker)!r}).write_text(str(p.pid))"
             )
-            process = spawn(
-                [sys.executable, "-I", "-c", code], stdout=subprocess.DEVNULL
-            )
+            process = spawn([sys.executable, "-I", "-c", code], stdout=subprocess.DEVNULL)
             try:
                 process.wait(timeout=10)
                 pid = int(marker.read_text())
@@ -143,11 +131,7 @@ class WindowsJobTest(unittest.TestCase):
                 if handle:
                     try:
                         exit_code = ctypes.c_ulong()
-                        self.assertTrue(
-                            kernel.GetExitCodeProcess(
-                                ctypes.c_void_p(handle), ctypes.byref(exit_code)
-                            )
-                        )
+                        self.assertTrue(kernel.GetExitCodeProcess(ctypes.c_void_p(handle), ctypes.byref(exit_code)))
                         self.assertNotEqual(exit_code.value, 259, "orphaned descendant")
                     finally:
                         kernel.CloseHandle(ctypes.c_void_p(handle))
@@ -161,10 +145,13 @@ class WindowsJobTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             marker = Path(directory) / "must-not-exist"
-            with patch(
-                "desktop_windows.Job.assign",
-                side_effect=OSError("synthetic assignment failure"),
-            ), self.assertRaises(OSError):
+            with (
+                patch(
+                    "desktop_windows.Job.assign",
+                    side_effect=OSError("synthetic assignment failure"),
+                ),
+                self.assertRaises(OSError),
+            ):
                 spawn(
                     [
                         sys.executable,

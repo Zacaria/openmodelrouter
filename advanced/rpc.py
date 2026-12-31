@@ -76,11 +76,7 @@ class StdioRPC:
 
     def _handle_request(self, event):
         # A trusted owner may allow an exact synthetic data tool; all else fails closed.
-        result = (
-            self.handle_request(event["method"], event.get("params", {}))
-            if self.handle_request
-            else None
-        )
+        result = self.handle_request(event["method"], event.get("params", {})) if self.handle_request else None
         if result is None:
             self.send(
                 {
@@ -127,16 +123,12 @@ class StdioRPC:
             time.monotonic() + self.timeout,
         )
         if "error" in event:
-            raise RuntimeError(
-                "native RPC request rejected: " + str(event["error"].get("code"))
-            )
+            raise RuntimeError("native RPC request rejected: " + str(event["error"].get("code")))
         return event["result"]
 
     def wait(self, predicate, timeout):
         # Notification waiters cannot steal a response, even with a broad predicate.
-        return self._receive(
-            lambda e: "id" not in e and predicate(e), time.monotonic() + timeout
-        )
+        return self._receive(lambda e: "id" not in e and predicate(e), time.monotonic() + timeout)
 
     def close(self):
         if self.process.poll() is None:

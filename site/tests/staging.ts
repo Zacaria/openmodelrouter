@@ -1,13 +1,5 @@
 // Isolated plumbing fixture: never write synthetic packages into site/dist.
-import {
-  mkdtemp,
-  cp,
-  copyFile,
-  symlink,
-  writeFile,
-  rm,
-  readFile,
-} from "node:fs/promises";
+import { mkdtemp, cp, copyFile, symlink, writeFile, rm, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -29,14 +21,8 @@ try {
     await cp(join(site, dir), join(isolated, dir), { recursive: true });
   for (const file of ["package.json", "tsconfig.json", "favicon.ico"])
     await copyFile(join(site, file), join(isolated, file));
-  await symlink(
-    join(site, "node_modules"),
-    join(isolated, "node_modules"),
-    "dir",
-  );
-  const bytes = Buffer.from(
-    "SYNTHETIC DOWNLOAD TEST ONLY — NOT AN INSTALLER\n",
-  );
+  await symlink(join(site, "node_modules"), join(isolated, "node_modules"), "dir");
+  const bytes = Buffer.from("SYNTHETIC DOWNLOAD TEST ONLY — NOT AN INSTALLER\n");
   const artifacts = [];
   for (const [os, arch, ext, trust, native] of [
     ["linux", "x64", "AppImage", "linux-unsigned", "verified"],
@@ -114,9 +100,7 @@ try {
       realReport,
       "Synthetic staging must not overwrite real candidate evidence",
     );
-  console.log(
-    "PASS isolated synthetic staging + stale-package cleanup; production dist untouched",
-  );
+  console.log("PASS isolated synthetic staging + stale-package cleanup; production dist untouched");
 } finally {
   await rm(root, { recursive: true, force: true });
 }

@@ -33,9 +33,7 @@ class DesktopAdapterTest(unittest.TestCase):
             connection("responses-model"),
             connection("messages-model"),
         ]
-        for c, protocol in zip(
-            config["connections"], ["chat", "responses", "anthropic"]
-        ):
+        for c, protocol in zip(config["connections"], ["chat", "responses", "anthropic"]):
             c["models"][0]["protocols"] = [protocol]
         self.runtime.save_config(config, 0)
         self.gateway = ThreadingHTTPServer(
@@ -64,25 +62,15 @@ class DesktopAdapterTest(unittest.TestCase):
         self,
     ):
         for protocol in ["chat", "responses", "anthropic"]:
-            models = launch.desktop_catalogue(
-                self.gateway.server_port, self.runtime.key, protocol
-            )
+            models = launch.desktop_catalogue(self.gateway.server_port, self.runtime.key, protocol)
             self.assertEqual(
                 [m["id"] for m in models[:3]],
                 ["omr/economy", "omr/balanced", "omr/quality"],
             )
             self.assertEqual(len(models), 4)
-            c = next(
-                c
-                for c in self.runtime.config["connections"]
-                if c["models"][0]["protocols"] == [protocol]
-            )
-            self.assertEqual(
-                models[3]["id"], f"direct/{c['id']}/{c['models'][0]['id']}"
-            )
-            self.assertEqual(
-                models[3]["name"], c["name"] + " · " + c["models"][0]["upstream"]
-            )
+            c = next(c for c in self.runtime.config["connections"] if c["models"][0]["protocols"] == [protocol])
+            self.assertEqual(models[3]["id"], f"direct/{c['id']}/{c['models'][0]['id']}")
+            self.assertEqual(models[3]["name"], c["name"] + " · " + c["models"][0]["upstream"])
 
     def test_wrong_bearer_is_not_replaced_by_an_unauthenticated_catalogue(self):
         with self.assertRaisesRegex(ValueError, "catalogue_unavailable"):
@@ -94,17 +82,13 @@ class DesktopAdapterTest(unittest.TestCase):
         proxy.upstream = self.gateway.server_port
         proxy.desktop_key = self.runtime.key
         proxy.client_key = "synthetic-client-key"
-        proxy.catalogue = launch.desktop_catalogue(
-            self.gateway.server_port, self.runtime.key, "chat"
-        )
+        proxy.catalogue = launch.desktop_catalogue(self.gateway.server_port, self.runtime.key, "chat")
         threading.Thread(target=proxy.serve_forever, daemon=True).start()
         self.addCleanup(proxy.server_close)
         self.addCleanup(proxy.shutdown)
         client = http.client.HTTPConnection("127.0.0.1", proxy.server_port, timeout=5)
         self.addCleanup(client.close)
-        client.request(
-            "GET", "/v1/models", headers={"Authorization": "Bearer must-not-forward"}
-        )
+        client.request("GET", "/v1/models", headers={"Authorization": "Bearer must-not-forward"})
         refused = client.getresponse()
         self.assertEqual(refused.status, 401)
         refused.read()
@@ -183,10 +167,7 @@ class DesktopAdapterTest(unittest.TestCase):
                         },
                     },
                 ]
-                data = (
-                    "".join("data: " + json.dumps(c) + "\n\n" for c in chunks)
-                    + "data: [DONE]\n\n"
-                ).encode()
+                data = ("".join("data: " + json.dumps(c) + "\n\n" for c in chunks) + "data: [DONE]\n\n").encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Content-Length", str(len(data)))
@@ -211,11 +192,7 @@ class DesktopAdapterTest(unittest.TestCase):
             self.fail("direct selection called the decider")
 
         self.runtime.classifier = never_decide
-        env = {
-            k: os.environ[k]
-            for k in ["PATH", "HOME", "TMPDIR", "LANG"]
-            if k in os.environ
-        }
+        env = {k: os.environ[k] for k in ["PATH", "HOME", "TMPDIR", "LANG"] if k in os.environ}
         env["OMR_DESKTOP_KEY"] = self.runtime.key
         # PI_CODING_AGENT_DIR isolates auth/models; HOME + XDG also isolate the
         # CLI's machine-global daemon bookkeeping (outside its agent directory).
@@ -256,7 +233,8 @@ class DesktopAdapterTest(unittest.TestCase):
             env=env,
             text=True,
             capture_output=True,
-            timeout=35, check=False,
+            timeout=35,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("SYNTHETIC_OK", result.stdout)
@@ -292,7 +270,8 @@ class DesktopAdapterTest(unittest.TestCase):
             env=env,
             text=True,
             capture_output=True,
-            timeout=15, check=False,
+            timeout=15,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         models = json.loads(result.stdout)["data"]

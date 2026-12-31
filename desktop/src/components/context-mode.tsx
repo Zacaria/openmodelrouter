@@ -55,9 +55,7 @@ function ClientRow({ client }: { client: (typeof clients)[number] }) {
       <small>
         Pour retirer : <code>{client.removal}</code>
       </small>
-      {failed && (
-        <small role="alert">Copie impossible : sélectionnez la commande.</small>
-      )}
+      {failed && <small role="alert">Copie impossible : sélectionnez la commande.</small>}
     </div>
   );
 }
@@ -83,17 +81,13 @@ export function ContextMode() {
     <Card className="context-mode">
       <Switch label="context-mode" checked={enabled} onCheckedChange={toggle} />
       <p>
-        Garde les gros résultats d’outils hors de la conversation de l’agent.
-        context-mode s’installe à part (npm, licence Elastic 2.0) : OMR ne
-        l’embarque pas.
+        Garde les gros résultats d’outils hors de la conversation de l’agent. context-mode
+        s’installe à part (npm, licence Elastic 2.0) : OMR ne l’embarque pas.
       </p>
       <p>
         Node 24.15 ou plus récent : <code>npm i -g context-mode</code>
       </p>
-      {enabled &&
-        clients.map((client) => (
-          <ClientRow key={client.name} client={client} />
-        ))}
+      {enabled && clients.map((client) => <ClientRow key={client.name} client={client} />)}
     </Card>
   );
 }

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyBenchmarks,
-  benchmarkMatch,
-  modelListKey,
-  chooseQuality,
-} from "./benchmark-ranking";
+import { applyBenchmarks, benchmarkMatch, modelListKey, chooseQuality } from "./benchmark-ranking";
 import { newModel } from "./components/model-catalogue";
 import type { Config } from "./types";
 
@@ -32,10 +27,8 @@ describe("external benchmark routing", () => {
     expect(benchmarkMatch(newModel("exact-model"), data)?.score).toBe(45);
     expect(benchmarkMatch(newModel("exact-model:4b"), data)).toBeUndefined();
     expect(
-      benchmarkMatch(
-        { ...newModel("private-alias"), benchmark_model: "exact-model" },
-        data,
-      )?.quality,
+      benchmarkMatch({ ...newModel("private-alias"), benchmark_model: "exact-model" }, data)
+        ?.quality,
     ).toBe(3);
   });
   it("applies fresh source tiers to automatic models, preserves overrides, and keeps unknowns unranked", () => {
@@ -43,17 +36,10 @@ describe("external benchmark routing", () => {
     expect(ranked.connections[0].models.map((m) => m.quality)).toEqual([3, 0]);
     expect(applyBenchmarks(ranked, data)).toBe(ranked);
     const manual = structuredClone(ranked);
-    manual.connections[0].models[0] = chooseQuality(
-      manual.connections[0].models[0],
-      "1",
-    );
+    manual.connections[0].models[0] = chooseQuality(manual.connections[0].models[0], "1");
     expect(applyBenchmarks(manual, data)).toBe(manual);
     expect(
-      chooseQuality(
-        manual.connections[0].models[0],
-        "benchmark",
-        data.models[0],
-      ).quality,
+      chooseQuality(manual.connections[0].models[0], "benchmark", data.models[0]).quality,
     ).toBe(3);
   });
   it("debounce keys change with membership/identity/enabled state, not manual ratings or list order", () => {

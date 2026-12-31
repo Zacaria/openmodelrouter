@@ -27,19 +27,14 @@ const tokens = (r: Receipt) =>
   r.observed_input_tokens == null || r.observed_output_tokens == null
     ? null
     : r.observed_input_tokens + r.observed_output_tokens;
-const label = (r: Receipt, models: Model[]) =>
-  modelName(r, models) ?? "Sans réponse";
+const label = (r: Receipt, models: Model[]) => modelName(r, models) ?? "Sans réponse";
 const count = (n: number) => `${number(n)} demande${n > 1 ? "s" : ""}`;
-const pct = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n);
-const score = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(n);
+const pct = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n);
+const score = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format(n);
 const dateLabel = (t: number, hourly: boolean) =>
   new Date(t).toLocaleString(
     "fr-FR",
-    hourly
-      ? { hour: "2-digit", minute: "2-digit" }
-      : { day: "numeric", month: "short" },
+    hourly ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" },
   );
 
 export function Consumption({ state, rows: source, period, onOpen }: Props) {
@@ -60,9 +55,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
         a.id.localeCompare(b.id),
     );
   const strongest = strongestModel(models, qualities);
-  const [metric, setMetric] = useState<"requests" | "tokens" | "cost">(
-    "requests",
-  );
+  const [metric, setMetric] = useState<"requests" | "tokens" | "cost">("requests");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [limit, setLimit] = useState(8);
   const selectionRef = useRef<HTMLDivElement>(null);
@@ -70,21 +63,16 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
   useEffect(() => {
     if (selection) selectionRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [selection]);
-  const openSelection = (
-    section: string,
-    title: string,
-    selected: Receipt[],
-  ) => {
+  const openSelection = (section: string, title: string, selected: Receipt[]) => {
     setLimit(8);
     setSelection({ section, title, rows: selected });
   };
-  const keyboard =
-    (callback: () => void) => (event: KeyboardEvent<SVGElement>) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        callback();
-      }
-    };
+  const keyboard = (callback: () => void) => (event: KeyboardEvent<SVGElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      callback();
+    }
+  };
   const selectionCard = (section: string) =>
     selection?.section === section && (
       <div className="card consumption-selection" ref={selectionRef}>
@@ -92,7 +80,9 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           <h2>
             {selection.title} · {count(selection.rows.length)}
           </h2>
-          <button type="button" onClick={() => setSelection(null)}>Fermer</button>
+          <button type="button" onClick={() => setSelection(null)}>
+            Fermer
+          </button>
         </div>
         <div className="receipt-list">
           {selection.rows.slice(0, limit).map((r, i) => (
@@ -105,58 +95,37 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
             >
               <span>
                 <b>{label(r, models)}</b>
-                <small>
-                  {new Date(r.timestamp * 1000).toLocaleString("fr-FR")}
-                </small>
+                <small>{new Date(r.timestamp * 1000).toLocaleString("fr-FR")}</small>
               </span>
               <span>
-                Score :{" "}
-                {r.decision_score == null
-                  ? "non mesuré"
-                  : score(r.decision_score)}
+                Score : {r.decision_score == null ? "non mesuré" : score(r.decision_score)}
               </span>
               <span>
-                {tokens(r) == null
-                  ? "tokens non mesurés"
-                  : `${number(tokens(r))} tokens`}
+                {tokens(r) == null ? "tokens non mesurés" : `${number(tokens(r))} tokens`}
               </span>
               <span>{formatCost(receiptCost(r))}</span>
             </button>
           ))}
         </div>
         {selection.rows.length > limit && (
-          <button type="button" onClick={() => setLimit((n) => n + 8)}>Afficher plus</button>
+          <button type="button" onClick={() => setLimit((n) => n + 8)}>
+            Afficher plus
+          </button>
         )}
       </div>
     );
-  const answered = rows.filter(
-    (r) => r.status === "completed" && r.model_requested,
-  );
+  const answered = rows.filter((r) => r.status === "completed" && r.model_requested);
   const series = [
-    ...new Set([
-      ...enabled.map((m) => m.upstream),
-      ...answered.map((r) => label(r, models)),
-    ]),
+    ...new Set([...enabled.map((m) => m.upstream), ...answered.map((r) => label(r, models))]),
   ];
   const color = (name: string | undefined) =>
-    name && series.includes(name)
-      ? `var(--m${(series.indexOf(name) % 6) + 1})`
-      : "var(--muted)";
+    name && series.includes(name) ? `var(--m${(series.indexOf(name) % 6) + 1})` : "var(--muted)";
   const days = buckets(answered, period);
   const values = (r: Receipt) =>
-    metric === "requests"
-      ? 1
-      : metric === "tokens"
-        ? tokens(r)
-        : receiptCost(r);
-  const totals = days.map((day) =>
-    day.rows.reduce((sum, r) => sum + (values(r) ?? 0), 0),
-  );
+    metric === "requests" ? 1 : metric === "tokens" ? tokens(r) : receiptCost(r);
+  const totals = days.map((day) => day.rows.reduce((sum, r) => sum + (values(r) ?? 0), 0));
   const maxBar = Math.max(...totals, 1);
-  const unknownChart =
-    metric === "requests"
-      ? 0
-      : answered.filter((r) => values(r) == null).length;
+  const unknownChart = metric === "requests" ? 0 : answered.filter((r) => values(r) == null).length;
   const cost = sumCosts(rows);
   const compared = strongest
     ? rows
@@ -199,11 +168,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           <small>Demandes</small>
           <strong>{rows.length}</strong>
           <small>
-            {
-              rows.filter((r) => r.status !== "completed" || !r.model_requested)
-                .length
-            }{" "}
-            sans réponse
+            {rows.filter((r) => r.status !== "completed" || !r.model_requested).length} sans réponse
           </small>
         </div>
         <div className="stat">
@@ -215,17 +180,13 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           </small>
         </div>
         <div className="stat">
-          <small>
-            Écart avec tout {strongest?.upstream ?? "modèle le plus fort"}
-          </small>
+          <small>Écart avec tout {strongest?.upstream ?? "modèle le plus fort"}</small>
           <strong>{formatCost(difference)}</strong>
           <small>
             {difference != null && reference
               ? `${pct(Math.abs((difference / reference) * 100))} % de ${difference >= 0 ? "moins" : "plus"}`
               : "Non mesuré"}
-            {rows.length > compared.length
-              ? ` · ${rows.length - compared.length} sans mesure`
-              : ""}
+            {rows.length > compared.length ? ` · ${rows.length - compared.length} sans mesure` : ""}
           </small>
         </div>
         <div className="stat">
@@ -264,11 +225,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           </div>
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets. */}
-        <svg
-          viewBox="0 0 720 190"
-          role="group"
-          aria-label="Réponses par période"
-        >
+        <svg viewBox="0 0 720 190" role="group" aria-label="Réponses par période">
           {days.map((day, i) => {
             let offset = 0;
             const w = 700 / days.length;
@@ -297,10 +254,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                 />
                 {series.map((name) => {
                   const selected = groups.get(name) ?? [];
-                  const value = selected.reduce(
-                    (sum, r) => sum + (values(r) ?? 0),
-                    0,
-                  );
+                  const value = selected.reduce((sum, r) => sum + (values(r) ?? 0), 0);
                   const height = (145 * value) / maxBar;
                   const bottom = offset;
                   offset += height;
@@ -314,21 +268,17 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                       height={height}
                       fill={color(name)}
                       style={{ cursor: "pointer" }}
-                      onClick={() =>
-                        openSelection("bars", `${name}, ${date}`, selected)
-                      }
+                      onClick={() => openSelection("bars", `${name}, ${date}`, selected)}
                     >
                       <title>
-                        {name}, {date} :{" "}
-                        {metric === "cost" ? formatCost(value) : number(value)}
+                        {name}, {date} : {metric === "cost" ? formatCost(value) : number(value)}
                       </title>
                     </rect>
                   );
                 })}
                 {(i === 0 ||
                   i === days.length - 1 ||
-                  (i % Math.ceil(days.length / 6) === 0 &&
-                    i < days.length - 2)) && (
+                  (i % Math.ceil(days.length / 6) === 0 && i < days.length - 2)) && (
                   <text
                     x={i === days.length - 1 ? 710 : 10 + i * w}
                     y="178"
@@ -351,8 +301,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
         </div>
         {unknownChart > 0 && (
           <p className="muted">
-            {count(unknownChart)} sans{" "}
-            {metric === "tokens" ? "tokens mesurés" : "coût mesuré"}
+            {count(unknownChart)} sans {metric === "tokens" ? "tokens mesurés" : "coût mesuré"}
           </p>
         )}
       </section>
@@ -371,18 +320,14 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
         <h2>Coût estimé cumulé</h2>
         <p className="muted">
           Contre les mêmes demandes envoyées toutes à{" "}
-          {strongest?.upstream ?? "un modèle de référence"}. Estimation au prix
-          catalogue, sans remise de cache, pas une facture.
+          {strongest?.upstream ?? "un modèle de référence"}. Estimation au prix catalogue, sans
+          remise de cache, pas une facture.
         </p>
         {!compared.length ? (
           <p>Non mesuré</p>
         ) : (
           // biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets.
-          <svg
-            viewBox="0 0 860 190"
-            role="group"
-            aria-label="Coût estimé cumulé"
-          >
+          <svg viewBox="0 0 860 190" role="group" aria-label="Coût estimé cumulé">
             <polyline
               fill="none"
               stroke="var(--accent)"
@@ -403,11 +348,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
             </text>
             {points.map((day, i) => {
               const select = () =>
-                openSelection(
-                  "cost",
-                  dateLabel(day.start, period === 1),
-                  day.rows,
-                );
+                openSelection("cost", dateLabel(day.start, period === 1), day.rows);
               return (
                 <g key={day.start}>
                   {/* biome-ignore lint/a11y/useSemanticElements: SVG hit targets cannot be HTML buttons. */}
@@ -425,13 +366,8 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
                   />
                   {(i === 0 ||
                     i === points.length - 1 ||
-                    (i % Math.ceil(points.length / 6) === 0 &&
-                      i < points.length - 2)) && (
-                    <text
-                      x={x(i)}
-                      y="185"
-                      textAnchor={i === points.length - 1 ? "end" : "start"}
-                    >
+                    (i % Math.ceil(points.length / 6) === 0 && i < points.length - 2)) && (
+                    <text x={x(i)} y="185" textAnchor={i === points.length - 1 ? "end" : "start"}>
                       {dateLabel(day.start, period === 1)}
                     </text>
                   )}
@@ -442,8 +378,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
         )}
         {rows.length > compared.length && (
           <p className="muted">
-            {count(rows.length - compared.length)} sans coût mesuré, hors
-            comparaison.
+            {count(rows.length - compared.length)} sans coût mesuré, hors comparaison.
           </p>
         )}
       </section>
@@ -451,8 +386,8 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
       <section className="card">
         <h2>Rattrapages</h2>
         <p className="muted">
-          Un choix est rattrapé si le prochain choix de la même session est plus
-          fort dans les 10 minutes suivant sa dernière demande.
+          Un choix est rattrapé si le prochain choix de la même session est plus fort dans les 10
+          minutes suivant sa dernière demande.
         </p>
         <div className="table-scroll">
           <table>
@@ -468,9 +403,7 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
               {series
                 .filter((name) => name !== strongest?.upstream)
                 .map((name) => {
-                  const choices = catches.filter(
-                    (c) => label(c.choice, models) === name,
-                  );
+                  const choices = catches.filter((c) => label(c.choice, models) === name);
                   const known = choices.filter((c) => c.caught != null);
                   const yes = known.filter((c) => c.caught);
                   return (
@@ -526,26 +459,18 @@ function DecisionCard({
   qualities: Record<string, number>;
   color: (id: string | undefined) => string;
   openSelection: (section: string, title: string, rows: Receipt[]) => void;
-  keyboard: (
-    callback: () => void,
-  ) => (event: KeyboardEvent<SVGElement>) => void;
+  keyboard: (callback: () => void) => (event: KeyboardEvent<SVGElement>) => void;
 }) {
   const cuts = state.routing?.score_cuts ?? null;
   const levels = state.routing?.levels ?? [1, 2, 3];
-  const [simulationCuts, setSimulationCuts] = useState<[number, number] | null>(
-    cuts,
-  );
+  const [simulationCuts, setSimulationCuts] = useState<[number, number] | null>(cuts);
   useEffect(() => setSimulationCuts(cuts), [cuts?.[0], cuts?.[1]]);
   const { scored, histogram, maxHist } = useMemo(() => {
     const scored = rows.filter(
-      (r) =>
-        r.decision_score != null &&
-        r.decision_score >= 0 &&
-        r.decision_score <= 1,
+      (r) => r.decision_score != null && r.decision_score >= 0 && r.decision_score <= 1,
     );
     const histogram: Receipt[][] = Array.from({ length: 40 }, () => []);
-    for (const r of scored)
-      histogram[Math.min(39, Math.floor(r.decision_score! * 40))].push(r);
+    for (const r of scored) histogram[Math.min(39, Math.floor(r.decision_score! * 40))].push(r);
     return {
       scored,
       histogram,
@@ -560,15 +485,7 @@ function DecisionCard({
   );
   const effect =
     cuts && activeCuts
-      ? simulate(
-          rows,
-          models,
-          qualities,
-          cuts,
-          activeCuts,
-          state.config.expected_output,
-          levels,
-        )
+      ? simulate(rows, models, qualities, cuts, activeCuts, state.config.expected_output, levels)
       : null;
   const setCut = (index: number, value: number) =>
     setSimulationCuts((old) => {
@@ -586,8 +503,7 @@ function DecisionCard({
     setCut(index, (event.clientX - rect.left) / rect.width);
   };
   const dragMove = (index: number) => (event: PointerEvent<SVGLineElement>) => {
-    if (event.currentTarget.hasPointerCapture(event.pointerId))
-      drag(index)(event);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) drag(index)(event);
   };
   return (
     <>
@@ -595,8 +511,8 @@ function DecisionCard({
       <section className="card">
         <h2>Carte des décisions</h2>
         <p className="muted">
-          Chaque barre regroupe les demandes de même score de complexité.
-          Déplacez un seuil pour voir ce qui change de modèle et de prix.
+          Chaque barre regroupe les demandes de même score de complexité. Déplacez un seuil pour
+          voir ce qui change de modèle et de prix.
         </p>
         {!cuts ? (
           <p>Le décideur actuel ne donne pas de score : non mesuré.</p>
@@ -605,40 +521,20 @@ function DecisionCard({
         ) : (
           <>
             {/* biome-ignore lint/a11y/useSemanticElements: SVG groups cannot be fieldsets. */}
-            <svg
-              viewBox="0 0 720 180"
-              role="group"
-              aria-label="Scores de décision"
-            >
+            <svg viewBox="0 0 720 180" role="group" aria-label="Scores de décision">
               {histogram.map((bin, i) => {
                 const scoreValue = (i + 0.5) / 40;
                 const level =
-                  levels[
-                    scoreValue < activeCuts![0]
-                      ? 0
-                      : scoreValue < activeCuts![1]
-                        ? 1
-                        : 2
-                  ];
-                const model = chooseModel(
-                  models,
-                  qualities,
-                  level,
-                  state.config.expected_output,
-                );
+                  levels[scoreValue < activeCuts![0] ? 0 : scoreValue < activeCuts![1] ? 1 : 2];
+                const model = chooseModel(models, qualities, level, state.config.expected_output);
                 const h = (140 * bin.length) / maxHist;
                 const select = () =>
-                  openSelection(
-                    "hist",
-                    `Score ${score(i / 40)}–${score((i + 1) / 40)}`,
-                    bin,
-                  );
+                  openSelection("hist", `Score ${score(i / 40)}–${score((i + 1) / 40)}`, bin);
                 return (
                   // biome-ignore lint/suspicious/noArrayIndexKey: Histogram bins are fixed score intervals.
                   <g key={i}>
                     <title>
-                      Score {score(i / 40)}–{score((i + 1) / 40)} :{" "}
-                      {count(bin.length)}
+                      Score {score(i / 40)}–{score((i + 1) / 40)} : {count(bin.length)}
                     </title>
                     <rect
                       x={i * 18}
@@ -666,13 +562,7 @@ function DecisionCard({
               {activeCuts?.map((cut, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: These are two fixed threshold slots, which may coincide.
                 <g key={i}>
-                  <line
-                    x1={cut * 720}
-                    x2={cut * 720}
-                    y1="0"
-                    y2="150"
-                    className="cut-line"
-                  />
+                  <line x1={cut * 720} x2={cut * 720} y1="0" y2="150" className="cut-line" />
                   <line
                     x1={cut * 720}
                     x2={cut * 720}
@@ -693,12 +583,8 @@ function DecisionCard({
             </svg>
             {[0, 1].map((i) => (
               <label className="consumption-slider" key={i}>
-                {chooseModel(
-                  models,
-                  qualities,
-                  levels[i],
-                  state.config.expected_output,
-                )?.upstream ?? `Niveau ${i + 1}`}{" "}
+                {chooseModel(models, qualities, levels[i], state.config.expected_output)
+                  ?.upstream ?? `Niveau ${i + 1}`}{" "}
                 jusqu’à{" "}
                 <input
                   aria-label={`${chooseModel(models, qualities, levels[i], state.config.expected_output)?.upstream ?? `Niveau ${i + 1}`} jusqu’à`}
@@ -725,8 +611,7 @@ function DecisionCard({
               ) : (
                 <>
                   <b>{count(effect.changed)}</b>{" "}
-                  {effect.changed > 1 ? "changeraient" : "changerait"} de
-                  modèle, soit{" "}
+                  {effect.changed > 1 ? "changeraient" : "changerait"} de modèle, soit{" "}
                   <b>
                     {effect.difference == null
                       ? "Non mesuré"
@@ -735,16 +620,13 @@ function DecisionCard({
                   estimés, suites d’outils comprises.
                 </>
               )}
-              {changed && effect?.unmeasured
-                ? ` · ${effect.unmeasured} sans mesure`
-                : ""}
+              {changed && effect?.unmeasured ? ` · ${effect.unmeasured} sans mesure` : ""}
             </p>
           </>
         )}
         <p className="muted">
-          {count(rows.length - scored.length)} sans score ; les suites d’outils
-          gardent le modèle de leur session. Simulation seulement : les réglages
-          ne changent pas.
+          {count(rows.length - scored.length)} sans score ; les suites d’outils gardent le modèle de
+          leur session. Simulation seulement : les réglages ne changent pas.
         </p>
       </section>
     </>

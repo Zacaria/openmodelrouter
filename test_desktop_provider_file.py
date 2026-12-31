@@ -43,9 +43,7 @@ class ProviderFileTest(unittest.TestCase):
         expected["decider"]["consent"] = False
         self.assertEqual(json.loads(self.path.read_text()), expected)
         self.assertNotIn("secret-canary", self.path.read_text())
-        self.assertEqual(
-            state["config_file"], {"path": str(self.path), "status": "synced"}
-        )
+        self.assertEqual(state["config_file"], {"path": str(self.path), "status": "synced"})
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
     def test_manual_edit_loads_effectively_and_survives_restart(self):
@@ -57,9 +55,7 @@ class ProviderFileTest(unittest.TestCase):
         self.assertEqual(state["revision"], 1)
         direct = state["catalogue"][3]["id"]
         self.assertEqual(
-            self.runtime.select({"model": direct}, "chat", None, {}, None, 0)[1][
-                "model"
-            ],
+            self.runtime.select({"model": direct}, "chat", None, {}, None, 0)[1]["model"],
             "vendor/model:exact",
         )
         self.assertEqual(Runtime(self.directory, "x" * 48).config, config)
@@ -241,14 +237,10 @@ class ProviderFileTest(unittest.TestCase):
                 runtime.secrets = {}
                 runtime.secrets = {identity: "synthetic-vault-canary"}
                 self.write(changed)
-                with self.assertRaisesRegex(
-                    ValueError, "credential_destination_changed"
-                ):
+                with self.assertRaisesRegex(ValueError, "credential_destination_changed"):
                     runtime.reload_config(runtime.revision)
                 self.assertEqual(runtime.config["connections"], [])
-                with self.assertRaisesRegex(
-                    ValueError, "credential_destination_changed"
-                ):
+                with self.assertRaisesRegex(ValueError, "credential_destination_changed"):
                     runtime.save_config(changed, runtime.revision)
                 self.write(default_config())
         # A file changed while closed must also be rejected before vault restoration.
@@ -256,9 +248,7 @@ class ProviderFileTest(unittest.TestCase):
         resumed = Runtime(self.directory, "x" * 48)
         self.assertEqual(resumed.config["connections"], [])
         self.assertEqual(resumed.snapshot()["config_file"]["status"], "invalid")
-        self.assertNotIn(
-            "synthetic-vault-canary", (self.directory / "config.json").read_text()
-        )
+        self.assertNotIn("synthetic-vault-canary", (self.directory / "config.json").read_text())
         self.assertNotIn("connection_destinations", self.path.read_text())
         # Restoring the exact original destination is still supported.
         self.write(config)
@@ -282,9 +272,7 @@ class ProviderFileTest(unittest.TestCase):
         route = self.runtime.select({"model": route_id}, "chat", None, row, None, 0)[1]
         self.assertEqual(route["model"], "~openai/gpt-sol-latest")
         self.assertEqual(row["decision_ms"], 0)
-        with patch.object(
-            self.runtime, "api", return_value={"data": [{"id": model["upstream"]}]}
-        ):
+        with patch.object(self.runtime, "api", return_value={"data": [{"id": model["upstream"]}]}):
             self.assertEqual(
                 self.runtime.discover(config["connections"][0]["id"]),
                 ["~openai/gpt-sol-latest"],
@@ -297,10 +285,7 @@ class ProviderFileTest(unittest.TestCase):
         conn = config["connections"][0]
         template = conn["models"][0]
         # OpenRouter observed: 454 IDs; go past the former discovery slice of 500 too.
-        conn["models"] = [
-            {**template, "id": str(uuid.uuid4()), "upstream": f"vendor/model-{i}"}
-            for i in range(601)
-        ]
+        conn["models"] = [{**template, "id": str(uuid.uuid4()), "upstream": f"vendor/model-{i}"} for i in range(601)]
         self.write(config)
         state = self.runtime.reload_config(0)
         self.assertEqual(len(state["catalogue"]), 604)
@@ -373,18 +358,14 @@ class ProviderFileSidecarTest(unittest.TestCase):
                 stdin.write(json.dumps(request) + "\n")
                 stdin.flush()
                 response = queue.Queue()
-                threading.Thread(
-                    target=lambda: response.put(stdout.readline()), daemon=True
-                ).start()
+                threading.Thread(target=lambda: response.put(stdout.readline()), daemon=True).start()
                 line = response.get(timeout=5)
                 self.assertTrue(line, "sidecar closed unexpectedly")
                 return json.loads(line)
 
             try:
                 yield ipc
-                self.assertEqual(
-                    ipc({"command": "shutdown", "force": False}), {"ok": True}
-                )
+                self.assertEqual(ipc({"command": "shutdown", "force": False}), {"ok": True})
                 self.assertEqual(process.wait(timeout=5), 0)
             finally:
                 if process.poll() is None:
@@ -422,9 +403,7 @@ class ProviderFileSidecarTest(unittest.TestCase):
                         "values": {identity: "synthetic-old-vault-canary"},
                     }
                 )
-                config["connections"][0]["url"] = (
-                    f"http://127.0.0.1:{server.server_port}/v1"
-                )
+                config["connections"][0]["url"] = f"http://127.0.0.1:{server.server_port}/v1"
                 path.write_text(json.dumps(config))
                 self.assertEqual(
                     ipc({"command": "save_config", "source": "file", "revision": 2}),

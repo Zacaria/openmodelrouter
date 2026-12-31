@@ -19,9 +19,7 @@ if os.environ.get("OMR_NATIVE_REPLAY_CONSENT") != "1":
 evidence = Path(os.environ["OMR_EVIDENCE"])
 evidence.mkdir(parents=True, exist_ok=True)
 options = webdriver.common.options.ArgOptions()
-options.set_capability(
-    "tauri:options", {"application": str(Path(os.environ["OMR_TEST_APP"]).resolve())}
-)
+options.set_capability("tauri:options", {"application": str(Path(os.environ["OMR_TEST_APP"]).resolve())})
 options.set_capability("browserName", "wry")
 driver = webdriver.Remote(
     command_executor=f"http://127.0.0.1:{os.environ.get('OMR_TEST_DRIVER_PORT', '4444')}",
@@ -83,20 +81,15 @@ try:
     button("Stratégies natives")
     check(
         "real native page and explicit unavailable clients",
-        "Nouvelle session Codex" in text()
-        and "préservation des outils et délégation non qualifiées" in text(),
+        "Nouvelle session Codex" in text() and "préservation des outils et délégation non qualifiées" in text(),
     )
-    disabled = driver.find_element(
-        By.XPATH, "//button[normalize-space(.)='Connecter une session isolée']"
-    )
+    disabled = driver.find_element(By.XPATH, "//button[normalize-space(.)='Connecter une session isolée']")
     check("connect disabled without consent", not disabled.is_enabled())
     screen("01-native-disconnected")
-    driver.find_element(
-        By.CSS_SELECTOR, "textarea[aria-label='Instructions de session']"
-    ).send_keys("Answer in French. Each final response must start exactly RAPPORT:.")
-    context = driver.find_element(
-        By.CSS_SELECTOR, "textarea[aria-label='Contexte natif']"
+    driver.find_element(By.CSS_SELECTOR, "textarea[aria-label='Instructions de session']").send_keys(
+        "Answer in French. Each final response must start exactly RAPPORT:."
     )
+    context = driver.find_element(By.CSS_SELECTOR, "textarea[aria-label='Contexte natif']")
     context.send_keys("Public synthetic UI fixture GREEN-FOX-73. Required tag HEAVY.")
     driver.find_element(By.CSS_SELECTOR, "button[role='switch']").click()
     button("Connecter une session isolée")
@@ -105,9 +98,7 @@ try:
         "UI connects a new real native session",
         s["native"]["status"] == "ready" and not s["native"]["error"],
     )
-    prompt = driver.find_element(
-        By.CSS_SELECTOR, "textarea[aria-label='Instruction native']"
-    )
+    prompt = driver.find_element(By.CSS_SELECTOR, "textarea[aria-label='Instruction native']")
     prompt.send_keys(
         "For this session answer in French with prefix RAPPORT:. Call read_context once and repeat its fixture and tag. Do not use other tools."
     )
@@ -118,20 +109,14 @@ try:
         "GREEN-FOX-73" in text() and s["receipts"][-1]["status"] == "completed",
     )
     prompt.clear()
-    prompt.send_keys(
-        "Without tools, recall our fixture and tag with the required prefix."
-    )
+    prompt.send_keys("Without tools, recall our fixture and tag with the required prefix.")
     select = Select(
         driver.find_element(
             By.XPATH,
             "//label[span[normalize-space(.)='Modèle du prochain changement']]//select",
         )
     )
-    target = (
-        "gpt-6-luna"
-        if "gpt-6-luna" in s["native"]["models"]
-        else s["native"]["models"][-1]
-    )
+    target = "gpt-6-luna" if "gpt-6-luna" in s["native"]["models"] else s["native"]["models"][-1]
     select.select_by_value(target)
     button("Changer et envoyer")
     s = finished()
@@ -153,17 +138,14 @@ try:
     s = finished()
     check(
         "UI delegation completed one native child",
-        s["receipts"][-1]["native"]["completed_children"] == 1
-        and "GREEN-FOX-73" in text(),
+        s["receipts"][-1]["native"]["completed_children"] == 1 and "GREEN-FOX-73" in text(),
     )
     screen("02-native-ready")
     driver.execute_script("window.scrollTo(0,document.body.scrollHeight)")
     time.sleep(0.25)
     driver.save_screenshot(str(evidence / "02b-native-result.png"))
     prompt.clear()
-    prompt.send_keys(
-        "List 200 detailed synthetic alphabet sorting exercises. Do not use tools."
-    )
+    prompt.send_keys("List 200 detailed synthetic alphabet sorting exercises. Do not use tools.")
     button("Continuer sans changer")
     wait.until(lambda _: state()["native"]["active"])
     button("Demander l’annulation")
@@ -184,9 +166,7 @@ try:
         "contextCompaction" in text() and "Non mesurés · aucun gain présumé" in text(),
     )
     screen("03-native-inspector")
-    driver.execute_script(
-        "const d=document.querySelector('[role=dialog]');d.scrollTop=d.scrollHeight"
-    )
+    driver.execute_script("const d=document.querySelector('[role=dialog]');d.scrollTop=d.scrollHeight")
     time.sleep(0.25)
     driver.save_screenshot(str(evidence / "03b-native-costs.png"))
     button("Fermer")
@@ -196,9 +176,7 @@ try:
     screen("04-native-small")
     check(
         "small native screen has no horizontal overflow",
-        driver.execute_script(
-            "return document.documentElement.scrollWidth <= innerWidth"
-        ),
+        driver.execute_script("return document.documentElement.scrollWidth <= innerWidth"),
     )
     button("Fermer et effacer la session")
     s = finished()

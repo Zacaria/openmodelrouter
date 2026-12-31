@@ -20,16 +20,29 @@ export async function subscriptionAction(request: {
     });
     frame({ credentials });
   } else if (request.action === "codex_refresh" && request.credentials) {
-    frame({ credentials: await refreshOAuthToken("openai-codex", request.credentials, AbortSignal.timeout(25_000)) });
+    frame({
+      credentials: await refreshOAuthToken(
+        "openai-codex",
+        request.credentials,
+        AbortSignal.timeout(25_000),
+      ),
+    });
   } else if (request.action === "codex_catalogue" && request.credentials) {
     let fetched = false;
     const catalogue = await fetchCodexModels({
-      accessToken: request.credentials.access, accountId: request.credentials.accountId as string | undefined,
-      baseUrl: "https://chatgpt.com/backend-api", paths: ["/codex/models"],
+      accessToken: request.credentials.access,
+      accountId: request.credentials.accountId as string | undefined,
+      baseUrl: "https://chatgpt.com/backend-api",
+      paths: ["/codex/models"],
       signal: AbortSignal.timeout(20_000),
       fetchFn: async (input, init) => {
         const url = new URL(input instanceof Request ? input.url : String(input));
-        if (fetched || url.origin !== "https://chatgpt.com" || url.pathname !== "/backend-api/codex/models") throw new Error();
+        if (
+          fetched ||
+          url.origin !== "https://chatgpt.com" ||
+          url.pathname !== "/backend-api/codex/models"
+        )
+          throw new Error();
         fetched = true;
         return fetch(input, { ...init, redirect: "manual" });
       },

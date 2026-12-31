@@ -21,7 +21,8 @@ class DesktopBoundariesTest(unittest.TestCase):
                 "-c",
                 "from desktop_engine import validate_config,default_config; c=default_config(); c['secret']='canary'; validate_config(c)",
             ],
-            capture_output=True, check=False,
+            capture_output=True,
+            check=False,
         )
         self.assertNotEqual(result.returncode, 0)
 
@@ -34,9 +35,7 @@ class DesktopBoundariesTest(unittest.TestCase):
                 {"role": "assistant", "content": [{"type": "tool_use", "id": "a"}]},
                 {
                     "role": "user",
-                    "content": [
-                        {"type": "tool_result", "tool_use_id": "a", "content": "result"}
-                    ],
+                    "content": [{"type": "tool_result", "tool_use_id": "a", "content": "result"}],
                 },
             ]
         }
@@ -45,8 +44,8 @@ class DesktopBoundariesTest(unittest.TestCase):
         self.assertLessEqual(metadata["total_estimated_tokens"], config["total_tokens"])
         config["max_messages"] = 2
         context, metadata = decision_context(data, config, [])
-        self.assertEqual(context['messages'], [data['messages'][0]])
-        self.assertTrue(metadata['clipped'])
+        self.assertEqual(context["messages"], [data["messages"][0]])
+        self.assertTrue(metadata["clipped"])
 
     def test_no_switch_for_tiny_saving_and_no_quality_fallback(self):
         with tempfile.TemporaryDirectory() as d:
@@ -128,9 +127,7 @@ class DesktopBoundariesTest(unittest.TestCase):
                 runtime.select(
                     {
                         "model": "omr/economy",
-                        "messages": [
-                            {"role": "user", "content": "private-request-canary"}
-                        ],
+                        "messages": [{"role": "user", "content": "private-request-canary"}],
                     },
                     "chat",
                     None,
@@ -138,9 +135,7 @@ class DesktopBoundariesTest(unittest.TestCase):
                     threading.Event(),
                     time.monotonic() + 2,
                 )
-            self.assertEqual(
-                row["decision_usage"], {"input_tokens": 11, "output_tokens": 2}
-            )
+            self.assertEqual(row["decision_usage"], {"input_tokens": 11, "output_tokens": 2})
             runtime.record(row)
             self.assertNotIn("private-", Path(d, "receipts.jsonl").read_text())
 

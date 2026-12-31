@@ -83,8 +83,7 @@ export function Inspector({
         <Badge>{plural(matching.length, "demande")}</Badge>
       </div>
       <p className="muted">
-        Retrouvez les décisions, mesures et erreurs, sans conserver vos messages
-        ni les réponses.
+        Retrouvez les décisions, mesures et erreurs, sans conserver vos messages ni les réponses.
       </p>
       <fieldset className="inspector-filter">
         <legend>État des demandes</legend>
@@ -152,10 +151,10 @@ export function Inspector({
                   <span>
                     <b>{row.model_requested ?? "Modèle non sélectionné"}</b>
                     <small>
-                      {new Date(row.timestamp * 1000).toLocaleTimeString(
-                        "fr-FR",
-                        { hour: "2-digit", minute: "2-digit" },
-                      )}{" "}
+                      {new Date(row.timestamp * 1000).toLocaleTimeString("fr-FR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
                       ·{" "}
                       {row.mode === "direct"
                         ? "Direct"

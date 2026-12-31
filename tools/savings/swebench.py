@@ -24,6 +24,7 @@ report scores every trial (Harbor verifier reward 1.0), prices it from Langfuse,
 solve rate and the mean cost per trial, plus two lists: tasks Luna solved in both attempts, and tasks Sol solved
 in both attempts while Terra solved neither.
 """
+
 import argparse
 import json
 import os
@@ -46,7 +47,9 @@ TIERS = ("<15 min fix", "15 min - 1 hour", "1-4 hours", ">4 hours")
 SAMPLED = {"<15 min fix": 15, "15 min - 1 hour": 15}  # the other tiers are taken whole
 ATTEMPTS = 2
 DOCKER_DISK = os.environ.get("OMR_DOCKER_DISK", "/")  # filesystem that holds the Docker data-root
-MAX_USED_GB = float(os.environ.get("OMR_MAX_USED_GB", "240"))  # drive stops before a job past this much used on DOCKER_DISK
+MAX_USED_GB = float(
+    os.environ.get("OMR_MAX_USED_GB", "240")
+)  # drive stops before a job past this much used on DOCKER_DISK
 
 
 def tier(task_dir):
@@ -68,8 +71,10 @@ def select(args):
         names = sorted(rng.sample(by_tier[t], SAMPLED[t])) if t in SAMPLED else by_tier[t]
         chosen += [(name, t) for name in names]
     args.out.write_text("".join(f"{name}\t{t}\n" for name, t in chosen))
-    print(json.dumps({t: f"{sum(1 for _, x in chosen if x == t)} of {len(by_tier[t])}" for t in TIERS}),
-          f"seed {args.seed} -> {args.out}")
+    print(
+        json.dumps({t: f"{sum(1 for _, x in chosen if x == t)} of {len(by_tier[t])}" for t in TIERS}),
+        f"seed {args.seed} -> {args.out}",
+    )
 
 
 def interleaved(rows):
@@ -85,14 +90,19 @@ def finished(job):
     """Both attempts ran to a verdict. A trial whose environment never built (registry timeout) or that was
     cancelled (run stopped from outside) says nothing about the model."""
     trials = [json.loads(t.read_text()).get("exception_info") or {} for t in job.glob("*/result.json")]
-    no_verdict = any(e.get("exception_type") == "CancelledError"
-                     or "Docker compose command failed" in (e.get("exception_message") or "") for e in trials)
+    no_verdict = any(
+        e.get("exception_type") == "CancelledError"
+        or "Docker compose command failed" in (e.get("exception_message") or "")
+        for e in trials
+    )
     return (job / "result.json").exists() and len(trials) >= ATTEMPTS and not no_verdict
 
 
 def quota(path):
     if not path.exists():
-        out = subprocess.run([sys.executable, "-I", str(HERE / "quota.py")], capture_output=True, text=True, check=False)
+        out = subprocess.run(
+            [sys.executable, "-I", str(HERE / "quota.py")], capture_output=True, text=True, check=False
+        )
         headers = json.loads(out.stdout) if out.returncode == 0 else {"error": out.stderr[-300:]}
         keep = {k: v for k, v in headers.items() if k.endswith("used-percent") or "window" in k or k == "error"}
         path.write_text(json.dumps({"at": datetime.now(UTC).isoformat(), **keep}, indent=1) + "\n")
@@ -111,11 +121,15 @@ def base_image(task_dir):
 def remove_images(task_dir):
     """The task's SWE-bench base image and Harbor's compose build `<task>__<session>__env-main` (in case Harbor left
     it), then dangling layers."""
-    built = subprocess.run(["docker", "images", "--format", "{{.Repository}}"], capture_output=True,
-                           text=True, check=False).stdout.split()
+    built = subprocess.run(
+        ["docker", "images", "--format", "{{.Repository}}"], capture_output=True, text=True, check=False
+    ).stdout.split()
     task = task_dir.name.lower()
-    images = [i for i in [base_image(task_dir)] + [b for b in built if b.startswith(task + "__")
-                                                   and b.endswith("__env-main")] if i]
+    images = [
+        i
+        for i in [base_image(task_dir)] + [b for b in built if b.startswith(task + "__") and b.endswith("__env-main")]
+        if i
+    ]
     if images:
         subprocess.run(["docker", "rmi", *images], capture_output=True, check=False)
     subprocess.run(["docker", "image", "prune", "-f"], capture_output=True, check=False)
@@ -127,6 +141,7 @@ def export(state, arm, creds):
     """Send the job's receipts to Langfuse. A Langfuse error does not stop the run: the offset file keeps what is
     still pending, and report sends it again."""
     import omr_langfuse
+
     receipts = state / "receipts.jsonl"
     if not receipts.exists():
         return None
@@ -141,6 +156,7 @@ def export(state, arm, creds):
 
 def drive(args):
     import omr_langfuse
+
     creds = omr_langfuse.load_credentials()
     args.runs.mkdir(parents=True, exist_ok=True)
     quota(args.runs / "quota-before.json")
@@ -152,8 +168,10 @@ def drive(args):
                 continue
             used_gb = shutil.disk_usage(DOCKER_DISK).used / 2**30
             if used_gb > MAX_USED_GB:
-                note = (f"[{datetime.now():%H:%M}] stop before {arm} {name}: {DOCKER_DISK} has {used_gb:.0f} GB used"
-                        f" (> {MAX_USED_GB})")
+                note = (
+                    f"[{datetime.now():%H:%M}] stop before {arm} {name}: {DOCKER_DISK} has {used_gb:.0f} GB used"
+                    f" (> {MAX_USED_GB})"
+                )
                 (args.runs / "STOPPED-disk").write_text(note + "\n")
                 print(note, flush=True)
                 sys.exit(3)
@@ -167,9 +185,27 @@ def drive(args):
             listing.parent.mkdir(exist_ok=True)
             listing.write_text(name + "\n")
             print(f"[{datetime.now():%H:%M}] {arm} {name}", flush=True)
-            subprocess.run([sys.executable, str(HERE / "tbench.py"), "run", arm, str(state), str(job.parent),
-                            "--dataset", str(args.dataset), "--tasks", str(listing), "--name", name,
-                            "--attempts", str(ATTEMPTS), "-n", str(concurrency(args.runs))], check=False)
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(HERE / "tbench.py"),
+                    "run",
+                    arm,
+                    str(state),
+                    str(job.parent),
+                    "--dataset",
+                    str(args.dataset),
+                    "--tasks",
+                    str(listing),
+                    "--name",
+                    name,
+                    "--attempts",
+                    str(ATTEMPTS),
+                    "-n",
+                    str(concurrency(args.runs)),
+                ],
+                check=False,
+            )
             print(" ", export(state, arm, creds), flush=True)
         remove_images(args.dataset / name)
     quota(args.runs / "quota-after.json")
@@ -186,7 +222,7 @@ def cached_share(codex):
 
 
 def back_to_sol(upstreams):
-    return sum(bool(a) and '-sol' not in a and bool(b) and '-sol' in b for a, b in zip(upstreams, upstreams[1:]))  # noqa: RUF007 -- retain slicing semantics for the supplied sequence
+    return sum(bool(a) and "-sol" not in a and bool(b) and "-sol" in b for a, b in zip(upstreams, upstreams[1:]))  # noqa: RUF007 -- retain slicing semantics for the supplied sequence
 
 
 def receipt_stats(receipts, models):
@@ -200,6 +236,7 @@ def arm_rows(runs, arm, tiers, creds):
     import tbench_report
 
     import omr_langfuse
+
     rows, receipts, models = [], [], {}
     for job in sorted((runs / "jobs" / arm).iterdir()):
         if not finished(job):
@@ -212,8 +249,14 @@ def arm_rows(runs, arm, tiers, creds):
         if (state / "receipts.jsonl").exists():
             receipts += [json.loads(line) for line in (state / "receipts.jsonl").read_text().splitlines()]
         for r, path in zip(tbench_report.trials(job), sorted(job.glob("*/result.json"))):
-            rows.append(dict(r, tier=tiers[r["task"]], started_at=r["window"][0][:16],
-                             cached_input=cached_share(path.parent / "agent" / "codex.txt")))
+            rows.append(
+                dict(
+                    r,
+                    tier=tiers[r["task"]],
+                    started_at=r["window"][0][:16],
+                    cached_input=cached_share(path.parent / "agent" / "codex.txt"),
+                )
+            )
     by_session = {}
     for receipt in receipts:
         by_session.setdefault(receipt.get("session"), []).append(receipt)
@@ -223,59 +266,113 @@ def arm_rows(runs, arm, tiers, creds):
     until = max(r["window"][1] for r in rows).replace("+00:00", "Z")
     generations = {g["id"]: g for g in omr_langfuse.fetch_generations(creds, since, until, f"omr-swev-{arm}")}
     missing, orphans = tbench_report.attach_costs(rows, receipts, models, generations)
-    return rows, {"langfuse_environment": f"omr-swev-{arm}", "window": [since, until],
-                  "receipts_not_in_langfuse": missing, "receipts_without_trial": orphans}
+    return rows, {
+        "langfuse_environment": f"omr-swev-{arm}",
+        "window": [since, until],
+        "receipts_not_in_langfuse": missing,
+        "receipts_without_trial": orphans,
+    }
 
 
 def summary(rows):
     trials = len(rows)
-    return {"trials": trials, "solved": sum(r["solved"] for r in rows),
-            "solve_rate": round(sum(r["solved"] for r in rows) / trials, 3) if trials else None,
-            "mean_usd": round(sum(r["usd"] for r in rows) / trials, 4) if trials else None,
-            "usd": round(sum(r["usd"] for r in rows), 4), "requests": sum(r["requests"] for r in rows),
-            "exceptions": dict(Counter(r["exception"] for r in rows if r["exception"]))}
+    return {
+        "trials": trials,
+        "solved": sum(r["solved"] for r in rows),
+        "solve_rate": round(sum(r["solved"] for r in rows) / trials, 3) if trials else None,
+        "mean_usd": round(sum(r["usd"] for r in rows) / trials, 4) if trials else None,
+        "usd": round(sum(r["usd"] for r in rows), 4),
+        "requests": sum(r["requests"] for r in rows),
+        "exceptions": dict(Counter(r["exception"] for r in rows if r["exception"])),
+    }
 
 
 def report(args):
     import omr_langfuse
+
     creds = omr_langfuse.load_credentials()
     tiers = {name: t for name, t in read_list(HERE / "swebench-tiers.txt")}
     arms, meta = {}, {}
     for arm in args.arms.split(","):
         arms[arm], meta[arm] = arm_rows(args.runs, arm, tiers, creds)
-    complete = set.intersection(*({r["task"] for r in rows if sum(x["task"] == r["task"] for x in rows) >= ATTEMPTS}
-                                  for rows in arms.values()))
+    complete = set.intersection(
+        *({r["task"] for r in rows if sum(x["task"] == r["task"] for x in rows) >= ATTEMPTS} for rows in arms.values())
+    )
     per_task = {}
     for arm, rows in arms.items():
         for r in rows:
             if r["task"] in complete:
                 per_task.setdefault(r["task"], {"tier": tiers[r["task"]]}).setdefault(arm, []).append(
-                    {k: r[k] for k in ("started_at", "solved", "usd", "requests", "cached_input", "exception",
-                                       "agent_seconds")})
-    table = {t: {arm: summary([r for r in rows if r["tier"] == t and r["task"] in complete])
-                 for arm, rows in arms.items()} for t in TIERS}
+                    {
+                        k: r[k]
+                        for k in (
+                            "started_at",
+                            "solved",
+                            "usd",
+                            "requests",
+                            "cached_input",
+                            "exception",
+                            "agent_seconds",
+                        )
+                    }
+                )
+    table = {
+        t: {arm: summary([r for r in rows if r["tier"] == t and r["task"] in complete]) for arm, rows in arms.items()}
+        for t in TIERS
+    }
     table["all"] = {arm: summary([r for r in rows if r["task"] in complete]) for arm, rows in arms.items()}
     wins = lambda task, arm: sum(x["solved"] for x in per_task[task].get(arm, []))
     luna_enough = sorted(t for t in per_task if wins(t, "luna") == ATTEMPTS)
     sol_only = sorted(t for t in per_task if wins(t, "sol") == ATTEMPTS and wins(t, "terra") == 0)
-    quota_files = {k: json.loads((args.runs / f"quota-{k}.json").read_text())
-                   for k in ("before", "after") if (args.runs / f"quota-{k}.json").exists()}
-    result = {"benchmark": "swebench-verified@1.0 (Harbor verifiers), human-time tiers from SWE-bench `difficulty`",
-              "attempts_per_arm": ATTEMPTS, "tasks_complete": len(complete), "tasks_listed": len(tiers),
-              "quota": quota_files, "langfuse": meta, "by_tier": table,
-              "luna_enough": luna_enough, "sol_only": sol_only,
-              "tasks": dict(sorted(per_task.items()))}
+    quota_files = {
+        k: json.loads((args.runs / f"quota-{k}.json").read_text())
+        for k in ("before", "after")
+        if (args.runs / f"quota-{k}.json").exists()
+    }
+    result = {
+        "benchmark": "swebench-verified@1.0 (Harbor verifiers), human-time tiers from SWE-bench `difficulty`",
+        "attempts_per_arm": ATTEMPTS,
+        "tasks_complete": len(complete),
+        "tasks_listed": len(tiers),
+        "quota": quota_files,
+        "langfuse": meta,
+        "by_tier": table,
+        "luna_enough": luna_enough,
+        "sol_only": sol_only,
+        "tasks": dict(sorted(per_task.items())),
+    }
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     (HERE / "swebench-luna-enough.txt").write_text("".join(t + "\n" for t in luna_enough))
     (HERE / "swebench-sol-only.txt").write_text("".join(t + "\n" for t in sol_only))
-    print(json.dumps({"tasks_complete": len(complete), "by_tier": {t: {a: (v["solved"], v["trials"], v["mean_usd"])
-                      for a, v in arms_.items()} for t, arms_ in table.items()},
-                      "luna_enough": len(luna_enough), "sol_only": len(sol_only)}, indent=1))
+    print(
+        json.dumps(
+            {
+                "tasks_complete": len(complete),
+                "by_tier": {
+                    t: {a: (v["solved"], v["trials"], v["mean_usd"]) for a, v in arms_.items()}
+                    for t, arms_ in table.items()
+                },
+                "luna_enough": len(luna_enough),
+                "sol_only": len(sol_only),
+            },
+            indent=1,
+        )
+    )
 
 
 def delegation_data(baseline, rows, tiers, selected, arm):
-    fields = ("started_at", "solved", "usd", "requests", "requests_by_model", "back_to_sol", "reasons",
-              "cached_input", "exception", "agent_seconds")
+    fields = (
+        "started_at",
+        "solved",
+        "usd",
+        "requests",
+        "requests_by_model",
+        "back_to_sol",
+        "reasons",
+        "cached_input",
+        "exception",
+        "agent_seconds",
+    )
     tasks = {}
     for row in rows:
         task = row["task"]
@@ -291,12 +388,15 @@ def delegation_data(baseline, rows, tiers, selected, arm):
     for side in ("sol", arm):
         trials = [trial for task in tasks.values() for trial in task[side]]
         usd = sum(t["usd"] for t in trials)
-        total = {"trials": len(trials), "solved": sum(t["solved"] for t in trials),
-                 "usd": round(usd, 4), "mean_usd": round(usd / len(trials), 4) if trials else None}
+        total = {
+            "trials": len(trials),
+            "solved": sum(t["solved"] for t in trials),
+            "usd": round(usd, 4),
+            "mean_usd": round(usd / len(trials), 4) if trials else None,
+        }
         if side == arm:
             requests = sum(t["requests"] for t in trials)
-            terra = sum(n for t in trials for model, n in t["requests_by_model"].items()
-                        if model and "-terra" in model)
+            terra = sum(n for t in trials for model, n in t["requests_by_model"].items() if model and "-terra" in model)
             total.update(requests=requests, terra_share=round(terra / requests, 2) if requests else None)
         totals[side] = total
     return tasks, totals
@@ -305,30 +405,53 @@ def delegation_data(baseline, rows, tiers, selected, arm):
 def delegation(args):
     import omr_langfuse
     from tools import results
+
     campaign, rows = results.load(args.baseline)
     baseline = {"quota": campaign["quota"], "tasks": {}}
     for row in results.counted(rows):
         if row["arm"] != "sol":
             continue
         task = baseline["tasks"].setdefault(row["task"], {"sol": []})
-        task["sol"].append({"started_at": row["started_at"][:16] if row["started_at"] else None,
-                            "solved": row["solved"], "usd": row["usd"], "requests": row["requests"],
-                            "cached_input": row["details"].get("cached_input"), "exception": row["error"],
-                            "agent_seconds": row["duration_s"]})
+        task["sol"].append(
+            {
+                "started_at": row["started_at"][:16] if row["started_at"] else None,
+                "solved": row["solved"],
+                "usd": row["usd"],
+                "requests": row["requests"],
+                "cached_input": row["details"].get("cached_input"),
+                "exception": row["error"],
+                "agent_seconds": row["duration_s"],
+            }
+        )
     tiers = {name: t for name, t in read_list(HERE / "swebench-tiers.txt")}
     selected = {line.split("\t")[0] for line in args.tasks.read_text().splitlines() if line.strip()}
     rows, meta = arm_rows(args.runs, args.arm, tiers, omr_langfuse.load_credentials())
     tasks, totals = delegation_data(baseline["tasks"], rows, tiers, selected, args.arm)
-    quota_files = {k: json.loads((args.runs / f"quota-{k}.json").read_text())
-                   for k in ("before", "after") if (args.runs / f"quota-{k}.json").exists()}
-    result = {"benchmark": "swebench-verified@1.0 (Harbor verifiers), human-time tiers from SWE-bench `difficulty`",
-              "arm": args.arm, "langfuse": meta, "quota": {"baseline": baseline["quota"], "run": quota_files},
-              "tasks": tasks, "totals": totals}
+    quota_files = {
+        k: json.loads((args.runs / f"quota-{k}.json").read_text())
+        for k in ("before", "after")
+        if (args.runs / f"quota-{k}.json").exists()
+    }
+    result = {
+        "benchmark": "swebench-verified@1.0 (Harbor verifiers), human-time tiers from SWE-bench `difficulty`",
+        "arm": args.arm,
+        "langfuse": meta,
+        "quota": {"baseline": baseline["quota"], "run": quota_files},
+        "tasks": tasks,
+        "totals": totals,
+    }
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     for name, task in tasks.items():
-        print(name, " ".join(f"{side}: {sum(t['solved'] for t in task[side])}/{len(task[side])} "
-                             f"mean ${sum(t['usd'] for t in task[side]) / len(task[side]):.4f}"
-                             if task[side] else f"{side}: 0/0 mean n/a" for side in ("sol", args.arm)))
+        print(
+            name,
+            " ".join(
+                f"{side}: {sum(t['solved'] for t in task[side])}/{len(task[side])} "
+                f"mean ${sum(t['usd'] for t in task[side]) / len(task[side]):.4f}"
+                if task[side]
+                else f"{side}: 0/0 mean n/a"
+                for side in ("sol", args.arm)
+            ),
+        )
 
 
 def main():

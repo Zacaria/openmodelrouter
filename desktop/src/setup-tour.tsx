@@ -7,8 +7,7 @@ const KEY = "omr:setup-tour:v1";
 export const tourUnavailable =
   "Cette étape n’est pas accessible. Vos réglages sont conservés. Retrouvez « Visite guidée » dans Réglages › Aide et version.";
 type Progress = { open: boolean; step: number };
-export type TourPage =
-  "Fournisseurs" | "Profils & règles" | "État" | "Inspecteur";
+export type TourPage = "Fournisseurs" | "Profils & règles" | "État" | "Inspecteur";
 
 export function readTour(): Progress | null {
   try {
@@ -87,13 +86,8 @@ export function setupSteps(navigate: (page: TourPage) => void): Step[] {
   }));
 }
 
-export function tourEvent(event: {
-  type: string;
-  index: number;
-  status: string;
-}) {
-  const failed =
-    event.type === "error:target_not_found" || event.type === "error";
+export function tourEvent(event: { type: string; index: number; status: string }) {
+  const failed = event.type === "error:target_not_found" || event.type === "error";
   return {
     open: !failed && !["finished", "skipped"].includes(event.status),
     step: event.index,

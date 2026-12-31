@@ -11,6 +11,7 @@ unsolved, and its exception is listed. Every dollar comes from Langfuse: each re
 derived from the receipt's request id, so a generation maps to its trial through the receipt's session, which OMR
 stores as sha256(Codex thread id)[:16]; the thread id is in the trial's codex.txt. Nothing here prices a token.
 """
+
 import argparse
 import hashlib
 import json
@@ -32,19 +33,24 @@ def trials(job):
         codex = path.parent / "agent" / "codex.txt"
         thread = THREAD.search(codex.read_text()) if codex.exists() else None
         rewards = (result.get("verifier_result") or {}).get("rewards") or {}
-        yield {"task": result["task_name"], "solved": rewards.get("reward") == 1.0,
-               "exception": (result.get("exception_info") or {}).get("exception_type"),
-               "session": hashlib.sha256(thread.group(1).encode()).hexdigest()[:16] if thread else None,
-               "agent_seconds": seconds(result.get("agent_execution")),
-               "window": (result["started_at"], result["finished_at"])}
+        yield {
+            "task": result["task_name"],
+            "solved": rewards.get("reward") == 1.0,
+            "exception": (result.get("exception_info") or {}).get("exception_type"),
+            "session": hashlib.sha256(thread.group(1).encode()).hexdigest()[:16] if thread else None,
+            "agent_seconds": seconds(result.get("agent_execution")),
+            "window": (result["started_at"], result["finished_at"]),
+        }
 
 
 def seconds(phase):
     from datetime import datetime
+
     if not phase or not phase.get("finished_at"):
         return None
-    return round((datetime.fromisoformat(phase["finished_at"]) - datetime.fromisoformat(phase["started_at"]))
-                 .total_seconds())
+    return round(
+        (datetime.fromisoformat(phase["finished_at"]) - datetime.fromisoformat(phase["started_at"])).total_seconds()
+    )
 
 
 def label(receipt, models):
@@ -67,8 +73,11 @@ def attach_costs(rows, receipts, models, generations):
         row["requests_by_effort_sent"] = dict(Counter(str(r.get("effort_transmitted")) for r, _ in pairs))
         row["usd"] = round(sum((g or {}).get("totalCost") or 0.0 for _, g in pairs), 6)
         row["unpriced_requests"] = sum(1 for _, g in pairs if g is None or g.get("totalCost") is None)
-        row["failed_receipts"] = [{k: r.get(k) for k in ("request_id", "status", "error", "elapsed_ms", "ts")}
-                                  for r, _ in pairs if r.get("status") != "completed"]
+        row["failed_receipts"] = [
+            {k: r.get(k) for k in ("request_id", "status", "error", "elapsed_ms", "ts")}
+            for r, _ in pairs
+            if r.get("status") != "completed"
+        ]
         del row["session"], row["window"]
     return missing, sum(len(v) for v in by_session.values())
 
@@ -82,18 +91,28 @@ def series(runs, arm, n, creds, prefix="omr-tbench"):
     rows = list(trials(runs / "jobs" / f"{arm}-{n}"))
     since = min(r["window"][0] for r in rows)
     until = max(r["window"][1] for r in rows)
-    generations = {g["id"]: g for g in omr_langfuse.fetch_generations(
-        creds, since.replace("+00:00", "Z"), until.replace("+00:00", "Z"), f"{prefix}-{arm}")}
+    generations = {
+        g["id"]: g
+        for g in omr_langfuse.fetch_generations(
+            creds, since.replace("+00:00", "Z"), until.replace("+00:00", "Z"), f"{prefix}-{arm}"
+        )
+    }
     missing, orphans = attach_costs(rows, receipts, models, generations)
-    return {"series": n, "langfuse_environment": f"{prefix}-{arm}", "window": [since, until],
-            "solved": sum(r["solved"] for r in rows), "trials": len(rows),
-            "usd": round(sum(r["usd"] for r in rows), 6),
-            "requests": sum(r["requests"] for r in rows),
-            "requests_by_model": dict(sum((Counter(r["requests_by_model"]) for r in rows), Counter())),
-            "requests_by_effort_sent": dict(sum((Counter(r["requests_by_effort_sent"]) for r in rows), Counter())),
-            "receipts_not_in_langfuse": missing, "receipts_without_trial": orphans,
-            "exceptions": dict(Counter(r["exception"] for r in rows if r["exception"])),
-            "tasks": sorted(rows, key=lambda r: r["task"])}
+    return {
+        "series": n,
+        "langfuse_environment": f"{prefix}-{arm}",
+        "window": [since, until],
+        "solved": sum(r["solved"] for r in rows),
+        "trials": len(rows),
+        "usd": round(sum(r["usd"] for r in rows), 6),
+        "requests": sum(r["requests"] for r in rows),
+        "requests_by_model": dict(sum((Counter(r["requests_by_model"]) for r in rows), Counter())),
+        "requests_by_effort_sent": dict(sum((Counter(r["requests_by_effort_sent"]) for r in rows), Counter())),
+        "receipts_not_in_langfuse": missing,
+        "receipts_without_trial": orphans,
+        "exceptions": dict(Counter(r["exception"] for r in rows if r["exception"])),
+        "tasks": sorted(rows, key=lambda r: r["task"]),
+    }
 
 
 def main(argv=None):
@@ -109,10 +128,17 @@ def main(argv=None):
     for arm in args.arms.split(","):
         count = len(list((args.runs / "jobs").glob(f"{arm}-[0-9]*")))
         rows = [series(args.runs, arm, n, creds, args.environment_prefix) for n in range(1, count + 1)]
-        arms[arm] = {"solved": [s["solved"] for s in rows], "usd": [s["usd"] for s in rows],
-                     "mean_usd": round(sum(s["usd"] for s in rows) / max(len(rows), 1), 6), "series": rows}
-    result = {"benchmark": "terminal-bench@2.0 (Harbor verifiers)",
-              "tasks": args.tasks.read_text().split(), "arms": arms}
+        arms[arm] = {
+            "solved": [s["solved"] for s in rows],
+            "usd": [s["usd"] for s in rows],
+            "mean_usd": round(sum(s["usd"] for s in rows) / max(len(rows), 1), 6),
+            "series": rows,
+        }
+    result = {
+        "benchmark": "terminal-bench@2.0 (Harbor verifiers)",
+        "tasks": args.tasks.read_text().split(),
+        "arms": arms,
+    }
     args.out.write_text(json.dumps(result, indent=1) + "\n")
     print(json.dumps({arm: {k: v[k] for k in ("solved", "usd", "mean_usd")} for arm, v in arms.items()}, indent=1))
 

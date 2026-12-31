@@ -59,21 +59,20 @@ class InstalledBytesTest(unittest.TestCase):
             file = models / "tokenizer.json"
             file.write_bytes(b" " * (16 * 1024 * 1024 + 1))
             expected = hashlib.sha256(file.read_bytes()).hexdigest()
-            with patch.object(
-                replay, "PUBLIC_MODEL_FILES", {"tokenizer.json": expected}
-            ):
+            with patch.object(replay, "PUBLIC_MODEL_FILES", {"tokenizer.json": expected}):
                 rows = replay.inspect_state([root])
                 self.assertEqual(
-                    next(row for row in rows if row["name"].endswith("tokenizer.json"))[
-                        "kind"
-                    ],
+                    next(row for row in rows if row["name"].endswith("tokenizer.json"))["kind"],
                     "verified-public-checkpoint",
                 )
-                with patch.object(
-                    replay,
-                    "PUBLIC_MODEL_FILES",
-                    {"tokenizer.json": expected, "model_int8.onnx": "0" * 64},
-                ), self.assertRaises(ValueError):
+                with (
+                    patch.object(
+                        replay,
+                        "PUBLIC_MODEL_FILES",
+                        {"tokenizer.json": expected, "model_int8.onnx": "0" * 64},
+                    ),
+                    self.assertRaises(ValueError),
+                ):
                     replay.inspect_state([root])
                 unexpected = models / "receipts.jsonl"
                 unexpected.write_text("SYNTHETIC-REQUEST-CANARY")
@@ -87,9 +86,7 @@ class InstalledBytesTest(unittest.TestCase):
     def test_installed_app_and_sidecar_are_manifest_bytes_not_arbitrary_paths(self):
         from ci import windows_replay as replay
 
-        self.assertTrue(
-            hasattr(replay, "verify_installed"), "missing installed-byte verification"
-        )
+        self.assertTrue(hasattr(replay, "verify_installed"), "missing installed-byte verification")
         import hashlib
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -119,9 +116,7 @@ class InstalledBytesTest(unittest.TestCase):
     def test_only_target_metadata_is_scanned_and_transcripts_refused(self):
         from ci import windows_replay as replay
 
-        self.assertTrue(
-            hasattr(replay, "inspect_state"), "missing scoped state inspection"
-        )
+        self.assertTrue(hasattr(replay, "inspect_state"), "missing scoped state inspection")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "io.havesomecode.omr"
             root.mkdir()
@@ -190,9 +185,7 @@ class WebDriverProtocolTest(unittest.TestCase):
         try:
             view = WebView(server.server_port, 9222)
             view.button("Fournisseurs")
-            self.assertGreaterEqual(
-                sum(path.endswith("/enabled") for path, _ in calls), 2
-            )
+            self.assertGreaterEqual(sum(path.endswith("/enabled") for path, _ in calls), 2)
             view.fill("Nom de la connexion", "API synthétique locale")
             view.select("Qualité déclarée", "3")
             self.assertEqual(view.read("snapshot"), {"connections": []})
@@ -201,16 +194,9 @@ class WebDriverProtocolTest(unittest.TestCase):
                     view.read(command)
             caps = calls[0][1]["capabilities"]["alwaysMatch"]
             self.assertEqual(caps["browserName"], "webview2")
-            self.assertEqual(
-                caps["ms:edgeOptions"]["debuggerAddress"], "127.0.0.1:9222"
-            )
+            self.assertEqual(caps["ms:edgeOptions"]["debuggerAddress"], "127.0.0.1:9222")
             self.assertTrue(any(path.endswith("/value") and b["text"] == "\ue009a\ue003" for path, b in calls))
-            self.assertTrue(
-                any(
-                    path.endswith("/value") and b["text"] == "API synthétique locale"
-                    for path, b in calls
-                )
-            )
+            self.assertTrue(any(path.endswith("/value") and b["text"] == "API synthétique locale" for path, b in calls))
             scripts = [b["script"] for path, b in calls if "/execute/" in path]
             self.assertEqual(len(scripts), 1)
             self.assertNotIn("save_config", scripts[0])
@@ -224,9 +210,7 @@ class RoutingReplayTest(unittest.TestCase):
     def test_three_profiles_and_direct_against_real_source_gateway(self):
         from ci import windows_replay as replay
 
-        self.assertTrue(
-            hasattr(replay, "exercise_routes"), "missing real gateway routing replay"
-        )
+        self.assertTrue(hasattr(replay, "exercise_routes"), "missing real gateway routing replay")
         import copy
         import threading
         from http.server import ThreadingHTTPServer
@@ -245,9 +229,7 @@ class RoutingReplayTest(unittest.TestCase):
             config = default_config()
             c = connection()
             c["url"] = backend.url + "/v1"
-            c["models"].append(
-                copy.deepcopy(connection("synthetic-large", 3, 10)["models"][0])
-            )
+            c["models"].append(copy.deepcopy(connection("synthetic-large", 3, 10)["models"][0]))
             config["connections"] = [c]
             config["baseline"] = c["models"][1]["id"]
             config["decider"] = {
@@ -327,6 +309,7 @@ class DomJourneyTest(unittest.TestCase):
             "Réglages enregistrés",
         ]
         from ci import windows_webdriver
+
         with patch.object(windows_webdriver.time, "sleep"):
             replay.save(view, "decider", 4, lambda config: config["enabled"])
         self.assertEqual(view.read.call_count, 4)
@@ -385,15 +368,31 @@ class DomJourneyTest(unittest.TestCase):
                                 "transport": "pi-ai",
                                 "models": [
                                     {
-                                        "id": "small", "upstream": "synthetic-small", "quality": 1,
-                                        "tools": True, "protocols": ["chat"], "input_price": 1, "output_price": 2,
+                                        "id": "small",
+                                        "upstream": "synthetic-small",
+                                        "quality": 1,
+                                        "tools": True,
+                                        "protocols": ["chat"],
+                                        "input_price": 1,
+                                        "output_price": 2,
                                     },
-                                ] + ([{
-                                    "id": "large", "upstream": "synthetic-large", "quality": 3,
-                                    "enabled": True, "input_price": 10, "output_price": 20,
-                                }] if self.large_added else []),
+                                ]
+                                + (
+                                    [
+                                        {
+                                            "id": "large",
+                                            "upstream": "synthetic-large",
+                                            "quality": 3,
+                                            "enabled": True,
+                                            "input_price": 10,
+                                            "output_price": 20,
+                                        }
+                                    ]
+                                    if self.large_added
+                                    else []
+                                ),
                             }
-                        ]
+                        ],
                     },
                 }
 
@@ -414,21 +413,15 @@ class DomJourneyTest(unittest.TestCase):
         self.assertIn(("open_details", "synthetic-small"), view.actions)
         self.assertIn(("open_details", "synthetic-large"), view.actions)
         self.assertIn(("select", "Qualité déclarée du répondant", "1"), view.actions)
-        self.assertTrue(
-            all(a == ("read", "snapshot") for a in view.actions if a[0] == "read")
-        )
+        self.assertTrue(all(a == ("read", "snapshot") for a in view.actions if a[0] == "read"))
         self.assertIn(
             ("fill", "URL API du parcours guidé", Backend.url + "/v1"),
             view.actions,
         )
-        self.assertIn(
-            ("select", "Connexion du décideur", "fixture-connection"), view.actions
-        )
+        self.assertIn(("select", "Connexion du décideur", "fixture-connection"), view.actions)
         self.assertIn(("select", "Modèle de référence", "large"), view.actions)
         self.assertIn(("switch", "J’autorise l’envoi"), view.actions)
-        self.assertFalse(
-            any("autostart" in str(a) or "save_config" in str(a) for a in view.actions)
-        )
+        self.assertFalse(any("autostart" in str(a) or "save_config" in str(a) for a in view.actions))
 
 
 class LifecycleTest(unittest.TestCase):
@@ -626,16 +619,10 @@ class LifecycleTest(unittest.TestCase):
             patch.object(replay, "port_closed", return_value=True),
         ):
             replay.lifecycle(View(), native, report)
-        self.assertEqual(
-            report["passes"], ["native-close", "tray-reopen", "explicit-quit"]
-        )
+        self.assertEqual(report["passes"], ["native-close", "tray-reopen", "explicit-quit"])
         self.assertLess(events.index("Close"), events.index("Reopen"))
-        self.assertLess(
-            events.index("Reopen"), events.index("Arrêter le moteur et quitter")
-        )
-        self.assertLess(
-            events.index("Arrêter le moteur et quitter"), events.index("ExitState")
-        )
+        self.assertLess(events.index("Reopen"), events.index("Arrêter le moteur et quitter"))
+        self.assertLess(events.index("Arrêter le moteur et quitter"), events.index("ExitState"))
         self.assertEqual(len(exit_polls), 2)
         self.assertNotIn("ephemeral-fixture-key", str(report))
 
@@ -682,9 +669,7 @@ class WindowIdentityTest(unittest.TestCase):
         with patch.object(
             replay.subprocess,
             "run",
-            return_value=replay.subprocess.CompletedProcess(
-                [], 0, '{"alive": true}', ""
-            ),
+            return_value=replay.subprocess.CompletedProcess([], 0, '{"alive": true}', ""),
         ) as run:
             replay.native_action(Path("unused"), "State", 42, window_identity=identity)
         args = run.call_args.args[0]
@@ -712,24 +697,16 @@ class WindowIdentityTest(unittest.TestCase):
                 }
                 calls = []
 
-                def native(
-                    action, calls=calls, first=first, hidden=hidden, at_poll=at_poll
-                ):
+                def native(action, calls=calls, first=first, hidden=hidden, at_poll=at_poll):
                     calls.append(action)
                     if action == "Reopen":
                         raise replay.ReplayError("unsafe_reopen_reached")
-                    return (
-                        first
-                        if len(calls) == 1 or (at_poll and action == "Close")
-                        else hidden
-                    )
+                    return first if len(calls) == 1 or (at_poll and action == "Close") else hidden
 
                 report = {"passes": []}
                 with (
                     patch.object(replay, "gateway"),
-                    self.assertRaisesRegex(
-                        replay.ReplayError, "window_identity_changed"
-                    ),
+                    self.assertRaisesRegex(replay.ReplayError, "window_identity_changed"),
                 ):
                     replay.lifecycle(view, native, report)
                 self.assertEqual(report["passes"], [])
@@ -798,9 +775,7 @@ class EntryPointTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "results.json"
-            with patch.object(
-                replay, "perform", side_effect=RuntimeError("secretcanaryalllower")
-            ):
+            with patch.object(replay, "perform", side_effect=RuntimeError("secretcanaryalllower")):
                 code = replay.main(
                     [
                         tmp,
@@ -866,15 +841,11 @@ class WorkflowModeTest(unittest.TestCase):
                 (inputs.get("merge-multiple"), True),
             ):
                 with self.subTest(merge=merge):
-                    destination = (
-                        candidate if merge == "true" else candidate / artifact_name
-                    )
+                    destination = candidate if merge == "true" else candidate / artifact_name
                     with zipfile.ZipFile(archive) as bundle:
                         bundle.extractall(destination)
                     if expected:
-                        result = verify(
-                            candidate, manifest_hash, installer_hash, SOURCE
-                        )
+                        result = verify(candidate, manifest_hash, installer_hash, SOURCE)
                         self.assertEqual(result["installer_sha256"], installer_hash)
                     else:
                         with self.assertRaisesRegex(ValueError, "missing manifest"):
@@ -884,12 +855,8 @@ class WorkflowModeTest(unittest.TestCase):
 
     def test_replay_consumes_collected_candidate_and_always_uploads_evidence(self):
         workflow = Path(".github/workflows/desktop-build.yml").read_text()
-        qualification = workflow.split(
-            "      - name: Exercise installed Windows bytes", 1
-        )[1]
-        self.assertIn(
-            'python ci/windows_replay.py "dist/desktop-$TARGET"', qualification
-        )
+        qualification = workflow.split("      - name: Exercise installed Windows bytes", 1)[1]
+        self.assertIn('python ci/windows_replay.py "dist/desktop-$TARGET"', qualification)
         self.assertIn(
             "if: always() && runner.os == 'Windows' && runner.environment == 'github-hosted'",
             qualification,
@@ -906,9 +873,7 @@ class WorkflowModeTest(unittest.TestCase):
         replay_job = workflow.split("  windows-replay:\n", 1)[1]
         self.assertIn("actions: read", replay_job)
         self.assertIn("merge-multiple: true", replay_job)
-        self.assertIn(
-            "OMR_CANDIDATE_SOURCE: ${{ inputs.replay_source_sha }}", replay_job
-        )
+        self.assertIn("OMR_CANDIDATE_SOURCE: ${{ inputs.replay_source_sha }}", replay_job)
 
 
 class CleanupTest(unittest.TestCase):
@@ -920,9 +885,7 @@ class CleanupTest(unittest.TestCase):
 
         def perform(args, report):
             report["phase"] = "targeted-state-files"
-            report["cleanup_errors"] = [
-                {"stage": "native", "error": "scoped_cleanup_incomplete"}
-            ]
+            report["cleanup_errors"] = [{"stage": "native", "error": "scoped_cleanup_incomplete"}]
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "report.json"
@@ -977,9 +940,7 @@ class CleanupTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
             root = Path(tmp)
-            (root / "verification.json").write_text(
-                json.dumps({"packages": [{"embedded_sidecar": {}}]})
-            )
+            (root / "verification.json").write_text(json.dumps({"packages": [{"embedded_sidecar": {}}]}))
             app = root / "omr-desktop.exe"
             engine = root / "omr-engine.exe"
             app.write_bytes(b"fixture")
@@ -1028,16 +989,10 @@ class CleanupTest(unittest.TestCase):
                     },
                 )
             )
-            stack.enter_context(
-                patch.object(replay, "native_action", side_effect=native)
-            )
-            stack.enter_context(
-                patch.object(replay, "lifecycle", side_effect=failed_lifecycle)
-            )
+            stack.enter_context(patch.object(replay, "native_action", side_effect=native))
+            stack.enter_context(patch.object(replay, "lifecycle", side_effect=failed_lifecycle))
             stack.enter_context(patch.object(replay.subprocess, "run"))
-            stack.enter_context(
-                patch.object(replay.subprocess, "Popen", return_value=Mock())
-            )
+            stack.enter_context(patch.object(replay.subprocess, "Popen", return_value=Mock()))
             view = Mock()
             view.last_action = {"kind": "ipc-read", "command": "credentials"}
             view.read.return_value = {"key": "ephemeral-fixture"}
@@ -1069,9 +1024,7 @@ class CleanupTest(unittest.TestCase):
     def test_dead_driver_never_skips_owned_app_cleanup(self):
         from ci import windows_replay as replay
 
-        self.assertTrue(
-            hasattr(replay, "cleanup"), "missing unconditional owned-process cleanup"
-        )
+        self.assertTrue(hasattr(replay, "cleanup"), "missing unconditional owned-process cleanup")
         from unittest.mock import Mock
 
         events = []
@@ -1086,9 +1039,7 @@ class CleanupTest(unittest.TestCase):
 
         report = {}
         replay.cleanup(native, driver, app, report)
-        self.assertEqual(
-            report["cleanup_errors"], [{"stage": "driver", "error": "OSError"}]
-        )
+        self.assertEqual(report["cleanup_errors"], [{"stage": "driver", "error": "OSError"}])
         self.assertEqual(events, ["Cleanup"])
         app.wait.assert_called_once_with(timeout=10)
         self.assertEqual(report["cleanup"], {"remaining": 0})
@@ -1121,16 +1072,11 @@ class RedirectSafetyTest(unittest.TestCase):
 
             def do_GET(self):
                 self.send_response(302)
-                self.send_header(
-                    "Location", f"http://127.0.0.1:{sink.server_port}/sink"
-                )
+                self.send_header("Location", f"http://127.0.0.1:{sink.server_port}/sink")
                 self.end_headers()
 
         source = ThreadingHTTPServer(("127.0.0.1", 0), Redirect)
-        threads = [
-            threading.Thread(target=s.serve_forever, daemon=True)
-            for s in (sink, source)
-        ]
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (sink, source)]
         for thread in threads:
             thread.start()
         try:

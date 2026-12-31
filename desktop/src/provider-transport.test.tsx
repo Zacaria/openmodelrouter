@@ -45,9 +45,7 @@ describe("provider transport", () => {
     const html = render("pi-ai");
     expect(html).toContain('role="combobox"');
     expect(
-      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) =>
-        tag.includes('aria-hidden="true"'),
-      ),
+      (html.match(/<select\b[^>]*>/g) ?? []).every((tag) => tag.includes('aria-hidden="true"')),
     ).toBe(true);
     expect(html).toContain("pi-ai · adaptateurs fournisseurs");
     expect(html).toContain("clé API ou un serveur local sans clé");
@@ -65,9 +63,7 @@ describe("provider transport", () => {
         act={async (action) => action()}
       />,
     );
-    expect(html).not.toContain(
-      "Enregistrez les réglages avant de gérer la clé ou tester",
-    );
+    expect(html).not.toContain("Enregistrez les réglages avant de gérer la clé ou tester");
     expect(html).not.toMatch(/disabled=""[^>]*>Découvrir les modèles/);
   });
   it("does not hide a failed generation behind a collapsed Non testé label", () => {
@@ -100,9 +96,7 @@ describe("provider transport", () => {
     expect(html).toContain("Génération échouée");
   });
   it("offers an explicit image capability switch", () => {
-    const html = renderToStaticMarkup(
-      <ImageSwitch image={false} change={() => {}} />,
-    );
+    const html = renderToStaticMarkup(<ImageSwitch image={false} change={() => {}} />);
     expect(html).toContain("Images compatibles (déclaré)");
     expect(html).toContain('data-state="unchecked"');
   });

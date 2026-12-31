@@ -12,28 +12,22 @@ def validate_credentials(value):
     if (
         not isinstance(value, dict)
         or not {"access", "refresh", "expires"} <= set(value)
-        or set(value)
-        - {"access", "refresh", "expires", "accountId", "orgId", "orgName", "email"}
+        or set(value) - {"access", "refresh", "expires", "accountId", "orgId", "orgName", "email"}
         or any(
-            not isinstance(value[k], str)
-            or not 1 <= len(value[k]) <= 16384
-            or any(ord(c) < 32 for c in value[k])
+            not isinstance(value[k], str) or not 1 <= len(value[k]) <= 16384 or any(ord(c) < 32 for c in value[k])
             for k in ("access", "refresh")
         )
         or type(value["expires"]) is not int
         or not 0 < value["expires"] <= 9007199254740991
         or any(
-            not isinstance(value[k], str)
-            or not 1 <= len(value[k]) <= 1024
-            or any(ord(c) < 32 for c in value[k])
+            not isinstance(value[k], str) or not 1 <= len(value[k]) <= 1024 or any(ord(c) < 32 for c in value[k])
             for k in ("orgId", "orgName", "email")
             if k in value
         )
         or (
             "accountId" in value
             and (
-                not isinstance(value["accountId"], str)
-                or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", value["accountId"])
+                not isinstance(value["accountId"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", value["accountId"])
             )
         )
     ):
@@ -68,9 +62,7 @@ def run_private(request):
 
 def refresh(secret):
     value = validate_credentials(json.loads(secret))
-    result = validate_credentials(
-        run_private({"action": "codex_refresh", "credentials": value})["credentials"]
-    )
+    result = validate_credentials(run_private({"action": "codex_refresh", "credentials": value})["credentials"])
     if result["expires"] <= time.time() * 1000:
         raise ValueError("subscription_expired")
     return json.dumps(result)
@@ -292,11 +284,7 @@ class CodexLogin:
 
     def credentials(self, connection):
         with self.lock:
-            return (
-                json.dumps(self.value)
-                if self.value and connection == self.connection
-                else None
-            )
+            return json.dumps(self.value) if self.value and connection == self.connection else None
 
     def commit(self, connection):
         with self.lock:

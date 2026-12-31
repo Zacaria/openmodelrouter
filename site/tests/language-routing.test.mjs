@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const source = readFileSync(
-  new URL("../src/language-routing.js", import.meta.url),
-  "utf8",
-);
+const source = readFileSync(new URL("../src/language-routing.js", import.meta.url), "utf8");
 
 function run({
   path = "/",
@@ -60,26 +57,14 @@ function run({
 }
 
 test("root respects a saved manual preference before browser languages", () => {
-  assert.equal(
-    run({ stored: "fr", languages: ["en-US"], hash: "#faq" }).replacement,
-    "/fr/#faq",
-  );
+  assert.equal(run({ stored: "fr", languages: ["en-US"], hash: "#faq" }).replacement, "/fr/#faq");
 });
 
 test("root selects first supported regional browser language and falls back to English", () => {
-  assert.equal(
-    run({ languages: ["de-DE", "FR-ca", "en-US"] }).replacement,
-    "/fr/",
-  );
+  assert.equal(run({ languages: ["de-DE", "FR-ca", "en-US"] }).replacement, "/fr/");
   assert.equal(run({ language: "fr-CA" }).replacement, "/fr/");
-  assert.equal(
-    run({ languages: ["de", "ja"], language: "fr" }).replacement,
-    "/en/",
-  );
-  assert.equal(
-    run({ stored: "bogus", blocked: true, languages: ["fr"] }).replacement,
-    "/fr/",
-  );
+  assert.equal(run({ languages: ["de", "ja"], language: "fr" }).replacement, "/en/");
+  assert.equal(run({ stored: "bogus", blocked: true, languages: ["fr"] }).replacement, "/fr/");
 });
 
 test("explicit language is not redirected and manual selection preserves section and persists", () => {
@@ -97,14 +82,8 @@ test("unavailable storage does not stop language links", () => {
 });
 
 test("both prerendered locales contain translated content and the same section targets", () => {
-  const en = readFileSync(
-    new URL("../dist/en/index.html", import.meta.url),
-    "utf8",
-  );
-  const fr = readFileSync(
-    new URL("../dist/fr/index.html", import.meta.url),
-    "utf8",
-  );
+  const en = readFileSync(new URL("../dist/en/index.html", import.meta.url), "utf8");
+  const fr = readFileSync(new URL("../dist/fr/index.html", import.meta.url), "utf8");
   assert.match(en, /<html lang="en">/);
   assert.match(fr, /<html lang="fr">/);
   assert.ok(en.includes("One model name."));
@@ -121,12 +100,8 @@ test("both prerendered locales contain translated content and the same section t
       "release-data",
     ])
       assert.ok(html.includes(`id="${id}"`), id);
-    for (const lang of ["en", "fr"])
-      assert.ok(html.includes(`data-language="${lang}"`));
+    for (const lang of ["en", "fr"]) assert.ok(html.includes(`data-language="${lang}"`));
     assert.ok(html.includes('src="/language-routing.js"'));
-    assert.doesNotMatch(
-      html,
-      /type="checkbox"|Suspendre le flux|non signé|paquet non signé/i,
-    );
+    assert.doesNotMatch(html, /type="checkbox"|Suspendre le flux|non signé|paquet non signé/i);
   }
 });

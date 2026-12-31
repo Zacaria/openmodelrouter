@@ -33,8 +33,7 @@ describe("native ChatTransport with the real SDK", () => {
           polls = 0;
           return true;
         }
-        if (++polls === 1)
-          return { events: [{ type: "text", text: "Bon" }], done: false };
+        if (++polls === 1) return { events: [{ type: "text", text: "Bon" }], done: false };
         await gate;
         return {
           events: [

@@ -68,9 +68,7 @@ class Benchmarks(unittest.TestCase):
                 body = json.dumps(data).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
-                if (mode[0] == "quota-first" and page == 1) or (
-                    mode[0] == "quota-last" and page == 2
-                ):
+                if (mode[0] == "quota-first" and page == 1) or (mode[0] == "quota-last" and page == 2):
                     self.send_header("X-RateLimit-Remaining", "0")
                     self.send_header("X-RateLimit-Reset", "100000000000")
                 self.end_headers()
@@ -82,9 +80,7 @@ class Benchmarks(unittest.TestCase):
             with patch.object(
                 benchmark.http.client,
                 "HTTPSConnection",
-                side_effect=lambda *a, **kw: http.client.HTTPConnection(
-                    "127.0.0.1", server.server_port, timeout=1
-                ),
+                side_effect=lambda *a, **kw: http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=1),
             ):
                 data = benchmark.parse(benchmark.download("synthetic-key"))
                 mode[0] = "unscored"
@@ -93,9 +89,7 @@ class Benchmarks(unittest.TestCase):
                 mode[0] = "version"
                 with self.assertRaises(ValueError):
                     benchmark.download("synthetic-key")
-                self.assertEqual(
-                    paths, [benchmark.ENDPOINT, benchmark.ENDPOINT + "?page=2"] * 3
-                )
+                self.assertEqual(paths, [benchmark.ENDPOINT, benchmark.ENDPOINT + "?page=2"] * 3)
                 mode[0] = "quota-first"
                 with tempfile.TemporaryDirectory() as directory:
                     limited = benchmark.refresh(Path(directory), "synthetic-key")
@@ -135,9 +129,7 @@ class Benchmarks(unittest.TestCase):
         self.assertEqual(benchmark.effective_quality(model, data), 3)
         self.assertEqual(benchmark.effective_quality(model, {}), 0)
         self.assertEqual(benchmark.effective_quality({**model, "quality": 2}, data), 0)
-        self.assertEqual(
-            benchmark.effective_quality({**model, "quality_mode": "manual"}, {}), 3
-        )
+        self.assertEqual(benchmark.effective_quality({**model, "quality_mode": "manual"}, {}), 3)
         from desktop_engine import Runtime, default_config
         from test_desktop import connection
 
@@ -152,9 +144,7 @@ class Benchmarks(unittest.TestCase):
             self.assertEqual(runtime.routes()[0][2]["quality"], 3)
             runtime.benchmark_data = {"models": []}
             self.assertEqual(runtime.routes()[0][2]["quality"], 0)
-            self.assertEqual(
-                runtime.config["connections"][0]["models"][0]["quality"], 3
-            )
+            self.assertEqual(runtime.config["connections"][0]["models"][0]["quality"], 3)
             self.assertTrue(runtime.catalogue()["data"][-1]["id"].startswith("direct/"))
 
     def test_model_rename_requires_a_fresh_explicit_benchmark_association(self):
@@ -200,17 +190,16 @@ class Benchmarks(unittest.TestCase):
                 self.assertEqual(cached["retry_at"], payload["_retry_at"])
 
     def test_quota_without_any_cached_scores_survives_restart(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(
-            benchmark, "download", side_effect=benchmark.Quota(100000000000)
-        ) as fetch:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(benchmark, "download", side_effect=benchmark.Quota(100000000000)) as fetch,
+        ):
             self.assertEqual(
                 benchmark.refresh(Path(directory), "synthetic-key")["error"],
                 "benchmark_rate_limited",
             )
             self.assertEqual(
-                benchmark.refresh(Path(directory), "synthetic-key", force=True)[
-                    "error"
-                ],
+                benchmark.refresh(Path(directory), "synthetic-key", force=True)["error"],
                 "benchmark_rate_limited",
             )
             self.assertEqual(fetch.call_count, 1)
@@ -222,9 +211,7 @@ class Benchmarks(unittest.TestCase):
         same = fixture()
         for row in same["data"]:
             row["evaluations"]["artificial_analysis_intelligence_index"] = 20
-        self.assertEqual(
-            [r["quality"] for r in benchmark.parse(same)["models"]], [2] * 3
-        )
+        self.assertEqual([r["quality"] for r in benchmark.parse(same)["models"]], [2] * 3)
         same["data"][0]["evaluations"]["artificial_analysis_intelligence_index"] = None
         self.assertEqual(benchmark.parse(same)["models"][0]["quality"], 0)
 
@@ -232,9 +219,7 @@ class Benchmarks(unittest.TestCase):
         bad = []
         for value in [float("nan"), float("inf"), True, "60"]:
             data = fixture()
-            data["data"][-1]["evaluations"][
-                "artificial_analysis_intelligence_index"
-            ] = value
+            data["data"][-1]["evaluations"]["artificial_analysis_intelligence_index"] = value
             bad.append(data)
         data = fixture()
         data["data"].append(copy.deepcopy(data["data"][0]))
@@ -258,31 +243,23 @@ class Benchmarks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             with patch.object(benchmark, "download", return_value=fixture()) as fetch:
-                self.assertEqual(
-                    benchmark.refresh(path, None)["error"], "benchmark_key_required"
-                )
+                self.assertEqual(benchmark.refresh(path, None)["error"], "benchmark_key_required")
                 fetch.assert_not_called()
                 first = benchmark.refresh(path, "synthetic-key")
                 self.assertEqual(len(first["models"]), 3)
                 benchmark.refresh(path, "synthetic-key")
                 self.assertEqual(fetch.call_count, 1)
-                with patch.object(
-                    benchmark, "download", side_effect=OSError("private-body-canary")
-                ):
+                with patch.object(benchmark, "download", side_effect=OSError("private-body-canary")):
                     failed = benchmark.refresh(path, "synthetic-key", force=True)
                 self.assertEqual(failed["models"], first["models"])
                 self.assertEqual(failed["error"], "benchmark_unavailable")
                 self.assertNotIn("private-body-canary", str(failed))
-                with patch.object(
-                    benchmark, "download", side_effect=benchmark.Quota(100000000000)
-                ):
+                with patch.object(benchmark, "download", side_effect=benchmark.Quota(100000000000)):
                     limited = benchmark.refresh(path, "synthetic-key", force=True)
                 self.assertEqual(limited["error"], "benchmark_rate_limited")
                 benchmark.refresh(path, "synthetic-key", force=True)
                 self.assertEqual(fetch.call_count, 1)
-            self.assertNotIn(
-                "synthetic-key", "".join(p.read_text() for p in path.iterdir())
-            )
+            self.assertNotIn("synthetic-key", "".join(p.read_text() for p in path.iterdir()))
 
 
 if __name__ == "__main__":

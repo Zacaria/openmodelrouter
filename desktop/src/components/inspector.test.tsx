@@ -70,9 +70,7 @@ describe("inspecteur", () => {
 describe("détails et topologie", () => {
   it("présente les mesures sans inventer de valeurs et cache les données techniques", () => {
     const html = renderToStaticMarkup(
-      <ReceiptDetails
-        receipt={{ ...row(0, "timeout"), error: "timeout", elapsed_ms: 3200 }}
-      />,
+      <ReceiptDetails receipt={{ ...row(0, "timeout"), error: "timeout", elapsed_ms: 3200 }} />,
     );
     const visible = html.split("<details>")[0];
     expect(visible).toContain("Modèle qui a répondu");

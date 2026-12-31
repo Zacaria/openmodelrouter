@@ -29,11 +29,7 @@ def _difference(current, previous):
     if not now.is_finite() or not before.is_finite() or not 0 <= before <= now:
         return None
     difference = now - before
-    return (
-        int(difference)
-        if isinstance(current, int) and isinstance(previous, int)
-        else float(difference)
-    )
+    return int(difference) if isinstance(current, int) and isinstance(previous, int) else float(difference)
 
 
 def claude_accounting(result, previous_result=None, *, session_start=False):
@@ -44,9 +40,7 @@ def claude_accounting(result, previous_result=None, *, session_start=False):
     modelUsage includes child/auxiliary work that the local `usage` may omit.
     """
     sid = result.get("session_id")
-    same_session = (
-        bool(sid) and bool(previous_result) and previous_result.get("session_id") == sid
-    )
+    same_session = bool(sid) and bool(previous_result) and previous_result.get("session_id") == sid
     fresh = bool(sid) and previous_result is None and session_start
     delta = None
     if same_session or fresh:

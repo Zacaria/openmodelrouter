@@ -30,9 +30,7 @@ async def main(evidence):
     fixture = ChatTest()
     fixture.setUp()
     try:
-        with tempfile.TemporaryDirectory(
-            prefix="chat-replay-", dir=os.environ.get("TMPDIR")
-        ) as home:
+        with tempfile.TemporaryDirectory(prefix="chat-replay-", dir=os.environ.get("TMPDIR")) as home:
             process = await asyncio.to_thread(
                 subprocess.Popen,
                 (
@@ -49,9 +47,7 @@ async def main(evidence):
             )
             lock = threading.Lock()
             stdin, stdout, stderr_stream = process.stdin, process.stdout, process.stderr
-            assert (
-                stdin is not None and stdout is not None and stderr_stream is not None
-            )
+            assert stdin is not None and stdout is not None and stderr_stream is not None
 
             def exchange(request):
                 with lock:
@@ -74,9 +70,7 @@ async def main(evidence):
                 raise RuntimeError("unsupported_replay_command")
 
             try:
-                initial = exchange(
-                    {"command": "init", "key": "synthetic-replay-key-" * 4}
-                )
+                initial = exchange({"command": "init", "key": "synthetic-replay-key-" * 4})
                 config = initial["config"]
                 # Two explicitly enabled exact destinations, same fixture host.
                 c = fixture.c
@@ -112,13 +106,9 @@ async def main(evidence):
                             args=["--no-sandbox"],
                         )
                         try:
-                            page = await browser.new_page(
-                                viewport={"width": 1180, "height": 900}
-                            )
+                            page = await browser.new_page(viewport={"width": 1180, "height": 900})
                             errors = []
-                            page.on(
-                                "pageerror", lambda error: errors.append(str(error))
-                            )
+                            page.on("pageerror", lambda error: errors.append(str(error)))
                             await page.expose_binding("nativeReplay", native)
                             await page.add_init_script("""
                               localStorage.setItem('omr:onboarding:v1', JSON.stringify({open:false,step:0}));
@@ -130,55 +120,34 @@ async def main(evidence):
                               window.__TAURI_EVENT_PLUGIN_INTERNALS__ = {unregisterListener: () => {}};
                             """)
                             await page.goto(f"http://127.0.0.1:{server.server_port}")
-                            await page.get_by_role(
-                                "button", name="Chat", exact=True
-                            ).click()
-                            await expect(
-                                page.get_by_role("heading", name="Chat", exact=True)
-                            ).to_be_visible()
-                            await page.get_by_role(
-                                "combobox", name="Modèle du Chat"
-                            ).click()
-                            await expect(
-                                page.locator(".chat-provider-label")
-                            ).to_have_text("Synthetic Provider")
+                            await page.get_by_role("button", name="Chat", exact=True).click()
+                            await expect(page.get_by_role("heading", name="Chat", exact=True)).to_be_visible()
+                            await page.get_by_role("combobox", name="Modèle du Chat").click()
+                            await expect(page.locator(".chat-provider-label")).to_have_text("Synthetic Provider")
                             await page.get_by_role(
                                 "option",
                                 name="Synthetic Provider · synthetic-exact",
                                 exact=True,
                             ).click()
                             await page.locator("textarea").fill("Synthetic first turn")
-                            await page.get_by_role(
-                                "button", name="Envoyer", exact=True
-                            ).click()
+                            await page.get_by_role("button", name="Envoyer", exact=True).click()
                             await expect(page.locator(".chat-status")).to_have_text(
                                 "Réponse terminée · identité confirmée"
                             )
-                            await expect(
-                                page.locator(".chat-assistant")
-                            ).to_contain_text("Bonjour 🌲")
+                            await expect(page.locator(".chat-assistant")).to_contain_text("Bonjour 🌲")
                             await page.locator("textarea").fill("Synthetic second turn")
-                            await page.get_by_role(
-                                "button", name="Envoyer", exact=True
-                            ).click()
-                            await expect(page.locator(".chat-assistant")).to_have_count(
-                                2
-                            )
+                            await page.get_by_role("button", name="Envoyer", exact=True).click()
+                            await expect(page.locator(".chat-assistant")).to_have_count(2)
                             await expect(page.locator(".chat-status")).to_have_text(
                                 "Réponse terminée · identité confirmée"
                             )
-                            assert (
-                                len(fixture.calls) == 2
-                                and len(fixture.calls[-1][1]["messages"]) == 3
-                            )
+                            assert len(fixture.calls) == 2 and len(fixture.calls[-1][1]["messages"]) == 3
                             await page.screenshot(
                                 path=str(evidence / "chat-two-turns.png"),
                                 full_page=True,
                             )
 
-                            await page.get_by_role(
-                                "combobox", name="Modèle du Chat"
-                            ).click()
+                            await page.get_by_role("combobox", name="Modèle du Chat").click()
                             await page.get_by_role(
                                 "option",
                                 name="Synthetic Provider · synthetic-second",
@@ -187,96 +156,53 @@ async def main(evidence):
                             await expect(page.locator(".chat-message")).to_have_count(0)
                             fixture.mode = "stall"
                             await page.locator("textarea").fill("Synthetic stop test")
-                            await page.get_by_role(
-                                "button", name="Envoyer", exact=True
-                            ).click()
-                            await expect(
-                                page.locator(".chat-assistant")
-                            ).to_contain_text("Bon")
-                            await expect(page.locator(".chat-status")).to_have_text(
-                                "Réponse en cours…"
-                            )
+                            await page.get_by_role("button", name="Envoyer", exact=True).click()
+                            await expect(page.locator(".chat-assistant")).to_contain_text("Bon")
+                            await expect(page.locator(".chat-status")).to_have_text("Réponse en cours…")
                             await page.screenshot(
                                 path=str(evidence / "chat-streaming.png"),
                                 full_page=True,
                             )
-                            await page.get_by_role(
-                                "button", name="Arrêter", exact=True
-                            ).click()
-                            await expect(page.locator(".chat-status")).to_contain_text(
-                                "Génération arrêtée"
-                            )
-                            assert await asyncio.to_thread(
-                                fixture.closed.wait, 2
-                            ), "upstream not cancelled"
+                            await page.get_by_role("button", name="Arrêter", exact=True).click()
+                            await expect(page.locator(".chat-status")).to_contain_text("Génération arrêtée")
+                            assert await asyncio.to_thread(fixture.closed.wait, 2), "upstream not cancelled"
                             assert (
                                 len(fixture.calls[-1][1]["messages"]) == 1
                                 and fixture.calls[-1][1]["model"] == "synthetic-second"
                             )
-                            await page.screenshot(
-                                path=str(evidence / "chat-stopped.png"), full_page=True
-                            )
+                            await page.screenshot(path=str(evidence / "chat-stopped.png"), full_page=True)
 
                             fixture.mode = "refused"
-                            await page.get_by_role(
-                                "button", name="Nouvelle conversation", exact=True
-                            ).click()
+                            await page.get_by_role("button", name="Nouvelle conversation", exact=True).click()
                             await expect(page.locator(".chat-message")).to_have_count(0)
                             await page.locator("textarea").fill("Synthetic refusal")
-                            await page.get_by_role(
-                                "button", name="Envoyer", exact=True
-                            ).click()
-                            await expect(page.locator(".chat-status")).to_contain_text(
-                                "a refusé"
-                            )
+                            await page.get_by_role("button", name="Envoyer", exact=True).click()
+                            await expect(page.locator(".chat-status")).to_contain_text("a refusé")
                             await expect(page.locator("textarea")).to_be_disabled()
-                            assert (
-                                "private-refusal-canary"
-                                not in await page.locator("body").inner_text()
-                            )
-                            await page.screenshot(
-                                path=str(evidence / "chat-refused.png"), full_page=True
-                            )
+                            assert "private-refusal-canary" not in await page.locator("body").inner_text()
+                            await page.screenshot(path=str(evidence / "chat-refused.png"), full_page=True)
 
                             fixture.mode = "stall"
                             fixture.closed.clear()
-                            await page.get_by_role(
-                                "button", name="Nouvelle conversation", exact=True
-                            ).click()
-                            await page.locator("textarea").fill(
-                                "Synthetic navigation cancellation"
-                            )
-                            await page.get_by_role(
-                                "button", name="Envoyer", exact=True
-                            ).click()
-                            await expect(
-                                page.locator(".chat-assistant")
-                            ).to_contain_text("Bon")
-                            await page.get_by_role(
-                                "button", name="État", exact=True
-                            ).click()
-                            assert await asyncio.to_thread(
-                                fixture.closed.wait, 2
-                            ), "unmount did not cancel upstream"
-                            await page.get_by_role(
-                                "button", name="Chat", exact=True
-                            ).click()
+                            await page.get_by_role("button", name="Nouvelle conversation", exact=True).click()
+                            await page.locator("textarea").fill("Synthetic navigation cancellation")
+                            await page.get_by_role("button", name="Envoyer", exact=True).click()
+                            await expect(page.locator(".chat-assistant")).to_contain_text("Bon")
+                            await page.get_by_role("button", name="État", exact=True).click()
+                            assert await asyncio.to_thread(fixture.closed.wait, 2), "unmount did not cancel upstream"
+                            await page.get_by_role("button", name="Chat", exact=True).click()
                             await expect(page.locator(".chat-message")).to_have_count(0)
-                            await expect(
-                                page.get_by_role("combobox", name="Modèle du Chat")
-                            ).to_contain_text("Choisir un modèle")
-                            storage = await page.evaluate(
-                                "JSON.stringify({...localStorage})"
+                            await expect(page.get_by_role("combobox", name="Modèle du Chat")).to_contain_text(
+                                "Choisir un modèle"
                             )
+                            storage = await page.evaluate("JSON.stringify({...localStorage})")
                             assert "Synthetic first turn" not in storage
                             assert not errors, errors
                             receipts = exchange({"command": "snapshot"})["receipts"]
                             assert len(receipts) == 5
-                            assert (
-                                receipts[2]["status"]
-                                == receipts[4]["status"]
-                                == "cancelled"
-                            ), [r["status"] for r in receipts]
+                            assert receipts[2]["status"] == receipts[4]["status"] == "cancelled", [
+                                r["status"] for r in receipts
+                            ]
                             fixture.mode = "complete"
                             snap = exchange({"command": "snapshot"})
                             config = snap["config"]
@@ -298,47 +224,23 @@ async def main(evidence):
                                 }
                             )
                             # Remount from the real snapshot rather than fabricate UI state.
-                            await page.get_by_role(
-                                "button", name="État", exact=True
-                            ).click()
+                            await page.get_by_role("button", name="État", exact=True).click()
                             await page.wait_for_timeout(1200)
-                            await page.get_by_role(
-                                "button", name="Chat", exact=True
-                            ).click()
+                            await page.get_by_role("button", name="Chat", exact=True).click()
                             for label in ("Économie", "Équilibré", "Qualité"):
-                                await page.get_by_role(
-                                    "combobox", name="Modèle du Chat"
-                                ).click()
-                                await page.get_by_role(
-                                    "option", name=f"OMR · {label}", exact=True
-                                ).click()
-                                await expect(
-                                    page.locator(".chat-message")
-                                ).to_have_count(0)
-                                await expect(
-                                    page.locator(".chat-destination")
-                                ).to_contain_text("Le profil choisit")
+                                await page.get_by_role("combobox", name="Modèle du Chat").click()
+                                await page.get_by_role("option", name=f"OMR · {label}", exact=True).click()
+                                await expect(page.locator(".chat-message")).to_have_count(0)
+                                await expect(page.locator(".chat-destination")).to_contain_text("Le profil choisit")
                                 for turn in (1, 2):
-                                    await page.locator("textarea").fill(
-                                        f"Synthetic {label} turn {turn}"
-                                    )
-                                    await page.get_by_role(
-                                        "button", name="Envoyer", exact=True
-                                    ).click()
-                                    await expect(
-                                        page.locator(".chat-status")
-                                    ).to_have_text(
+                                    await page.locator("textarea").fill(f"Synthetic {label} turn {turn}")
+                                    await page.get_by_role("button", name="Envoyer", exact=True).click()
+                                    await expect(page.locator(".chat-status")).to_have_text(
                                         "Réponse terminée · identité confirmée"
                                     )
-                                    await expect(
-                                        page.locator(".chat-assistant")
-                                    ).to_have_count(turn)
-                                await expect(
-                                    page.locator(".chat-receipt")
-                                ).to_contain_text("Modèle confirmé")
-                            await page.screenshot(
-                                path=str(evidence / "chat-profiles.png"), full_page=True
-                            )
+                                    await expect(page.locator(".chat-assistant")).to_have_count(turn)
+                                await expect(page.locator(".chat-receipt")).to_contain_text("Modèle confirmé")
+                            await page.screenshot(path=str(evidence / "chat-profiles.png"), full_page=True)
                             assert len(fixture.decision_calls) == 6
                             receipts = exchange({"command": "snapshot"})["receipts"]
                             assert len(receipts) == 11
@@ -365,9 +267,7 @@ async def main(evidence):
                                 "receipt_statuses": [r["status"] for r in receipts],
                                 "page_errors": errors,
                             }
-                            (evidence / "chat-replay.json").write_text(
-                                json.dumps(report, indent=2)
-                            )
+                            (evidence / "chat-replay.json").write_text(json.dumps(report, indent=2))
                             print(json.dumps(report, indent=2))
                         finally:
                             await browser.close()

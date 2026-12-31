@@ -24,24 +24,12 @@ def main():
         )
     results = []
     receipts = []
-    evidence = Path(
-        os.environ.get(
-            "OMR_NATIVE_EVIDENCE", ROOT / "desktop/.evidence/native-strategies.json"
-        )
-    )
+    evidence = Path(os.environ.get("OMR_NATIVE_EVIDENCE", ROOT / "desktop/.evidence/native-strategies.json"))
     evidence.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="omr-integrated-") as directory:
         engine = os.environ.get("OMR_TEST_ENGINE")
-        argv = (
-            [engine]
-            if engine
-            else [sys.executable, "-B", str(ROOT / "desktop_sidecar.py")]
-        )
-        env = {
-            k: os.environ[k]
-            for k in ("TMPDIR", "LANG", "SystemRoot", "WINDIR")
-            if k in os.environ
-        }
+        argv = [engine] if engine else [sys.executable, "-B", str(ROOT / "desktop_sidecar.py")]
+        env = {k: os.environ[k] for k in ("TMPDIR", "LANG", "SystemRoot", "WINDIR") if k in os.environ}
         env["PATH"] = "/nonexistent"
         env["OMR_PRICE_REFRESH"] = "off"
         process = subprocess.Popen(
@@ -91,13 +79,10 @@ def main():
         try:
             s = send({"command": "init", "key": "synthetic-private-ipc-key-" * 3})["ok"]
             original = s["config"]
-            check(
-                "no automatic native session", s["native"]["status"] == "disconnected"
-            )
+            check("no automatic native session", s["native"]["status"] == "disconnected")
             check(
                 "permission refusal before process launch",
-                action(action="connect", consent=False).get("error")
-                == "consent_required",
+                action(action="connect", consent=False).get("error") == "consent_required",
             )
             action(
                 action="connect",
@@ -111,16 +96,10 @@ def main():
                 s["native"]["status"] == "ready" and not s["native"]["error"],
             )
             models = s["native"]["models"]
-            target = (
-                "gpt-6-luna"
-                if "gpt-6-luna" in models
-                else next(m for m in models if m != s["native"]["model"])
-            )
+            target = "gpt-6-luna" if "gpt-6-luna" in models else next(m for m in models if m != s["native"]["model"])
             check(
                 "unknown model refused before native turn",
-                action(action="switch", model="NOT-ADVERTISED", prompt="synthetic").get(
-                    "error"
-                )
+                action(action="switch", model="NOT-ADVERTISED", prompt="synthetic").get("error")
                 == "native_model_unavailable",
             )
             for name, request in [
@@ -140,9 +119,7 @@ def main():
                 ("compact", {}),
                 (
                     "recall_after_compact",
-                    {
-                        "prompt": "Without tools, repeat the fixture and required tag from our history."
-                    },
+                    {"prompt": "Without tools, repeat the fixture and required tag from our history."},
                 ),
                 (
                     "delegate",
@@ -194,15 +171,11 @@ def main():
                 prompt="Think through and list 200 distinct synthetic alphabet ordering exercises in full. Do not use tools.",
             )
             deadline = time.monotonic() + 20
-            while (
-                snapshot()["native"]["events"].get("turn/started", 0) <= baseline
-                and time.monotonic() < deadline
-            ):
+            while snapshot()["native"]["events"].get("turn/started", 0) <= baseline and time.monotonic() < deadline:
                 time.sleep(0.05)
             check(
                 "normal quit refuses active native work",
-                send({"command": "shutdown", "force": False}).get("error")
-                == "requests_active",
+                send({"command": "shutdown", "force": False}).get("error") == "requests_active",
             )
             action(action="cancel")
             s = wait()
@@ -217,8 +190,7 @@ def main():
             s = wait()
             check(
                 "resume after interruption",
-                s["receipts"][-1]["status"] == "completed"
-                and "BLUE-OWL-42" in s["native"]["reply"],
+                s["receipts"][-1]["status"] == "completed" and "BLUE-OWL-42" in s["native"]["reply"],
             )
             check("direct API configuration untouched", s["config"] == original)
             receipts = s["receipts"]

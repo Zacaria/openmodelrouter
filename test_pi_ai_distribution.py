@@ -74,9 +74,7 @@ class DistributionTest(unittest.TestCase):
 
     def test_missing_worker_corresponding_source_evidence_is_refused(self):
         dist = load_module()
-        with self.assertRaisesRegex(
-            ValueError, "worker corresponding source provenance"
-        ):
+        with self.assertRaisesRegex(ValueError, "worker corresponding source provenance"):
             dist.verify_worker_corresponding_sources()
 
     def test_worker_wheelhouse_rejects_missing_extra_and_altered_wheels(self):
@@ -86,9 +84,7 @@ class DistributionTest(unittest.TestCase):
             first = root / "demo-1.2-py3-none-any.whl"
             first.write_bytes(b"locked wheel")
             lock = root / "requirements.lock"
-            lock.write_text(
-                "demo==1.2 \\\n    --hash=sha256:" + dist.digest(first) + "\n"
-            )
+            lock.write_text("demo==1.2 \\\n    --hash=sha256:" + dist.digest(first) + "\n")
             self.assertEqual(dist.worker_wheels(root, lock), [first])
             first.write_bytes(b"altered wheel")
             with self.assertRaises(ValueError):
@@ -107,9 +103,11 @@ class DistributionTest(unittest.TestCase):
         from unittest.mock import patch
 
         dist = load_module()
-        with tempfile.TemporaryDirectory() as directory, patch.object(
-            dist.shutil, "which", return_value="/tools/uv"
-        ), patch.object(dist.subprocess, "run") as run:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(dist.shutil, "which", return_value="/tools/uv"),
+            patch.object(dist.subprocess, "run") as run,
+        ):
             dist.install_worker_requirements("/build/python", Path(directory))
             args, kwargs = run.call_args
             self.assertEqual(
@@ -138,9 +136,10 @@ class DistributionTest(unittest.TestCase):
             def extract(self, name):
                 return b"altered Debian library"
 
-        with patch.object(
-            dist, "strict_carchive_reader", return_value=lambda _: Archive()
-        ), self.assertRaisesRegex(ValueError, "origin integrity"):
+        with (
+            patch.object(dist, "strict_carchive_reader", return_value=lambda _: Archive()),
+            self.assertRaisesRegex(ValueError, "origin integrity"),
+        ):
             dist.linux_libraries("unused")
 
     def test_duplicate_frozen_entries_are_rejected(self):
@@ -209,12 +208,7 @@ class DistributionTest(unittest.TestCase):
                 dist.verified_source(item, root / "cache")
             import base64
 
-            item["integrity"] = (
-                "sha512-"
-                + base64.b64encode(
-                    hashlib.sha512(upstream.read_bytes()).digest()
-                ).decode()
-            )
+            item["integrity"] = "sha512-" + base64.b64encode(hashlib.sha512(upstream.read_bytes()).digest()).decode()
             self.assertEqual(
                 dist.verified_source(item, root / "cache").read_bytes(),
                 upstream.read_bytes(),
@@ -222,12 +216,8 @@ class DistributionTest(unittest.TestCase):
 
     def test_preparation_entrypoint_exists(self):
         dist = load_module()
-        self.assertTrue(
-            hasattr(dist, "prepare"), "sidecar preparation entrypoint missing"
-        )
-        self.assertTrue(
-            hasattr(dist, "select_runtime"), "hash-pinned Bun selection missing"
-        )
+        self.assertTrue(hasattr(dist, "prepare"), "sidecar preparation entrypoint missing")
+        self.assertTrue(hasattr(dist, "select_runtime"), "hash-pinned Bun selection missing")
 
     def test_missing_source_and_bad_download_leave_no_accepted_file(self):
         dist = load_module()
@@ -242,9 +232,7 @@ class DistributionTest(unittest.TestCase):
 
     def test_nested_notices_and_copyright_headers_are_preserved_verbatim(self):
         dist = load_module()
-        self.assertTrue(
-            hasattr(dist, "archive_notices"), "upstream notice collection missing"
-        )
+        self.assertTrue(hasattr(dist, "archive_notices"), "upstream notice collection missing")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "library.tar.gz"
             files = {
@@ -259,9 +247,7 @@ class DistributionTest(unittest.TestCase):
                     info.size = len(data)
                     archive.addfile(info, io.BytesIO(data))
             notice = dist.archive_notices(path)
-            self.assertIn(
-                files["lib/Source/JavaScriptCore/COPYING.LIB"].decode(), notice
-            )
+            self.assertIn(files["lib/Source/JavaScriptCore/COPYING.LIB"].decode(), notice)
             self.assertIn("Copyright Synthetic BSD holder", notice)
             self.assertIn("conditions and disclaimer", notice)
             self.assertIn("Nested copyright and conditions", notice)
@@ -287,21 +273,17 @@ class DistributionTest(unittest.TestCase):
                 '// THE SOFTWARE IS PROVIDED "AS IS".'
             ),
             "bun/src/other.zig": (
-                "// SPDX-License-Identifier: MIT\n"
-                "// Synthetic license reference without a copyright statement."
+                "// SPDX-License-Identifier: MIT\n// Synthetic license reference without a copyright statement."
             ),
             "bun/src/other.ts": (
-                "/* Harmless leading comment. */\n\n"
-                "// Copyright Synthetic TypeScript holder\n// Synthetic conditions."
+                "/* Harmless leading comment. */\n\n// Copyright Synthetic TypeScript holder\n// Synthetic conditions."
             ),
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bun.tgz"
             with tarfile.open(path, "w:gz") as archive:
                 for name, header in grants.items():
-                    data = (
-                        header + "\n\nconst excluded_implementation = 1;\n"
-                    ).encode()
+                    data = (header + "\n\nconst excluded_implementation = 1;\n").encode()
                     member = tarfile.TarInfo(name)
                     member.size = len(data)
                     archive.addfile(member, io.BytesIO(data))
@@ -309,9 +291,7 @@ class DistributionTest(unittest.TestCase):
             for name, header in grants.items():
                 with self.subTest(source=name):
                     self.assertIn("Sources: " + name, notice)
-                    expected = header.removeprefix(
-                        "/* Harmless leading comment. */\n\n"
-                    )
+                    expected = header.removeprefix("/* Harmless leading comment. */\n\n")
                     self.assertIn(expected, notice)
             self.assertNotIn("excluded_implementation", notice)
             self.assertNotIn("Harmless leading comment", notice)
@@ -330,9 +310,7 @@ class DistributionTest(unittest.TestCase):
                 '// THE SOFTWARE IS PROVIDED "AS IS".'
             ),
             "bun/src/bom.ts": "/* Copyright Synthetic holder with UTF-8 BOM */",
-            "bun/src/long.zig": (
-                "/* Copyright Synthetic holder\n" + "Terms.\n" * 6000 + "*/"
-            ),
+            "bun/src/long.zig": ("/* Copyright Synthetic holder\n" + "Terms.\n" * 6000 + "*/"),
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bun.tgz"
@@ -387,23 +365,16 @@ class DistributionTest(unittest.TestCase):
         )
 
     def test_source_lock_covers_actual_libraries_not_just_mit_bun(self):
-        lock = json.loads(
-            (ROOT / "desktop/licenses/pi-ai-sources.lock.json").read_text()
-        )
+        lock = json.loads((ROOT / "desktop/licenses/pi-ai-sources.lock.json").read_text())
         items = {item["id"]: item for item in lock["archives"]}
         for name in ("bun", "webkit", "tinycc", "icu", "boringssl"):
             self.assertIn(name, items)
             self.assertRegex(items[name]["sha256"], r"^[a-f0-9]{64}$")
-        self.assertEqual(
-            items["webkit"]["revision"], "d6375c72affe0f70222cdcb45012b10f0bf3a9d5"
-        )
-        self.assertEqual(
-            items["tinycc"]["revision"], "05f0fafaa3be31e31d7b4b5c17dc60f62c991171"
-        )
+        self.assertEqual(items["webkit"]["revision"], "d6375c72affe0f70222cdcb45012b10f0bf3a9d5")
+        self.assertEqual(items["tinycc"]["revision"], "05f0fafaa3be31e31d7b4b5c17dc60f62c991171")
 
     @unittest.skipUnless(
-        shutil.which("npm")
-        and (ROOT / "desktop/provider-runtime/node_modules/.bin/bun").exists(),
+        shutil.which("npm") and (ROOT / "desktop/provider-runtime/node_modules/.bin/bun").exists(),
         "install locked runtime build dependencies",
     )
     def test_relink_build_refuses_missing_replacement_instead_of_downloading_upstream(
@@ -418,7 +389,8 @@ class DistributionTest(unittest.TestCase):
             },
             capture_output=True,
             text=True,
-            timeout=60, check=False,
+            timeout=60,
+            check=False,
         )
         self.assertNotEqual(
             result.returncode,
@@ -469,9 +441,7 @@ class DistributionTest(unittest.TestCase):
     )
     def test_linux_copied_shared_libraries_have_exact_package_provenance(self):
         dist = load_module()
-        self.assertTrue(
-            hasattr(dist, "linux_libraries"), "copied shared-library inventory missing"
-        )
+        self.assertTrue(hasattr(dist, "linux_libraries"), "copied shared-library inventory missing")
         item = dist.source_lock()["numpy_linux_wheel"]
         wheelhouse = os.environ.get("OMR_WORKER_WHEELS")
         wheel = Path(wheelhouse) / item["file"] if wheelhouse else None
@@ -482,9 +452,7 @@ class DistributionTest(unittest.TestCase):
         )
         self.assertIn("libpython3.13.so.1.0", {e["file"] for e in entries})
         self.assertIn("libgcc_s.so.1", {e["file"] for e in entries})
-        self.assertTrue(
-            all(e["package"] and e["version"] and e["source_version"] for e in entries)
-        )
+        self.assertTrue(all(e["package"] and e["version"] and e["source_version"] for e in entries))
 
     def test_material_root_accepts_a_host_parent_alias_but_not_internal_links(self):
         dist = load_module()
@@ -496,9 +464,7 @@ class DistributionTest(unittest.TestCase):
             (root / "NOTICE.txt").write_text("notice")
             alias = base / "alias"
             alias.symlink_to(actual, target_is_directory=True)
-            self.assertEqual(
-                dist.safe_file(alias / "kit", "NOTICE.txt").read_text(), "notice"
-            )
+            self.assertEqual(dist.safe_file(alias / "kit", "NOTICE.txt").read_text(), "notice")
             (root / "linked").symlink_to(root / "NOTICE.txt")
             with self.assertRaisesRegex(ValueError, "missing regular"):
                 dist.safe_file(alias / "kit", "linked")
@@ -524,15 +490,11 @@ class DistributionTest(unittest.TestCase):
 
     def test_kit_is_deterministic_and_rejects_missing_or_tampered_materials(self):
         dist = load_module()
-        self.assertTrue(
-            hasattr(dist, "make_kit"), "deterministic kit producer is missing"
-        )
+        self.assertTrue(hasattr(dist, "make_kit"), "deterministic kit producer is missing")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "sources").mkdir()
-            (root / "sources/library.tgz").write_bytes(
-                b"synthetic corresponding source"
-            )
+            (root / "sources/library.tgz").write_bytes(b"synthetic corresponding source")
             (root / "NOTICE.txt").write_text("Library license notice")
             files = ["NOTICE.txt", "sources/library.tgz"]
             dist.write_manifest(root, {"target": "x86_64-unknown-linux-gnu"}, files)

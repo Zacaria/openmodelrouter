@@ -9,6 +9,7 @@ https://github.com and then served from CACHE_DIR. The verifier scripts are unch
 uv's own mirror variables (UV_INSTALLER_GITHUB_BASE_URL, UV_PYTHON_INSTALL_MIRROR) at this server. Bind it to
 the Docker bridge address, not to a public interface.
 """
+
 import http.server
 import re
 import shutil

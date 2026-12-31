@@ -24,9 +24,7 @@
     // Browser language detection works without storage.
   }
   if (!supported(preferred)) {
-    const languages = navigator.languages?.length
-      ? navigator.languages
-      : [navigator.language];
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
     preferred = languages
       .filter((value) => typeof value === "string")
       .map((value) => value.toLowerCase().split("-")[0])

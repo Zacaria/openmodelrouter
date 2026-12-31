@@ -43,9 +43,9 @@ def open_download(name):
 
     ca = Path(getattr(sys, "_MEIPASS", "")) / "certifi" / "cacert.pem"
     context = ssl.create_default_context(cafile=str(ca) if ca.is_file() else None)
-    response = build_opener(
-        ProxyHandler({}), HTTPSHandler(context=context), HTTPSRedirect()
-    ).open(Request(url), timeout=5)
+    response = build_opener(ProxyHandler({}), HTTPSHandler(context=context), HTTPSRedirect()).open(
+        Request(url), timeout=5
+    )
     if not response.url.startswith("https://"):
         response.close()
         raise ValueError("managed_download_failed")
@@ -83,7 +83,14 @@ def prompt_text(context):
             continue
         content = message.get("content")
         if isinstance(content, list) and content:
-            if not all(isinstance(p, dict) and (p.get("type") in ("image", "image_url", "input_image") or (p.get("type") in ("text", "input_text") and isinstance(p.get("text"), str))) for p in content):
+            if not all(
+                isinstance(p, dict)
+                and (
+                    p.get("type") in ("image", "image_url", "input_image")
+                    or (p.get("type") in ("text", "input_text") and isinstance(p.get("text"), str))
+                )
+                for p in content
+            ):
                 if image_turn:
                     continue
                 raise ValueError("unsupported_decision_context")
@@ -107,21 +114,33 @@ def earlier_messages(data, count, chars=1500):
         if not isinstance(message, dict) or message.get("role") != "user":
             continue
         content = message.get("content")
-        if isinstance(content, list) and content and all(
-            isinstance(p, dict) and p.get("type") in ("text", "input_text")
-            and isinstance(p.get("text"), str) for p in content
+        if (
+            isinstance(content, list)
+            and content
+            and all(
+                isinstance(p, dict) and p.get("type") in ("text", "input_text") and isinstance(p.get("text"), str)
+                for p in content
+            )
         ):
             content = "\n".join(p["text"] for p in content)
         if isinstance(content, str) and content.strip():
             texts.append(content)
-    prefixes = ("<environment_context>", "<user_instructions>", "# AGENTS.md instructions", "<turn_aborted>", "<user_shell_command>")
+    prefixes = (
+        "<environment_context>",
+        "<user_instructions>",
+        "# AGENTS.md instructions",
+        "<turn_aborted>",
+        "<user_shell_command>",
+    )
     earlier = [text for text in texts[:-1] if not text.strip().startswith(prefixes)]
+
     def clip(text):
         if len(text) <= chars:
             return text
         marker = "\n…\n"
         n = max(0, chars - len(marker))
-        return text[:(n + 1) // 2] + marker + (text[-(n // 2):] if n // 2 else "")
+        return text[: (n + 1) // 2] + marker + (text[-(n // 2) :] if n // 2 else "")
+
     return [clip(text) for text in earlier[-count:]]
 
 
@@ -129,8 +148,12 @@ def decision_text(context):
     current = prompt_text(context)
     earlier = list(context.get("earlier", []))
     while earlier:
-        text = ("Earlier user messages in this conversation, oldest first:\n"
-                + "\n---\n".join(earlier) + "\n\nCurrent user message:\n" + current)
+        text = (
+            "Earlier user messages in this conversation, oldest first:\n"
+            + "\n---\n".join(earlier)
+            + "\n\nCurrent user message:\n"
+            + current
+        )
         if len(text.encode("utf-8")) <= 65536:
             return text
         earlier.pop(0)
@@ -166,18 +189,12 @@ def worker(directory):
             try:
                 request = json.loads(raw)
                 text = request["prompt"]
-                if (
-                    not isinstance(text, str)
-                    or not text.strip()
-                    or len(text.encode()) > 65536
-                ):
+                if not isinstance(text, str) or not text.strip() or len(text.encode()) > 65536:
                     raise ValueError("unsupported_decision_context")
                 encoded = tokenizer.encode(text)
                 ids = vocab[np.array([encoded.ids], dtype=np.int64)]
                 mask = np.array([encoded.attention_mask], dtype=np.int64)
-                logits = np.asarray(
-                    session.run(None, {"input_ids": ids, "attention_mask": mask})[0]
-                )
+                logits = np.asarray(session.run(None, {"input_ids": ids, "attention_mask": mask})[0])
                 if logits.shape != (1, 21) or not np.isfinite(logits).all():
                     raise ValueError("invalid_decision")
                 result = decode_quality(float(logits[0, 0]))
@@ -228,11 +245,7 @@ def download_worker(directory):
         print('{"done":true}', flush=True)
         return 0
     except Exception as error:  # noqa: BLE001 - report sanitized download failures to the parent
-        code = (
-            "managed_integrity_failed"
-            if str(error) == "managed_integrity_failed"
-            else "managed_download_failed"
-        )
+        code = "managed_integrity_failed" if str(error) == "managed_integrity_failed" else "managed_download_failed"
         print(json.dumps({"error": code}), flush=True)
         return 1
 
@@ -276,11 +289,7 @@ class ManagedModel:
 
     def snapshot(self):
         with self.lock:
-            if (
-                self.process is not None
-                and self.status == "ready"
-                and self.process.poll() is not None
-            ):
+            if self.process is not None and self.status == "ready" and self.process.poll() is not None:
                 self._reap()
                 self.status = "stopped"
                 self.error = "managed_runtime_unavailable"
@@ -320,9 +329,7 @@ class ManagedModel:
             self.error = None
             self.downloaded = 0
             self.status = "downloading" if action == "download" else "starting"
-            self.thread = threading.Thread(
-                target=self._run, args=(action,), daemon=True
-            )
+            self.thread = threading.Thread(target=self._run, args=(action,), daemon=True)
             self.thread.start()
         return self.snapshot()
 
@@ -343,11 +350,7 @@ class ManagedModel:
                     else (
                         str(error)
                         if str(error) in allowed
-                        else (
-                            "managed_download_failed"
-                            if action == "download"
-                            else "managed_runtime_unavailable"
-                        )
+                        else ("managed_download_failed" if action == "download" else "managed_runtime_unavailable")
                     )
                 )
 
@@ -363,9 +366,7 @@ class ManagedModel:
         if self.directory.exists() or self.directory.is_symlink():
             verify_weights(self.directory)
         else:
-            with tempfile.TemporaryDirectory(
-                prefix=".managed-", dir=self.directory.parent
-            ) as stage:
+            with tempfile.TemporaryDirectory(prefix=".managed-", dir=self.directory.parent) as stage:
                 stage = Path(stage)
                 self._fetch(stage)
                 verify_weights(stage)
@@ -400,9 +401,7 @@ class ManagedModel:
                 if (
                     set(result) != {"downloaded_bytes"}
                     or type(result["downloaded_bytes"]) is not int
-                    or not self.downloaded
-                    <= result["downloaded_bytes"]
-                    <= MAX_FILE * len(FILES)
+                    or not self.downloaded <= result["downloaded_bytes"] <= MAX_FILE * len(FILES)
                 ):
                     raise ValueError("managed_download_failed")
                 with self.lock:
@@ -419,9 +418,7 @@ class ManagedModel:
         with self.lock:
             self._check_cancel()
             self.home = tempfile.TemporaryDirectory(prefix="omr-managed-")
-            env = {
-                k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ
-            }
+            env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
             env.update(
                 HOME=self.home.name,
                 USERPROFILE=self.home.name,
@@ -440,13 +437,7 @@ class ManagedModel:
                 ]
                 argv += [kind]
             else:
-                argv += [
-                    (
-                        "--managed-worker"
-                        if kind == "model"
-                        else "--managed-download-worker"
-                    )
-                ]
+                argv += [("--managed-worker" if kind == "model" else "--managed-download-worker")]
             argv += [str(directory.resolve())]
             if sys.platform == "win32":
                 from desktop_windows import spawn
@@ -463,18 +454,12 @@ class ManagedModel:
             )
             return self.process
 
-    def _read(
-        self, process, deadline, stopped, ready=False, download=False, payload=None
-    ):
+    def _read(self, process, deadline, stopped, ready=False, download=False, payload=None):
         done = threading.Event()
 
         def watch():
             while not done.wait(0.025):
-                if (
-                    stopped.is_set()
-                    or self.cancelled.is_set()
-                    or time.monotonic() >= deadline
-                ):
+                if stopped.is_set() or self.cancelled.is_set() or time.monotonic() >= deadline:
                     kill_worker(process)
                     return
 
@@ -488,11 +473,7 @@ class ManagedModel:
                 assert process.stdin is not None
                 remaining = memoryview(payload)
                 while remaining:
-                    if (
-                        stopped.is_set()
-                        or self.cancelled.is_set()
-                        or time.monotonic() >= deadline
-                    ):
+                    if stopped.is_set() or self.cancelled.is_set() or time.monotonic() >= deadline:
                         raise ValueError("managed_runtime_unavailable")
                     written = process.stdin.write(remaining)
                     if not written:
@@ -517,11 +498,7 @@ class ManagedModel:
                         if result["error"] == "managed_integrity_failed"
                         else "managed_download_failed"
                     )
-                raise ValueError(
-                    "decision_context_rejected"
-                    if not ready
-                    else "managed_runtime_unavailable"
-                )
+                raise ValueError("decision_context_rejected" if not ready else "managed_runtime_unavailable")
             if ready and result != {"ready": True}:
                 raise ValueError("managed_runtime_unavailable")
             return result
@@ -558,11 +535,7 @@ class ManagedModel:
             with self.lock:
                 # stop/start may already have reaped this generation. Never
                 # clean up or publish status against a different current worker.
-                if (
-                    str(error) != "decision_context_rejected"
-                    and process is not None
-                    and self.process is process
-                ):
+                if str(error) != "decision_context_rejected" and process is not None and self.process is process:
                     self._reap()
                     self.status = "stopped"
             raise

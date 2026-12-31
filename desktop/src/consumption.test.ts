@@ -44,9 +44,7 @@ const row = (overrides: Partial<Receipt> = {}): Receipt => ({
 describe("consumption calculations", () => {
   it("keeps missing values distinct from zero and counts partial costs", () => {
     expect(receiptCost(row({ observed_input_tokens: null }))).toBeNull();
-    expect(
-      receiptCost(row({ prices: { input_price: 0, output_price: 0 } })),
-    ).toBe(0);
+    expect(receiptCost(row({ prices: { input_price: 0, output_price: 0 } }))).toBe(0);
     expect(sumCosts([row({ observed_input_tokens: null })])).toEqual({
       value: null,
       unmeasured: 1,
@@ -70,9 +68,7 @@ describe("consumption calculations", () => {
     const daily = buckets([oldest], 7, now);
     expect(daily.flatMap((day) => day.rows)).toContain(oldest);
     expect(buckets([], 1, now).length).toBeGreaterThanOrEqual(24);
-    expect(
-      buckets([row({ timestamp: now / 1000 })], 7, now).at(-1)?.rows,
-    ).toHaveLength(1);
+    expect(buckets([row({ timestamp: now / 1000 })], 7, now).at(-1)?.rows).toHaveLength(1);
   });
   it("examines only same-session next choices within ten minutes and marks unknown quality", () => {
     const a = row();
@@ -120,21 +116,9 @@ describe("consumption calculations", () => {
       profile: "quality",
       decision_score: 0.3,
     });
-    const fixed = simulate(
-      [choice, follow, next],
-      models,
-      {},
-      [0.2, 0.625],
-      [0.2, 0.625],
-    );
+    const fixed = simulate([choice, follow, next], models, {}, [0.2, 0.625], [0.2, 0.625]);
     expect(fixed.changed).toBe(0);
-    const moved = simulate(
-      [choice, follow, next],
-      models,
-      {},
-      [0.2, 0.625],
-      [0.4, 0.625],
-    );
+    const moved = simulate([choice, follow, next], models, {}, [0.2, 0.625], [0.4, 0.625]);
     expect(moved.changed).toBe(1);
     expect(moved.difference).toBeCloseTo(-0.0004);
   });
@@ -147,18 +131,10 @@ describe("consumption calculations", () => {
       reason: "tool_continuity",
       observed_input_tokens: null,
     });
+    expect(simulate([known, unknown], free, {}, [0.2, 0.625], [0.4, 0.625]).difference).toBe(0);
     expect(
-      simulate([known, unknown], free, {}, [0.2, 0.625], [0.4, 0.625])
+      simulate([{ ...known, observed_input_tokens: null }], free, {}, [0.2, 0.625], [0.4, 0.625])
         .difference,
-    ).toBe(0);
-    expect(
-      simulate(
-        [{ ...known, observed_input_tokens: null }],
-        free,
-        {},
-        [0.2, 0.625],
-        [0.4, 0.625],
-      ).difference,
     ).toBeNull();
   });
   it("respects allowed quality levels", () => {
@@ -185,9 +161,7 @@ describe("consumption calculations", () => {
     const start = performance.now();
     expect(buckets(rows, 7, now).flatMap((x) => x.rows)).toHaveLength(10000);
     expect(catchups(rows, { a: 1, b: 2, c: 3 })).toHaveLength(10000);
-    expect(simulate(rows, models, {}, [0.2, 0.625], [0.4, 0.625]).changed).toBe(
-      10000,
-    );
+    expect(simulate(rows, models, {}, [0.2, 0.625], [0.4, 0.625]).changed).toBe(10000);
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });

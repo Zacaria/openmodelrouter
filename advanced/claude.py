@@ -9,9 +9,7 @@ from advanced.codex import StrategyError
 
 
 class ClaudeStrategies:
-    def __init__(
-        self, execute, session_id: str, *, previous_result=None, session_start=False
-    ):
+    def __init__(self, execute, session_id: str, *, previous_result=None, session_start=False):
         self.execute = execute
         self.session_id = session_id
         self._previous_result = previous_result
@@ -22,11 +20,7 @@ class ClaudeStrategies:
         # An exception or missing result loses the immediate baseline, never bridges it.
         self._previous_result, self._session_start = None, False
         events = self.execute(self.session_id, prompt)
-        results = [
-            e
-            for e in events
-            if e.get("type") == "result" and e.get("session_id") == self.session_id
-        ]
+        results = [e for e in events if e.get("type") == "result" and e.get("session_id") == self.session_id]
         if len(results) != 1:
             raise StrategyError("native Claude result missing or failed")
         result = results[0]
@@ -37,9 +31,7 @@ class ClaudeStrategies:
         return events, result, accounting
 
     def compact(self, instructions: str | None = None) -> dict:
-        events, result, accounting = self._run(
-            "/compact" + (" " + instructions if instructions else "")
-        )
+        events, result, accounting = self._run("/compact" + (" " + instructions if instructions else ""))
         boundaries = [
             e
             for e in events
@@ -57,9 +49,7 @@ class ClaudeStrategies:
             "usage": None,
             "native_reported_usage": result.get("usage"),
             "accounting": accounting,
-            "auxiliary_equivalent_cost_known": (accounting["action_delta"] or {}).get(
-                "native_equivalent_usd"
-            )
+            "auxiliary_equivalent_cost_known": (accounting["action_delta"] or {}).get("native_equivalent_usd")
             is not None,
             "context_reduced": after < before
             if isinstance(after, (int, float)) and isinstance(before, (int, float))

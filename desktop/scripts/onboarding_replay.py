@@ -33,8 +33,7 @@ class API(BaseHTTPRequestHandler):
             {
                 "path": self.path,
                 "model": body.get("model"),
-                "authenticated": self.headers.get("Authorization")
-                == "Bearer synthetic-onboarding-vault-canary",
+                "authenticated": self.headers.get("Authorization") == "Bearer synthetic-onboarding-vault-canary",
             }
         )
         if self.fail:
@@ -129,9 +128,7 @@ class API(BaseHTTPRequestHandler):
             item_id=item["id"],
             delta="Synthetic reply",
         )
-        item["content"] = [
-            {"type": "output_text", "text": "Synthetic reply", "annotations": []}
-        ]
+        item["content"] = [{"type": "output_text", "text": "Synthetic reply", "annotations": []}]
         event("response.output_item.done", output_index=0, item=item)
         response.update(
             status="completed",
@@ -248,10 +245,7 @@ def managed_pids():
             continue
         try:
             command = (entry / "cmdline").read_bytes()
-            if (
-                b"--managed-worker" in command
-                and os.environ["XDG_DATA_HOME"].encode() in command
-            ):
+            if b"--managed-worker" in command and os.environ["XDG_DATA_HOME"].encode() in command:
                 found.append(int(entry.name))
         except (OSError, ProcessLookupError):
             pass
@@ -301,8 +295,7 @@ try:
     check(
         "respondent saved with Responses and pi-ai",
         state["config"]["connections"][0]["transport"] == "pi-ai"
-        and state["config"]["connections"][0]["models"][0]["protocols"]
-        == ["responses"],
+        and state["config"]["connections"][0]["models"][0]["protocols"] == ["responses"],
     )
     check(
         "OS vault stores only selected synthetic connection",
@@ -329,10 +322,7 @@ try:
     wait.until(
         lambda _: (
             snapshot()["model_states"]
-            and any(
-                v.get("generation") == "verified"
-                for v in snapshot()["model_states"].values()
-            )
+            and any(v.get("generation") == "verified" for v in snapshot()["model_states"].values())
         )
     )
     check(
@@ -349,9 +339,7 @@ try:
     select("Mode du décideur", "byok")
     check(
         "mode change revokes draft consent",
-        driver.find_element(
-            By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button"
-        ).get_attribute("aria-checked")
+        driver.find_element(By.XPATH, "//label[contains(.,'J’autorise l’envoi')]//button").get_attribute("aria-checked")
         == "false",
     )
     fill("Identifiant exact du modèle de décision", "synthetic-decider")
@@ -370,8 +358,7 @@ try:
     wait.until(lambda _: len(snapshot()["receipts"]) > before_receipts)
     check(
         "upstream refusal creates failed receipt without retry",
-        snapshot()["receipts"][-1]["status"] == "failed"
-        and len(API.calls) == before + 1,
+        snapshot()["receipts"][-1]["status"] == "failed" and len(API.calls) == before + 1,
     )
     API.fail = False
     test_decider()
@@ -392,9 +379,7 @@ try:
     row = test_decider()
     check(
         "Imajev synthetic protocol uses typed readout response, never chat",
-        API.calls[-1]["path"] == "/v1/systemone"
-        and row["required_quality"] == 2
-        and row["decision_usage"] == {},
+        API.calls[-1]["path"] == "/v1/systemone" and row["required_quality"] == 2 and row["decision_usage"] == {},
     )
     screen("01-three-modes")
     select("Mode du décideur", "managed")
@@ -414,9 +399,7 @@ try:
     )
     switch("J’autorise le téléchargement des poids publics s1d1 sur cet appareil")
     button("Télécharger et vérifier s1d1")
-    WebDriverWait(driver, 330).until(
-        lambda _: snapshot()["managed"]["status"] in ("installed", "error")
-    )
+    WebDriverWait(driver, 330).until(lambda _: snapshot()["managed"]["status"] in ("installed", "error"))
     check(
         "native frozen sidecar downloads and verifies full actual checkpoint",
         snapshot()["managed"]["status"] == "installed",
@@ -447,9 +430,7 @@ try:
         before_rows = len(snapshot()["receipts"])
         request = urllib.request.Request(
             credentials["endpoint"] + "/responses",
-            json.dumps(
-                {"model": "omr/economy", "input": prompt, "max_output_tokens": 16}
-            ).encode(),
+            json.dumps({"model": "omr/economy", "input": prompt, "max_output_tokens": 16}).encode(),
             {
                 "Authorization": "Bearer " + credentials["key"],
                 "Content-Type": "application/json",
@@ -458,8 +439,7 @@ try:
         with urllib.request.urlopen(request, timeout=20) as response:
             generated = json.loads(response.read())
         check(
-            "managed decision routes to actual configured respondent "
-            + str(len(results)),
+            "managed decision routes to actual configured respondent " + str(len(results)),
             generated["model"] == "synthetic-responder",
         )
         wait.until(lambda _, before_rows=before_rows: len(snapshot()["receipts"]) > before_rows)
@@ -492,17 +472,13 @@ try:
     )
     persisted = stored()
     check("config is persisted in isolated application data", len(persisted) == 1)
-    check(
-        "configuration never stores key", "vault-canary" not in persisted[0].read_text()
-    )
+    check("configuration never stores key", "vault-canary" not in persisted[0].read_text())
     driver.quit()
     driver = None
     time.sleep(2)
     launch()
     state = snapshot()
-    check(
-        "restart restores exact useful configuration", state["config"] == config_before
-    )
+    check("restart restores exact useful configuration", state["config"] == config_before)
     check(
         "existing valid configuration is not forced through onboarding",
         "Brancher OMR, à votre rythme" not in text(),
@@ -511,9 +487,7 @@ try:
         "restart never auto-starts managed process",
         state["managed"]["status"] == "installed" and not state["managed"]["running"],
     )
-    check(
-        "restart reloads synthetic key from OS vault", state["secret_states"] == [conn]
-    )
+    check("restart reloads synthetic key from OS vault", state["secret_states"] == [conn])
     button("Réglages")
     button("Reprendre la configuration")
     check("assistant can resume persisted choices", "3. Routage" in text())
@@ -522,9 +496,7 @@ try:
         json.dumps(
             {
                 "passes": results,
-                "native_binary_sha256": hashlib.sha256(
-                    Path(os.environ["OMR_TEST_APP"]).read_bytes()
-                ).hexdigest(),
+                "native_binary_sha256": hashlib.sha256(Path(os.environ["OMR_TEST_APP"]).read_bytes()).hexdigest(),
                 "api_calls": API.calls,
                 "managed_checkpoint": state["managed"]["checkpoint"],
                 "native_required_qualities": qualities,

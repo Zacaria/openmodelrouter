@@ -84,9 +84,7 @@ class PriceCacheTests(unittest.TestCase):
         )
         self.assertEqual(row["prices"], {"input_price": 2, "output_price": 4})
         self.assertEqual(row["baseline"]["input_price"], 2)
-        self.assertEqual(
-            before, (self.runtime.config, self.runtime.revision, self.runtime.history)
-        )
+        self.assertEqual(before, (self.runtime.config, self.runtime.revision, self.runtime.history))
         with (
             patch.object(prices, "search", side_effect=self.lookup),
             patch.object(prices, "offers", side_effect=ValueError("price_pending")),
@@ -97,9 +95,7 @@ class PriceCacheTests(unittest.TestCase):
         restarted = Runtime(self.tmp.name, "x" * 64)
         self.assertEqual(restarted.prices.entries, cache.entries)
         self.assertEqual(
-            restarted.snapshot()["prices"]["models"][self.local["models"][0]["id"]][
-                "status"
-            ],
+            restarted.snapshot()["prices"]["models"][self.local["models"][0]["id"]]["status"],
             "local",
         )
 
@@ -137,13 +133,7 @@ class PriceCacheTests(unittest.TestCase):
             self.runtime.save_config(config, self.runtime.revision)
             cache.force()
             self.assertTrue(cache.snapshot()["refreshing"])
-            self.wait(
-                lambda: (
-                    "new" in cache.entries
-                    and cache.error is None
-                    and not cache.refreshing
-                )
-            )
+            self.wait(lambda: "new" in cache.entries and cache.error is None and not cache.refreshing)
             self.assertNotIn("example", cache.entries)
             self.assertGreaterEqual(calls.count("manual"), 1)
 
@@ -161,9 +151,7 @@ class PriceCacheTests(unittest.TestCase):
             time.sleep(0.25)
             self.halt(restarted.prices)
             search.assert_not_called()
-        Path(self.tmp.name, "token-ledger-prices.json").write_text(
-            "{bad", encoding="utf-8"
-        )
+        Path(self.tmp.name, "token-ledger-prices.json").write_text("{bad", encoding="utf-8")
         self.assertEqual(Runtime(self.tmp.name, "x" * 64).prices.entries, {})
 
     def test_due_age_future_and_new_id(self):
@@ -199,9 +187,7 @@ class PriceCacheTests(unittest.TestCase):
             self.wait(lambda: not cache.refreshing)
             calls.clear()
             config = copy.deepcopy(self.runtime.config)
-            config["connections"][0]["models"].append(
-                connection("added", price=None)["models"][0]
-            )
+            config["connections"][0]["models"].append(connection("added", price=None)["models"][0])
             self.runtime.save_config(config, self.runtime.revision)
             self.wait(lambda: "added" in calls)
             self.assertNotIn("private", calls)
@@ -249,9 +235,7 @@ class PriceCacheTests(unittest.TestCase):
             "gpu.internal",
         ):
             self.assertTrue(prices.local({"url": "http://" + host}))
-            self.assertFalse(
-                prices.local({"url": "http://" + host, "subscription": "codex"})
-            )
+            self.assertFalse(prices.local({"url": "http://" + host, "subscription": "codex"}))
         for host in ("172.32.0.1", "example.test", "8.8.8.8"):
             self.assertFalse(prices.local({"url": "https://" + host}))
 
@@ -281,9 +265,7 @@ class PriceCacheTests(unittest.TestCase):
             cache.force()
             cache.start()
             self.addCleanup(self.halt, cache)
-            self.wait(
-                lambda: cache.error == "price_rate_limited" and not cache.refreshing
-            )
+            self.wait(lambda: cache.error == "price_rate_limited" and not cache.refreshing)
             self.assertEqual(calls, ["example", "manual"])
             self.assertEqual(cache.entries["manual"]["input"], 2)
             time.sleep(0.1)

@@ -40,12 +40,18 @@ class HeadlessCodexReload(unittest.TestCase):
                 savings.headless_codex(runtime, c["id"])
             expired = json.loads(runtime.secrets[c["id"]])
             runtime.secrets[c["id"]] = json.dumps({**expired, "access": jwt(1), "expires": 1000})
-            direct = f'direct/{c["id"]}/{c["models"][0]["id"]}'
+            direct = f"direct/{c['id']}/{c['models'][0]['id']}"
             with patch.dict(os.environ, HOME=home):
                 started = time.monotonic()
                 _, route = runtime.select(
                     {"model": direct, "messages": [{"role": "user", "content": "hello"}]},
-                    "chat", None, {}, None, time.monotonic() + 60, refresh=True)
+                    "chat",
+                    None,
+                    {},
+                    None,
+                    time.monotonic() + 60,
+                    refresh=True,
+                )
             self.assertLess(time.monotonic() - started, 1)
             self.assertEqual(route["_secret"], fresh)
             self.assertEqual(json.loads(runtime.secrets[c["id"]])["refresh"], "not-used-in-this-run")
@@ -58,7 +64,13 @@ class HeadlessCodexReload(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "subscription_expired"):
                     runtime.select(
                         {"model": direct, "messages": [{"role": "user", "content": "hello"}]},
-                        "chat", None, {}, None, time.monotonic() + 60, refresh=True)
+                        "chat",
+                        None,
+                        {},
+                        None,
+                        time.monotonic() + 60,
+                        refresh=True,
+                    )
             self.assertLess(time.monotonic() - started, 1)
 
 

@@ -1,2 +1,7 @@
 # Benchmark exercises and the hash-pinned upstream implementation must stay unchanged.
 extend-exclude = ["tools/savings/tasks", "s1d1_upstream.py"]
+line-length = 120
+
+[format]
+# The benchmark repository is what the measured models read: reformatting it would change the benchmark.
+exclude = ["bench/hermes-mirror/repo/**"]

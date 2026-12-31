@@ -71,9 +71,7 @@ def parse(payload, require_scores=True):
             raise ValueError("benchmark_invalid")  # noqa: TRY004 - invalid evaluations share the ValueError contract
         score = evaluations.get("artificial_analysis_intelligence_index")
         if score is not None and (
-            type(score) not in (int, float)
-            or not math.isfinite(score)
-            or not -100 <= score <= 100
+            type(score) not in (int, float) or not math.isfinite(score) or not -100 <= score <= 100
         ):
             raise ValueError("benchmark_invalid")
         models.append({"slug": slug, "name": name, "score": score})
@@ -88,14 +86,7 @@ def parse(payload, require_scores=True):
             else 1
             + min(
                 2,
-                (
-                    3
-                    * (
-                        bisect.bisect_left(scores, score)
-                        + bisect.bisect_right(scores, score)
-                    )
-                )
-                // (2 * len(scores)),
+                (3 * (bisect.bisect_left(scores, score) + bisect.bisect_right(scores, score))) // (2 * len(scores)),
             )
         )
     return {"version": str(version), "models": models}
@@ -105,15 +96,11 @@ def download(key, context=None):
     # ponytail: shared IPC; bound connected I/O, including trickling headers.
     # DNS still uses the operating system resolver.
     deadline = time.monotonic() + TIMEOUT
-    connection = http.client.HTTPSConnection(
-        HOST, timeout=TIMEOUT, context=context or ssl.create_default_context()
-    )
+    connection = http.client.HTTPSConnection(HOST, timeout=TIMEOUT, context=context or ssl.create_default_context())
     response = None
 
     def expire():
-        sock = connection.sock or getattr(
-            getattr(getattr(response, "fp", None), "raw", None), "_sock", None
-        )
+        sock = connection.sock or getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
         if sock:
             try:
                 sock.shutdown(socket.SHUT_RDWR)
@@ -133,9 +120,7 @@ def download(key, context=None):
             if connection.sock:
                 connection.sock.settimeout(remaining)
             path = ENDPOINT + (f"?page={page}" if page > 1 else "")
-            connection.request(
-                "GET", path, headers={"x-api-key": key, "Accept": "application/json"}
-            )
+            connection.request("GET", path, headers={"x-api-key": key, "Accept": "application/json"})
             response = connection.getresponse()
             retry_at = 0
             if response.status == 429 or response.getheader("X-RateLimit-Remaining") == "0":
@@ -209,12 +194,8 @@ def download(key, context=None):
             )
             if first is None:
                 first = payload
-            elif any(
-                payload.get(k) != first.get(k)
-                for k in ("tier", "intelligence_index_version")
-            ) or any(
-                pagination[k] != first["pagination"][k]
-                for k in ("total_pages", "page_size")
+            elif any(payload.get(k) != first.get(k) for k in ("tier", "intelligence_index_version")) or any(
+                pagination[k] != first["pagination"][k] for k in ("total_pages", "page_size")
             ):
                 raise ValueError("benchmark_invalid")
             records.extend(rows)
@@ -274,9 +255,7 @@ def refresh(directory: Path, key, force=False, context=None):
                             {
                                 "slug": m["slug"],
                                 "name": m["name"],
-                                "evaluations": {
-                                    "artificial_analysis_intelligence_index": m["score"]
-                                },
+                                "evaluations": {"artificial_analysis_intelligence_index": m["score"]},
                             }
                             for m in cached["models"]
                         ],
@@ -333,9 +312,7 @@ def refresh(directory: Path, key, force=False, context=None):
         RecursionError,
     ) as error:
         state["error"] = (
-            "benchmark_access_denied"
-            if str(error) == "benchmark_access_denied"
-            else "benchmark_unavailable"
+            "benchmark_access_denied" if str(error) == "benchmark_access_denied" else "benchmark_unavailable"
         )
         if state["retry_at"] <= time.time():
             return state

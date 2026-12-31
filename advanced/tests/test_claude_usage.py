@@ -44,9 +44,7 @@ class ClaudeAccounting(unittest.TestCase):
         self.assertEqual(compact["inputTokens"], 2560)
         self.assertEqual(compact["outputTokens"], 1423)
         self.assertNotIn("contextWindow", compact)
-        self.assertEqual(
-            rows[1]["session_snapshot"]["modelUsage"], results[1]["modelUsage"]
-        )
+        self.assertEqual(rows[1]["session_snapshot"]["modelUsage"], results[1]["modelUsage"])
         self.assertTrue(all(r["actual_billed_usd"] is None for r in rows))
 
     def test_no_implicit_zero_origin_or_cross_session_subtraction(self):
@@ -54,11 +52,7 @@ class ClaudeAccounting(unittest.TestCase):
         for previous in (None, snapshot(0.05, 5, 10, sid="other"), {}):
             row = claude_accounting(result, previous)
             self.assertIsNone(row["action_delta"])
-        self.assertIsNone(
-            claude_accounting({"total_cost_usd": 0.1}, session_start=True)[
-                "action_delta"
-            ]
-        )
+        self.assertIsNone(claude_accounting({"total_cost_usd": 0.1}, session_start=True)["action_delta"])
 
     def test_missing_reset_and_new_model_counters_are_not_invented(self):
         before = snapshot(0.1, 10, 20)

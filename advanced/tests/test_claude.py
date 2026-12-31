@@ -15,20 +15,12 @@ def delegate_events():
         {
             "type": "assistant",
             "session_id": "s",
-            "message": {
-                "content": [
-                    {"type": "tool_use", "name": "Agent", "id": "a", "input": {}}
-                ]
-            },
+            "message": {"content": [{"type": "tool_use", "name": "Agent", "id": "a", "input": {}}]},
         },
         {
             "type": "user",
             "session_id": "s",
-            "message": {
-                "content": [
-                    {"type": "tool_result", "tool_use_id": "a", "content": "synthetic"}
-                ]
-            },
+            "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": "synthetic"}]},
         },
         result(
             subagent_stats={
@@ -92,12 +84,8 @@ class ClaudeContract(unittest.TestCase):
             current,
         ]
         r = ClaudeStrategies(lambda *_: events, "s", previous_result=previous).compact()
-        self.assertEqual(
-            r["accounting"]["action_delta"]["native_equivalent_usd"], 0.009675
-        )
-        self.assertEqual(
-            r["accounting"]["action_delta"]["modelUsage"]["haiku"]["inputTokens"], 2560
-        )
+        self.assertEqual(r["accounting"]["action_delta"]["native_equivalent_usd"], 0.009675)
+        self.assertEqual(r["accounting"]["action_delta"]["modelUsage"]["haiku"]["inputTokens"], 2560)
         self.assertTrue(r["auxiliary_equivalent_cost_known"])
         self.assertIsNone(r["usage"])
 
@@ -134,9 +122,7 @@ class ClaudeContract(unittest.TestCase):
                 "session_id": "s",
                 "compact_metadata": {},
             },
-            result(
-                local_command="compact", usage={"input_tokens": 0, "output_tokens": 0}
-            ),
+            result(local_command="compact", usage={"input_tokens": 0, "output_tokens": 0}),
         ]
         self.assertIsNone(ClaudeStrategies(lambda *_: events, "s").compact()["usage"])
 
@@ -157,9 +143,7 @@ class ClaudeContract(unittest.TestCase):
 
     def test_native_agent_tool_pair_and_terminal_child_stats(self):
         self.assertEqual(
-            ClaudeStrategies(lambda *_: delegate_events(), "s").delegate("g", "ctx")[
-                "status"
-            ],
+            ClaudeStrategies(lambda *_: delegate_events(), "s").delegate("g", "ctx")["status"],
             "completed",
         )
         for change in ["missing_result", "recursive", "error"]:
@@ -171,9 +155,7 @@ class ClaudeContract(unittest.TestCase):
             else:
                 events[-1]["is_error"] = True
             with self.subTest(change=change), self.assertRaises(StrategyError):
-                ClaudeStrategies(lambda *_, events=events: events, "s").delegate(
-                    "g", "ctx"
-                )
+                ClaudeStrategies(lambda *_, events=events: events, "s").delegate("g", "ctx")
 
 
 if __name__ == "__main__":

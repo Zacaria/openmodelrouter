@@ -58,9 +58,7 @@ describe("self-contained setup tour", () => {
       "État",
       "Inspecteur",
     ]);
-    const copy = steps
-      .map((step) => renderToStaticMarkup(<>{step.content}</>))
-      .join(" ");
+    const copy = steps.map((step) => renderToStaticMarkup(<>{step.content}</>)).join(" ");
     expect(copy).toContain("Jev");
     expect(copy).toContain("oh-my-pi");
     expect(copy).not.toMatch(/configuration vérifiée|économies garanties/i);
@@ -73,24 +71,28 @@ describe("self-contained setup tour", () => {
         status: "running",
       }),
     ).toEqual({ open: false, step: 2, failed: true });
-    expect(
-      tourEvent({ type: "tour:end", index: 4, status: "finished" }),
-    ).toEqual({ open: false, step: 4, failed: false });
-    expect(
-      tourEvent({ type: "tour:end", index: 1, status: "skipped" }),
-    ).toEqual({ open: false, step: 1, failed: false });
-    expect(tourEvent({ type: "tooltip", index: 1, status: "running" })).toEqual(
-      { open: true, step: 1, failed: false },
-    );
+    expect(tourEvent({ type: "tour:end", index: 4, status: "finished" })).toEqual({
+      open: false,
+      step: 4,
+      failed: false,
+    });
+    expect(tourEvent({ type: "tour:end", index: 1, status: "skipped" })).toEqual({
+      open: false,
+      step: 1,
+      failed: false,
+    });
+    expect(tourEvent({ type: "tooltip", index: 1, status: "running" })).toEqual({
+      open: true,
+      step: 1,
+      failed: false,
+    });
   });
   it("keeps replay in settings and does not perform native effects on initial render", () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain("Réglages");
     expect(html).not.toContain("Visite guidée");
     expect(
-      renderToStaticMarkup(
-        <SetupTour navigate={() => {}} close={() => {}} initialStep={0} />,
-      ),
+      renderToStaticMarkup(<SetupTour navigate={() => {}} close={() => {}} initialStep={0} />),
     ).not.toContain("configuration vérifiée");
   });
   it("points recovery to the current guided-tour button in settings", () => {

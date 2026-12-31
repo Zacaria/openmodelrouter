@@ -15,11 +15,18 @@ class Prices(unittest.TestCase):
         import tempfile
 
         from desktop_engine import Runtime
+
         with tempfile.TemporaryDirectory() as directory:
             runtime = Runtime(directory, "k" * 64)
-            self.assertEqual(runtime.snapshot()["prices"], {
-                "models": {}, "refreshing": False, "refreshed_at": None, "error": None,
-            })
+            self.assertEqual(
+                runtime.snapshot()["prices"],
+                {
+                    "models": {},
+                    "refreshing": False,
+                    "refreshed_at": None,
+                    "error": None,
+                },
+            )
 
     def test_exact_catalogue_matching_and_official_date_retry(self):
         cases = [
@@ -34,9 +41,11 @@ class Prices(unittest.TestCase):
         for upstream, ids, expected in cases:
             with self.subTest(upstream=upstream):
                 terms = []
+
                 def search(term, ids=ids, terms=terms):
                     terms.append(term)
                     return {"models": [{"id": id_} for id_ in ids]}
+
                 self.assertEqual(prices.match(upstream, search), expected)
                 self.assertTrue(all(len(term) <= 100 for term in terms))
                 if upstream.endswith("20251001"):
@@ -105,9 +114,7 @@ class Prices(unittest.TestCase):
                 patch.object(
                     prices.http.client,
                     "HTTPSConnection",
-                    side_effect=lambda *a, **k: http.client.HTTPConnection(
-                        "127.0.0.1", server.server_port, timeout=1
-                    ),
+                    side_effect=lambda *a, **k: http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=1),
                 ),
             ):
                 start = time.monotonic()
@@ -164,9 +171,7 @@ class Prices(unittest.TestCase):
             with patch.object(
                 prices.http.client,
                 "HTTPSConnection",
-                side_effect=lambda *a, **k: http.client.HTTPConnection(
-                    "127.0.0.1", server.server_port, timeout=1
-                ),
+                side_effect=lambda *a, **k: http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=1),
             ):
                 for status, code in [
                     (404, "price_not_found"),
@@ -210,16 +215,11 @@ class Prices(unittest.TestCase):
                 Handler.body = json.dumps(
                     {
                         "offers": [row]
-                        + [
-                            {**row, "input": value}
-                            for value in [-1, True, "1", float("inf"), None, 10**400]
-                        ]
+                        + [{**row, "input": value} for value in [-1, True, "1", float("inf"), None, 10**400]]
                     }
                 ).encode()
                 self.assertEqual(prices.offers("vendor/a & b"), {"offers": [row]})
-                self.assertEqual(
-                    Handler.seen[-1][0], "/api/v1/prices?model=vendor%2Fa+%26+b"
-                )
+                self.assertEqual(Handler.seen[-1][0], "/api/v1/prices?model=vendor%2Fa+%26+b")
                 self.assertEqual(
                     {k.lower() for k in Handler.seen[-1][1]},
                     {"host", "accept-encoding", "accept"},
@@ -230,9 +230,10 @@ class Prices(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
-        with patch.object(
-            prices.http.client, "HTTPSConnection", side_effect=OSError("private canary")
-        ), self.assertRaisesRegex(ValueError, "price_unavailable"):
+        with (
+            patch.object(prices.http.client, "HTTPSConnection", side_effect=OSError("private canary")),
+            self.assertRaisesRegex(ValueError, "price_unavailable"),
+        ):
             prices.search("test")
         for value in (None, "", "  ", "x" * 101):
             with (
@@ -269,9 +270,7 @@ class Prices(unittest.TestCase):
             with patch.object(
                 prices.http.client,
                 "HTTPSConnection",
-                side_effect=lambda *a, **k: http.client.HTTPConnection(
-                    "127.0.0.1", server.server_port, timeout=1
-                ),
+                side_effect=lambda *a, **k: http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=1),
             ):
                 self.assertEqual(
                     prices.search("a /?"),

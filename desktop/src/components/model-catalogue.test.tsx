@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-  ModelCatalogue,
-  catalogueGroups,
-  selectModels,
-  newModel,
-} from "./model-catalogue";
+import { ModelCatalogue, catalogueGroups, selectModels, newModel } from "./model-catalogue";
 import type { Connection } from "../types";
 const catalogue = Array.from(
   { length: 604 },
@@ -21,11 +16,7 @@ const connection: Connection = {
 describe("large discovered catalogue", () => {
   it("renders 604 accessible choices, counts and explicit filtered bulk scope in a scroll region", () => {
     const html = renderToStaticMarkup(
-      <ModelCatalogue
-        connection={connection}
-        catalogue={catalogue}
-        change={() => {}}
-      />,
+      <ModelCatalogue connection={connection} catalogue={catalogue} change={() => {}} />,
     );
     expect((html.match(/role="checkbox"/g) ?? []).length).toBe(604);
     expect(html).toContain("0 / 604 sélectionnés");
@@ -37,11 +28,9 @@ describe("large discovered catalogue", () => {
     expect(html).toContain('class="catalogue-scroll"');
   });
   it("groups OpenRouter by prefix, filters case insensitively and keeps other providers together", () => {
-    expect(
-      catalogueGroups(connection, catalogue, "OPENAI/model-1").map(
-        (g) => g.name,
-      ),
-    ).toEqual(["openai"]);
+    expect(catalogueGroups(connection, catalogue, "OPENAI/model-1").map((g) => g.name)).toEqual([
+      "openai",
+    ]);
     expect(catalogueGroups(connection, catalogue, "missing")).toEqual([]);
     expect(
       catalogueGroups(
@@ -59,11 +48,7 @@ describe("large discovered catalogue", () => {
       quality: 3,
     };
     const manual = newModel("manual/outside");
-    const selected = selectModels(
-      [existing, manual],
-      catalogue.slice(0, 20),
-      true,
-    );
+    const selected = selectModels([existing, manual], catalogue.slice(0, 20), true);
     expect(selected).toHaveLength(21);
     expect(selected[0]).toBe(existing);
     expect(selected[1]).toBe(manual);

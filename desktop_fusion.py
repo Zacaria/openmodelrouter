@@ -6,6 +6,7 @@ returns the quality level and the rule written in the receipt. `workflow_for` pi
 edited code: Cascade when the draft came from a model below the tier's strongest quality, Critique when the
 draft already came from the strongest one and the tier allows Critique, Single otherwise.
 """
+
 import json
 import math
 import sys
@@ -25,8 +26,12 @@ def validate(policy):
 
     require(isinstance(policy, dict) and isinstance(policy.get("version"), str) and policy["version"])
     cut = policy.get("decider_cut")
-    require(isinstance(cut, list) and len(cut) == 2 and all(type(x) in (int, float) and 0 < x < 1 for x in cut)
-            and cut[0] < cut[1])
+    require(
+        isinstance(cut, list)
+        and len(cut) == 2
+        and all(type(x) in (int, float) and 0 < x < 1 for x in cut)
+        and cut[0] < cut[1]
+    )
     require(isinstance(policy.get("tiers"), dict) and set(policy["tiers"]) == set(TIERS))
     for tier in policy["tiers"].values():
         require(isinstance(tier, dict))
@@ -34,10 +39,26 @@ def validate(policy):
         q = tier.get("qualities")
         require(isinstance(q, list) and q and all(type(x) is int and x in (1, 2, 3) for x in q) and q == sorted(set(q)))
         c = tier.get("cascade")
-        require(c is None or (isinstance(c, dict) and type(c.get("judge_quality")) is int and c.get("judge_quality") in (1, 2, 3) and type(c.get("repair_quality")) is int and c.get("repair_quality") in (1, 2, 3)))
+        require(
+            c is None
+            or (
+                isinstance(c, dict)
+                and type(c.get("judge_quality")) is int
+                and c.get("judge_quality") in (1, 2, 3)
+                and type(c.get("repair_quality")) is int
+                and c.get("repair_quality") in (1, 2, 3)
+            )
+        )
         k = tier.get("critique")
-        require(k is None or (isinstance(k, dict) and isinstance(k.get("reviewers"), list) and 2 <= len(k["reviewers"]) <= 3
-                              and all(isinstance(r, str) and r for r in k["reviewers"])))
+        require(
+            k is None
+            or (
+                isinstance(k, dict)
+                and isinstance(k.get("reviewers"), list)
+                and 2 <= len(k["reviewers"]) <= 3
+                and all(isinstance(r, str) and r for r in k["reviewers"])
+            )
+        )
     return policy
 
 

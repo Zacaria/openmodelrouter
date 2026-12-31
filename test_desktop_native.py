@@ -83,9 +83,7 @@ class NativeTests(unittest.TestCase):
             self.sessions.append(s)
             return s
 
-        self.controller = NativeController(
-            Path(self.tmp.name), self.rows.append, factory=factory
-        )
+        self.controller = NativeController(Path(self.tmp.name), self.rows.append, factory=factory)
 
     def tearDown(self):
         self.controller.shutdown()
@@ -100,9 +98,7 @@ class NativeTests(unittest.TestCase):
         return self.controller.snapshot()
 
     def connect(self):
-        self.controller.command(
-            {"action": "connect", "consent": True, "context": "private context"}
-        )
+        self.controller.command({"action": "connect", "consent": True, "context": "private context"})
         self.assertEqual(self.wait()["status"], "ready")
 
     def test_no_implicit_process_or_provider_and_consent_required(self):
@@ -133,9 +129,7 @@ class NativeTests(unittest.TestCase):
     def test_explicit_actions_and_unknown_costs_without_transcript(self):
         self.connect()
         for action in ("maintain", "switch", "compact", "delegate"):
-            self.controller.command(
-                {"action": action, "prompt": "private prompt", "model": "model-b"}
-            )
+            self.controller.command({"action": action, "prompt": "private prompt", "model": "model-b"})
             self.assertEqual(self.wait()["status"], "ready")
             row = self.rows[-1]
             self.assertEqual(row["native"]["action"], action)
@@ -210,9 +204,7 @@ class NativeTests(unittest.TestCase):
         self.assertIsNone(row["native"]["full_cost_usd"])
 
     def test_launcher_masks_native_home_and_workspaces_with_readonly_auth(self):
-        cmd = isolated_command(
-            Path("/isolated"), Path("/native/bin/codex"), Path("/home/tester")
-        )
+        cmd = isolated_command(Path("/isolated"), Path("/native/bin/codex"), Path("/home/tester"))
         self.assertIn("/home/tester/.codex/auth.json", cmd)
         self.assertIn("--tmpfs", cmd)
         self.assertIn("--unshare-pid", cmd)
@@ -275,12 +267,8 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(self.rows[-1]["status"], "cancelled")
 
     def test_launcher_has_no_host_root_bind(self):
-        cmd = isolated_command(
-            Path("/isolated"), Path("/native/bin/codex"), Path("/home/tester")
-        )
-        self.assertNotIn(
-            ["--ro-bind", "/", "/"], [cmd[i : i + 3] for i in range(len(cmd) - 2)]
-        )
+        cmd = isolated_command(Path("/isolated"), Path("/native/bin/codex"), Path("/home/tester"))
+        self.assertNotIn(["--ro-bind", "/", "/"], [cmd[i : i + 3] for i in range(len(cmd) - 2)])
         self.assertEqual(cmd[cmd.index("--tmpfs") + 1], "/")
 
     def test_sidecar_shutdown_finishes_native_cleanup_before_ack(self):
@@ -326,9 +314,7 @@ class NativeTests(unittest.TestCase):
             observed[0],
             "cleanup must complete before Tauri may exit and kill the sidecar",
         )
-        self.assertTrue(
-            observed[1], "managed cleanup must also precede shutdown acknowledgement"
-        )
+        self.assertTrue(observed[1], "managed cleanup must also precede shutdown acknowledgement")
 
     def test_native_server_requests_fail_closed_except_exact_parent_data_tool(self):
         from desktop_native import CodexSession
@@ -341,9 +327,7 @@ class NativeTests(unittest.TestCase):
         allowed = {"threadId": "parent", "tool": "read_context", "arguments": {}}
         allowed_result = session.handle_request("item/tool/call", allowed)
         assert allowed_result is not None
-        self.assertEqual(
-            allowed_result["contentItems"][0]["text"], "only explicit context"
-        )
+        self.assertEqual(allowed_result["contentItems"][0]["text"], "only explicit context")
         for method, params in [
             ("item/tool/requestUserInput", allowed),
             ("item/commandExecution/requestApproval", allowed),

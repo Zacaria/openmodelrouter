@@ -1,11 +1,5 @@
 // Build only for this host; native replays remain OS-specific.
-import {
-  cpSync,
-  existsSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -20,25 +14,18 @@ const nativeFiles = readdirSync(nativeDir).filter(
   (name) => name.endsWith(".node") && !name.includes("modern"),
 );
 if (nativeFiles.length !== 1)
-  throw new Error(
-    "Expected one pinned baseline/default native addon for this host",
-  );
+  throw new Error("Expected one pinned baseline/default native addon for this host");
 const native = nativeFiles[0];
 cpSync(join(nativeDir, native), native);
 const target = runtimeTarget(process.platform, process.arch);
 const output = process.platform === "win32" ? "omr-pi.exe" : "omr-pi";
 // Explicitly use the supplied executable, including modified library builds.
 // --target alone may download an upstream Bun and defeat local relinking.
-const executable = resolve(
-  process.env.OMR_BUN_EXECUTABLE_PATH || process.execPath,
-);
-if (!existsSync(executable))
-  throw new Error("Missing Bun replacement executable");
-const sha256 = (file) =>
-  createHash("sha256").update(readFileSync(file)).digest("hex");
+const executable = resolve(process.env.OMR_BUN_EXECUTABLE_PATH || process.execPath);
+if (!existsSync(executable)) throw new Error("Missing Bun replacement executable");
+const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const revision = spawnSync(executable, ["--revision"], { encoding: "utf8" });
-if (revision.status !== 0)
-  throw new Error("Invalid Bun replacement executable");
+if (revision.status !== 0) throw new Error("Invalid Bun replacement executable");
 const build = spawnSync(
   process.execPath,
   [

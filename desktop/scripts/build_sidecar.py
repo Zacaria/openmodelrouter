@@ -69,15 +69,11 @@ for file in [runtime / f"omr-pi{suffix}", natives[0]]:
     pi_data += ["--add-data", f"{file}:desktop/provider-runtime"]
 notices = cache / "licenses"
 notices.mkdir(parents=True, exist_ok=True)
-license_file = next(
-    file for file in metadata.files("certifi") if file.name.upper() == "LICENSE"
-)
+license_file = next(file for file in metadata.files("certifi") if file.name.upper() == "LICENSE")
 shutil.copy2(license_file.locate(), notices / "Certifi-LICENSE.txt")
 bootloader_files = metadata.files("pyinstaller")
 assert bootloader_files is not None
-bootloader_license = next(
-    file for file in bootloader_files if file.name == "COPYING.txt"
-)
+bootloader_license = next(file for file in bootloader_files if file.name == "COPYING.txt")
 stage_pyinstaller_notice(bootloader_license.locate(), notices)
 if "apple-darwin" in triple:
     subprocess.run(

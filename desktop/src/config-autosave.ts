@@ -16,11 +16,7 @@ export class ConfigAutosave {
   private accepted: Snapshot | null = null;
   private paused = 0;
   constructor(
-    private write: (
-      config: Config,
-      revision: number,
-      grant: Grant,
-    ) => Promise<Snapshot>,
+    private write: (config: Config, revision: number, grant: Grant) => Promise<Snapshot>,
     private onSaved: (snapshot: Snapshot, current: boolean) => void,
     private onStatus: (status: SaveStatus, error?: unknown) => void,
   ) {}

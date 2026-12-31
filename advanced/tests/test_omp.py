@@ -49,15 +49,11 @@ class OMPContract(unittest.TestCase):
     def test_turn_waits_for_terminal_matching_request(self):
         end = {"type": "prompt_result", "id": "r", "status": "completed"}
         self.assertEqual(
-            OMPStrategies(RPC(response("prompt", {"agentInvoked": True}), end)).turn(
-                "synth"
-            ),
+            OMPStrategies(RPC(response("prompt", {"agentInvoked": True}), end)).turn("synth"),
             end,
         )
         with self.assertRaises(TimeoutError):
-            OMPStrategies(
-                RPC(response("prompt", {"agentInvoked": True}), {**end, "id": "other"})
-            ).turn("synth")
+            OMPStrategies(RPC(response("prompt", {"agentInvoked": True}), {**end, "id": "other"})).turn("synth")
 
     def test_legacy_ack_without_data_still_requires_terminal(self):
         end = {"type": "prompt_result", "id": "r", "status": "completed"}
@@ -93,9 +89,7 @@ class OMPContract(unittest.TestCase):
         OMPStrategies(r).switch("p", "m")
         self.assertEqual(r.calls, [("set_model", {"provider": "p", "modelId": "m"})])
         with self.assertRaises(StrategyError):
-            OMPStrategies(
-                RPC(response("set_model", {"provider": "p", "id": "other"}))
-            ).switch("p", "m")
+            OMPStrategies(RPC(response("set_model", {"provider": "p", "id": "other"}))).switch("p", "m")
 
     def test_cancel_ack_is_not_compute_stop(self):
         r = RPC(response("abort"))

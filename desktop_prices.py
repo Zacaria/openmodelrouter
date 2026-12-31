@@ -41,9 +41,7 @@ def _get(endpoint, query, context):
 
 def _download(endpoint, query, context):
     deadline = time.monotonic() + TIMEOUT
-    connection = http.client.HTTPSConnection(
-        HOST, timeout=TIMEOUT, context=context or ssl.create_default_context()
-    )
+    connection = http.client.HTTPSConnection(HOST, timeout=TIMEOUT, context=context or ssl.create_default_context())
     try:
         connection.request(
             "GET",
@@ -96,12 +94,7 @@ def search(term, context=None):
         or type(stale) is not bool
     ):
         raise ValueError("price_unavailable")
-    if any(
-        not isinstance(row, dict)
-        or not _text(row.get("id"), 200)
-        or not _text(row.get("name"))
-        for row in models
-    ):
+    if any(not isinstance(row, dict) or not _text(row.get("id"), 200) or not _text(row.get("name")) for row in models):
         raise ValueError("price_unavailable")
     return {
         "count": count,
@@ -124,8 +117,7 @@ def match(upstream, lookup):
         matches = [
             row["id"]
             for row in lookup(candidate)["models"]
-            if normalize(row["id"] if "/" in candidate else row["id"].partition("/")[2])
-            == normalize(candidate)
+            if normalize(row["id"] if "/" in candidate else row["id"].partition("/")[2]) == normalize(candidate)
         ]
         if matches:
             return matches[0] if len(matches) == 1 else None
@@ -142,11 +134,7 @@ def _price(value):
 def offers(model, context=None):
     _input(model, 200)
     data = _get("/api/v1/prices", {"model": model}, context)
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("offers"), list)
-        or len(data["offers"]) > 256
-    ):
+    if not isinstance(data, dict) or not isinstance(data.get("offers"), list) or len(data["offers"]) > 256:
         raise ValueError("price_unavailable")
     result = []
     for row in data["offers"]:
@@ -161,12 +149,7 @@ def offers(model, context=None):
             or type(row.get("stale")) is not bool
         ):
             raise ValueError("price_unavailable")
-        result.append(
-            {
-                k: row[k]
-                for k in ("provider", "name", "input", "output", "stale", "checked_at")
-            }
-        )
+        result.append({k: row[k] for k in ("provider", "name", "input", "output", "stale", "checked_at")})
     if not result:
         raise ValueError("price_pending")
     return {"offers": result}
@@ -180,9 +163,7 @@ def local(connection):
         return not ipaddress.ip_address(host).is_global
     except ValueError:
         # Names that only resolve on a private network, single labels included.
-        return "." not in host or host.endswith(
-            (".localhost", ".local", ".lan", ".home.arpa", ".internal", ".ts.net")
-        )
+        return "." not in host or host.endswith((".localhost", ".local", ".lan", ".home.arpa", ".internal", ".ts.net"))
 
 
 class PriceCache:
@@ -239,22 +220,14 @@ class PriceCache:
                     or type(entry["stale"]) is not bool
                     or type(entry["fetched_at"]) not in (int, float)
                     or not math.isfinite(entry["fetched_at"])
-                    or any(
-                        entry[k] is not None and not _text(entry[k])
-                        for k in ("id", "provider", "checked_at")
-                    )
-                    or any(
-                        entry[k] is not None and not _price(entry[k])
-                        for k in ("input", "output")
-                    )
+                    or any(entry[k] is not None and not _text(entry[k]) for k in ("id", "provider", "checked_at"))
+                    or any(entry[k] is not None and not _price(entry[k]) for k in ("input", "output"))
                     or ((entry["input"] is None) != (entry["output"] is None))
                     or (entry["status"] == "ok") != (entry["input"] is not None)
                 ):
                     raise ValueError()
             timestamp = data.get("refreshed_at")
-            if timestamp is not None and (
-                type(timestamp) not in (int, float) or not math.isfinite(timestamp)
-            ):
+            if timestamp is not None and (type(timestamp) not in (int, float) or not math.isfinite(timestamp)):
                 raise ValueError()
             self.entries, self.refreshed_at = entries, timestamp
         except (OSError, ValueError, TypeError, KeyError, RecursionError):
@@ -291,11 +264,7 @@ class PriceCache:
             for model in c["models"]:
                 entry = self.entries.get(model["upstream"]) if not local(c) else None
                 models[model["id"]] = {
-                    "status": "local"
-                    if local(c)
-                    else entry["status"]
-                    if entry
-                    else "unknown",
+                    "status": "local" if local(c) else entry["status"] if entry else "unknown",
                     "input": entry["input"] if entry else None,
                     "output": entry["output"] if entry else None,
                     "provider": entry["provider"] if entry else None,
@@ -405,9 +374,7 @@ class PriceCache:
                 "fetched_at": now,
             }
             try:
-                ledger_id = match(
-                    upstream, lambda term: search(term, self.runtime.tls_context)
-                )
+                ledger_id = match(upstream, lambda term: search(term, self.runtime.tls_context))
                 if ledger_id:
                     entry["id"] = ledger_id
                     offer = offers(ledger_id, self.runtime.tls_context)["offers"][0]
@@ -431,12 +398,7 @@ class PriceCache:
                     break
                 entry["status"] = "pending" if code == "price_pending" else "not_found"
             if entry["status"] != "ok" and old and old["input"] is not None:
-                entry.update(
-                    {
-                        k: old[k]
-                        for k in ("id", "provider", "input", "output", "checked_at")
-                    }
-                )
+                entry.update({k: old[k] for k in ("id", "provider", "input", "output", "checked_at")})
                 entry.update(status="ok", stale=True)
             with self.runtime.lock:
                 if upstream in self.wanted() and not self.stopped:

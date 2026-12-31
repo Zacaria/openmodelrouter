@@ -24,7 +24,6 @@ Routes may declare `protocol` as one name or a list. A URL can be the exact prot
 
 Receipts accept only bounded numeric token fields, enumerated effort values and a model identity matching the configured concrete model. Unknown upstream model strings are omitted and flagged, never stored. Successful non-error response content reaches its requesting client. The gateway requires the protocol's terminal SSE event and checks HTTP framing; EOF alone is not a completed inference. All upstream HTTP errors use a constant JSON body without reading the upstream body; 4xx/5xx statuses are preserved and redirects become 502 without Location. Recognized SSE error events are replaced with a constant error event. An absolute deadline also bounds request headers and body ingestion, including clients sending one byte at a time.
 
-
 ## Codex native slice — implemented and tested offline only
 
 This section describes the offline-tested implementation, not evidence of a live integration. The only allowed Codex upstream base is `https://chatgpt.com/backend-api/codex` over verified TLS on port 443, without credentials in the URL, query, fragment, or redirects. The local gateway may expose only `GET /backend-api/codex/models` and `POST /backend-api/codex/responses`; it must reject arbitrary versions, endpoints and mixed concrete models.

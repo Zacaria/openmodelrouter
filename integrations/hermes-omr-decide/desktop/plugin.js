@@ -10,462 +10,1138 @@ const SDK = {React, hooks: React, fetchJSON: (url, options) => rest(url.slice('/
 // The gateway event carries OMR's selection or receipt model.
 
 function registerLabel(ctx) {
-  const selections = new Map()
-  const listeners = new Set()
-  ctx.onEvent('plugin.omr-decide.selection', event => {
-    const sid = event.session_id
-    const { model, effort } = event.payload || {}
-    if (!sid || (model !== null && typeof model !== 'string')) return
-    if (model === null) selections.delete(sid)
+  const selections = new Map();
+  const listeners = new Set();
+  ctx.onEvent("plugin.omr-decide.selection", (event) => {
+    const sid = event.session_id;
+    const { model, effort } = event.payload || {};
+    if (!sid || (model !== null && typeof model !== "string")) return;
+    if (model === null) selections.delete(sid);
     else {
-      selections.delete(sid)
-      selections.set(sid, effort == null ? model : `${model} · ${effort}`)
-      if (selections.size > 256) selections.delete(selections.keys().next().value)
+      selections.delete(sid);
+      selections.set(sid, effort == null ? model : `${model} · ${effort}`);
+      if (selections.size > 256) selections.delete(selections.keys().next().value);
     }
-    for (const listener of listeners) listener()
-  })
-  const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }
+    for (const listener of listeners) listener();
+  });
+  const subscribe = (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
   function Label() {
-    const { sessionId, composer } = useChatOverlay(24)
-    const text = useSyncExternalStore(subscribe, () => selections.get(sessionId) || '', () => '')
-    return text ? jsx('span', {
-      className: 'text-xs text-(--ui-text-tertiary)',
-      style: { position: 'absolute', top: Math.max(0, composer.top - 22), left: composer.left + 8, maxWidth: composer.width - 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      children: text,
-    }) : null
+    const { sessionId, composer } = useChatOverlay(24);
+    const text = useSyncExternalStore(
+      subscribe,
+      () => selections.get(sessionId) || "",
+      () => "",
+    );
+    return text
+      ? jsx("span", {
+          className: "text-xs text-(--ui-text-tertiary)",
+          style: {
+            position: "absolute",
+            top: Math.max(0, composer.top - 22),
+            left: composer.left + 8,
+            maxWidth: composer.width - 16,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          },
+          children: text,
+        })
+      : null;
   }
-  ctx.register({ id: 'selection', area: CHAT_OVERLAY_AREA, render: Label })
+  ctx.register({ id: "selection", area: CHAT_OVERLAY_AREA, render: Label });
 }
-  // Shared helpers. The build concatenates these modules into one scope.
-  const API = '/api/plugins/omr-decide/';
-  const desktop = true;
-  const tabs = [['overview','Vue d’ensemble'], ['decisions','Décisions'], ['settings','Réglages']];
-  const modes = {economy:'Éco', balanced:'Équilibré', quality:'Qualité'};
-  const sourceNames = {chat:'Chats', engine:'Modèles OMR'};
-  const statuses = {ok:'Réussie', error:'Erreur', cancelled:'Annulée'};
-  const reasons = {
-    tool_continuity:'Suite d’outil : même modèle', task_requirement:'Difficulté de la demande',
-    continuity_cost:'Même modèle : changer coûterait plus',
-    tool_delegation:'Suite d’outil confiée à un modèle plus simple',
-    conversation_floor:'Niveau gardé pour la conversation'
+// Shared helpers. The build concatenates these modules into one scope.
+const API = "/api/plugins/omr-decide/";
+const desktop = true;
+const tabs = [
+  ["overview", "Vue d’ensemble"],
+  ["decisions", "Décisions"],
+  ["settings", "Réglages"],
+];
+const modes = { economy: "Éco", balanced: "Équilibré", quality: "Qualité" };
+const sourceNames = { chat: "Chats", engine: "Modèles OMR" };
+const statuses = { ok: "Réussie", error: "Erreur", cancelled: "Annulée" };
+const reasons = {
+  tool_continuity: "Suite d’outil : même modèle",
+  task_requirement: "Difficulté de la demande",
+  continuity_cost: "Même modèle : changer coûterait plus",
+  tool_delegation: "Suite d’outil confiée à un modèle plus simple",
+  conversation_floor: "Niveau gardé pour la conversation",
+};
+function reason(value) {
+  if (value == null) return "Aucune raison enregistrée";
+  if (value.startsWith("score<")) return "Difficulté sous " + value.slice(6).replace(".", ",");
+  if (value.startsWith("score>="))
+    return "Difficulté à partir de " + value.slice(7).replace(".", ",");
+  return reasons[value] || "Autre raison";
+}
+function number(value, digits = 2) {
+  if (value == null || !Number.isFinite(Number(value))) return "non mesuré";
+  // The app's font draws the narrow space with no width: 1 024 would read 1024.
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: digits })
+    .format(value)
+    .replace(/\u202f/g, "\u00a0");
+}
+function compact(value) {
+  if (value == null) return "non mesuré";
+  if (Math.abs(value) >= 1e9) return number(value / 1e9, 1) + " Md";
+  if (Math.abs(value) >= 1e6) return number(value / 1e6, 1) + " M";
+  if (Math.abs(value) >= 1e3) return number(value / 1e3, 1) + " k";
+  return number(value, 0);
+}
+function money(value) {
+  if (value == null || !Number.isFinite(Number(value))) return "non mesuré";
+  if (value !== 0 && Math.abs(value) < 0.01) return (value < 0 ? "− " : "") + "< 0,01 $";
+  return (
+    new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      value,
+    ) + " $"
+  );
+}
+function percent(value) {
+  if (value == null) return "non mesuré";
+  const n = value * 100;
+  if (n !== 0 && Math.abs(n) < 0.1) return "< 0,1 %";
+  return number(n, Math.abs(n) >= 10 ? 0 : 1) + " %";
+}
+function duration(value) {
+  if (value == null) return "non mesuré";
+  return value >= 1000
+    ? new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+        value / 1000,
+      ) + " s"
+    : number(value, 0) + " ms";
+}
+const modelName = (value) =>
+  value == null || value === "null" ? "Aucun modèle (demande refusée)" : value;
+const effortNames = {
+  low: "Faible",
+  medium: "Moyen",
+  high: "Élevé",
+  xhigh: "Très élevé",
+  max: "Maximal",
+  none: "Aucun",
+};
+const effortName = (value, source) =>
+  value == null || value === "unset"
+    ? source === "chat"
+      ? "Celui du chat"
+      : "Non précisé"
+    : effortNames[value] || value;
+function date(value) {
+  if (!value) return "non mesuré";
+  const parsed = new Date(value);
+  if (isNaN(parsed)) return "non mesuré";
+  const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
+    parsed,
+  );
+  const now = new Date();
+  return parsed.toDateString() === now.toDateString()
+    ? time
+    : new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(parsed) +
+        " " +
+        time;
+}
+function shortDate(value, hourly = false) {
+  const d = new Date(value);
+  if (isNaN(d)) return "";
+  return hourly
+    ? d.getHours() + " h"
+    : new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(d);
+}
+function getAddress() {
+  const params = new URLSearchParams(desktop ? location.hash.split("?")[1] || "" : location.search);
+  return {
+    tab: tabs.some((t) => t[0] === params.get("tab")) ? params.get("tab") : "overview",
+    days: [1, 7, 30, 90].includes(+params.get("days")) ? +params.get("days") : 7,
+    ...Object.fromEntries(
+      ["source", "model", "effort", "mode", "status", "metric"].map((k) => [
+        k,
+        params.get(k) || null,
+      ]),
+    ),
   };
-  function reason(value) {
-    if (value == null) return 'Aucune raison enregistrée';
-    if (value.startsWith('score<')) return 'Difficulté sous ' + value.slice(6).replace('.', ',');
-    if (value.startsWith('score>=')) return 'Difficulté à partir de ' + value.slice(7).replace('.', ',');
-    return reasons[value] || 'Autre raison';
+}
+function putAddress(address) {
+  const params = new URLSearchParams();
+  Object.entries(address).forEach(([key, value]) => {
+    if (value != null && value !== "") params.set(key, value);
+  });
+  if (desktop) {
+    if (location.hash.startsWith("#/omr"))
+      history.pushState({}, "", location.pathname + location.search + "#/omr?" + params);
+  } else {
+    const url = new URL(location.href);
+    url.search = params;
+    history.pushState({}, "", url);
   }
-  function number(value, digits = 2) {
-    if (value == null || !Number.isFinite(Number(value))) return 'non mesuré';
-    // The app's font draws the narrow space with no width: 1 024 would read 1024.
-    return new Intl.NumberFormat('fr-FR', {maximumFractionDigits:digits}).format(value).replace(/\u202f/g, '\u00a0');
-  }
-  function compact(value) {
-    if (value == null) return 'non mesuré';
-    if (Math.abs(value) >= 1e9) return number(value / 1e9, 1) + ' Md';
-    if (Math.abs(value) >= 1e6) return number(value / 1e6, 1) + ' M';
-    if (Math.abs(value) >= 1e3) return number(value / 1e3, 1) + ' k';
-    return number(value, 0);
-  }
-  function money(value) {
-    if (value == null || !Number.isFinite(Number(value))) return 'non mesuré';
-    if (value !== 0 && Math.abs(value) < .01) return (value < 0 ? '− ' : '') + '< 0,01 $';
-    return new Intl.NumberFormat('fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(value) + ' $';
-  }
-  function percent(value) {
-    if (value == null) return 'non mesuré';
-    const n = value * 100;
-    if (n !== 0 && Math.abs(n) < .1) return '< 0,1 %';
-    return number(n, Math.abs(n) >= 10 ? 0 : 1) + ' %';
-  }
-  function duration(value) {
-    if (value == null) return 'non mesuré';
-    return value >= 1000 ? new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}).format(value/1000)+' s' : number(value,0)+' ms';
-  }
-  const modelName = value => value == null || value === 'null' ? 'Aucun modèle (demande refusée)' : value;
-  const effortNames = {low:'Faible', medium:'Moyen', high:'Élevé', xhigh:'Très élevé', max:'Maximal', none:'Aucun'};
-  const effortName = (value, source) => value == null || value === 'unset' ? (source === 'chat' ? 'Celui du chat' : 'Non précisé') : effortNames[value] || value;
-  function date(value) {
-    if (!value) return 'non mesuré';
-    const parsed = new Date(value);
-    if (isNaN(parsed)) return 'non mesuré';
-    const time = new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'}).format(parsed);
-    const now = new Date();
-    return parsed.toDateString() === now.toDateString() ? time : new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'2-digit'}).format(parsed)+' '+time;
-  }
-  function shortDate(value, hourly = false) {
-    const d = new Date(value);
-    if (isNaN(d)) return '';
-    return hourly ? d.getHours()+' h' : new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'2-digit'}).format(d);
-  }
-  function getAddress() {
-    const params = new URLSearchParams(desktop ? (location.hash.split('?')[1] || '') : location.search);
-    return {tab:tabs.some(t => t[0] === params.get('tab')) ? params.get('tab') : 'overview',
-      days:[1,7,30,90].includes(+params.get('days')) ? +params.get('days') : 7,
-      ...Object.fromEntries(['source','model','effort','mode','status','metric'].map(k => [k, params.get(k) || null]))};
-  }
-  function putAddress(address) {
-    const params = new URLSearchParams();
-    Object.entries(address).forEach(([key,value]) => { if (value != null && value !== '') params.set(key,value); });
-    if (desktop) {
-      if (location.hash.startsWith('#/omr')) history.pushState({},'',location.pathname + location.search + '#/omr?' + params);
-    } else {
-      const url = new URL(location.href);
-      url.search = params;
-      history.pushState({},'',url);
-    }
-  }
-  function statusOf(error) {
-    return error?.status || Number((String(error?.message || '').match(/(?:^|\b)(404|409|422|502):/) || [])[1]);
-  }
-  function messageOf(error) {
-    let value = error?.detail ?? error?.message;
-    try { value = JSON.parse(String(value).replace(/^.*?\b(?:404|409|422|502):\s*/,'')); } catch (_) {}
-    return typeof value === 'object' ? (value.detail?.message || value.message || 'La demande a échoué.') : (value || 'La demande a échoué.');
-  }
-  const api = (path,options) => SDK.fetchJSON(API + path, options);
-  const post = (path,body) => api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  const errorNames = {
-    unsupported_decision_context: 'Message qu’OMR ne sait pas évaluer',
-    upstream_timeout: 'Le fournisseur n’a pas répondu à temps',
-    subscription_expired: 'Connexion à l’abonnement expirée',
-    request_failed: 'La demande a échoué',
-    continuity_route_unavailable: 'Le modèle de la conversation n’était plus disponible',
-    decision_failed: 'OMR n’a pas pu choisir',
-    invalid_request: 'Demande refusée'
-  };
-  const errorName = name => errorNames[name] || 'Autre erreur';
-  const errorHelp = {
-    unsupported_decision_context: 'OMR a refusé la demande : le dernier message contient une image ou un fichier, est vide, ou dépasse 64 Ko.'
-  };
-
-  /** Series of a metric: name, value in a bucket, and what the axis counts. */
-  function chartSeries(data, metric) {
-    if (metric === 'requests') {
-      const totals = new Map();
-      (data.models || []).filter(x => x.model != null).forEach(x => { totals.set(x.model, (totals.get(x.model) || 0) + x.requests); });
-      const names = [...totals].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 4);
-      const known = b => names.reduce((sum, name) => sum + (b.models?.[name] || 0), 0);
-      const rest = b => b.requests == null ? null : b.requests - known(b);
-      const series = names.map(name => ({name, get:b => b.requests == null ? null : b.models?.[name] || 0}));
-      return (data.buckets || []).some(b => rest(b) > 0) ? [...series, {name:'Autres ou refusées', get:rest}] : series;
-    }
-    if (metric === 'tokens') return [
-      {name:'Lus en cache', get:b => b.tokens?.cache_read},
-      {name:'Entrée', get:b => b.tokens?.input},
-      {name:'Écrits en cache', get:b => b.tokens?.cache_write},
-      {name:'Sortie', get:b => b.tokens?.output}
-    ];
-    if (metric === 'errors') return [{name:'Erreurs', get:b => b.errors}, {name:'Replis', get:b => b.fallbacks}];
-    if (metric === 'latency') return [{name:'Médiane', get:b => b.decision_p50}, {name:'95 % sous', get:b => b.decision_p95}];
-    if (metric === 'cost') return [{name:'Coût', get:b => b.cost_usd}, {name:'Au prix d’Opus 5.6', get:b => b.reference_usd}];
-    return [{name:'Économie', get:b => b.reference_usd == null || b.cost_usd == null ? null : b.reference_usd - b.cost_usd}];
-  }
-
-  /** Round graduations from 0 to just above `value`. */
-  function axisTicks(value) {
-    if (!(value > 0)) return [0, 1];
-    const base = 10 ** Math.floor(Math.log10(value / 3));
-    const step = [1, 2, 2.5, 5, 10].map(x => x * base).find(x => value / x <= 4);
-    return Array.from({length:Math.ceil(value / step - 1e-9) + 1}, (_, i) => i * step);
-  }
-  function axisLabel(value, metric) {
-    if (value === 0) return '0';
-    if (metric === 'latency') return value >= 1000 ? number(value / 1000, 1) + ' s' : number(value, 0) + ' ms';
-    if (metric === 'cost' || metric === 'saving') return number(value, 2) + ' $';
-    return compact(value);
-  }
-  function exact(value, metric) {
-    if (metric === 'cost' || metric === 'saving') return money(value);
-    if (metric === 'latency') return duration(value);
-    return number(value, 0);
-  }
-
-  function Chart({data, metric}) {
-    const [active, setActive] = useState(null);
-    const hourly = data.period?.unit === 'hour';
-    const all = data.buckets || [];
-    const first = all.findIndex(b => b.requests != null);
-    const buckets = first < 0 ? [] : all.slice(first);
-    const gap = first < 0 ? all.length : first;
-    const series = chartSeries(data, metric);
-    const lines = metric === 'latency';
-    const overlaid = lines || metric === 'cost';
-    const values = buckets.map(b => series.map(s => s.get(b) ?? null));
-    const tops = values.map(row => overlaid ? Math.max(0, ...row) : row.reduce((sum, x) => sum + Math.max(0, x || 0), 0));
-    const ticks = axisTicks(Math.max(0, ...tops));
-    const max = ticks[ticks.length - 1];
-    const label = bucket => hourly ? shortDate(bucket.start, true) : new Intl.DateTimeFormat('fr-FR', {weekday:'long', day:'numeric', month:'long'}).format(new Date(bucket.start));
-    const count = buckets.length;
-    const every = Math.ceil(count / 8);
-    const everyNarrow = Math.ceil(count / 4);
-    const keyboard = event => {
-      if (event.key === 'Escape') return setActive(null);
-      const move = {ArrowLeft:i => i - 1, ArrowRight:i => i + 1, Home:() => 0, End:() => count - 1}[event.key];
-      if (!move || !count) return;
-      event.preventDefault();
-      setActive(i => Math.max(0, Math.min(count - 1, move(i ?? 0))));
-    };
-    const column = (bucket, i) => {
-      const row = values[i];
-      const fromEnd = count - 1 - i;
-      const missing = bucket.requests > 0 && row.every(x => x == null);
-      return h('div', {key:bucket.start, className:'omr-column' + (active === i ? ' omr-column-active' : ''), onMouseEnter:() => setActive(i), onMouseLeave:() => setActive(null), onClick:() => setActive(i)},
-        missing && !lines && h('span', {className:'omr-hatch omr-bar-missing'}),
-        !lines && h('div', {className:overlaid ? 'omr-overlay' : 'omr-stack'}, row.map((value, j) => value > 0 && h('span', {key:j, className:'omr-bar ' + (overlaid && j === 1 ? 'omr-reference' : 'omr-series-' + j), style:{height:value / max * 100 + '%'}}))),
-        lines && row.map((value, j) => value != null && h('span', {key:j, className:'omr-point omr-series-' + j, style:{bottom:value / max * 100 + '%'}})),
-        fromEnd % every === 0 && h('small', {className:fromEnd % everyNarrow === 0 ? '' : 'omr-wide-only'}, shortDate(bucket.start, hourly)));
-    };
-    const segments = j => buckets.slice(1).map((_, i) => values[i][j] != null && values[i + 1][j] != null &&
-      h('line', {key:j + '-' + i, className:'omr-line-' + j, vectorEffect:'non-scaling-stroke',
-        x1:(i + .5) / count * 100, x2:(i + 1.5) / count * 100, y1:100 - values[i][j] / max * 100, y2:100 - values[i + 1][j] / max * 100}));
-    return h('div', {className:'omr-chart-wrap'},
-      h('div', {className:'omr-legend'}, series.map((s, j) => h('span', {key:s.name},
-        h('i', {className:(metric === 'cost' && j === 1 ? 'omr-reference' : 'omr-series-' + j) + (lines ? ' omr-swatch-line' : '')}), s.name))),
-      h('div', {className:'omr-chart omr-chart-' + metric, tabIndex:0, role:'group', 'aria-label':'Graphique. Les flèches parcourent les dates.', onKeyDown:keyboard,
-        onFocus:() => setActive(i => i ?? (count ? count - 1 : null)), onBlur:() => setActive(null)},
-        ticks.map(tick => h('div', {key:tick, className:'omr-tick', style:{bottom:tick / max * 100 + '%'}, 'aria-hidden':true}, h('span', null, axisLabel(tick, metric)))),
-        h('div', {className:'omr-plot'},
-          gap > 0 && h('div', {className:'omr-hatch omr-gap', style:{flexBasis:(count ? Math.min(22, gap / all.length * 100) : 100) + '%'}},
-            h('span', null, count ? 'non mesuré avant le ' + shortDate(buckets[0].start) : 'non mesuré')),
-          h('div', {className:'omr-columns'},
-            lines && h('svg', {viewBox:'0 0 100 100', preserveAspectRatio:'none', 'aria-hidden':true}, series.flatMap((_, j) => segments(j))),
-            buckets.map(column),
-            active != null && buckets[active] && h('div', {className:'omr-tooltip', role:'status', style:{'--omr-x':(active + .5) / count * 100 + '%'}},
-              h('strong', null, label(buckets[active])),
-              series.map((s, j) => h('div', {key:s.name}, h('span', null, s.name), h('b', null, exact(values[active][j], metric)))),
-              !overlaid && series.length > 1 && metric !== 'errors' && h('div', null, h('span', null, 'Total'), h('b', null, values[active].every(x => x == null) ? 'non mesuré' : number(tops[active], 0)))))),
-      ),
-      h('table', {className:'omr-sr-only'}, h('caption', null, 'Données du graphique'),
-        h('thead', null, h('tr', null, h('th', null, 'Date'), series.map(s => h('th', {key:s.name}, s.name)))),
-        h('tbody', null, buckets.map((b, i) => h('tr', {key:b.start}, h('th', null, label(b)), values[i].map((x, j) => h('td', {key:j}, exact(x, metric))))))));
-  }
-
-  function DurationHistogram({bins}) {
-    const top = Math.max(1, ...bins.map(b => b.requests));
-    return h('div', {className:'omr-durations'}, h('h3', null, 'Répartition des durées'),
-      bins.map((bin, i) => h('div', {key:i, className:'omr-duration'},
-        h('span', null, bin.upto_ms == null ? 'plus de ' + duration(bins[i - 1]?.upto_ms) : (i ? duration(bins[i - 1].upto_ms) + ' à ' : 'moins de ') + duration(bin.upto_ms)),
-        h('span', {className:'omr-progress'}, h('i', {style:{width:bin.requests / top * 100 + '%'}})),
-        h('b', null, number(bin.requests, 0)))));
-  }
-
-  function ErrorList({errors, status, go}) {
-    if (!errors.length) return h('p', {className:'omr-muted'}, 'Aucune erreur sur cette période.');
-    return h('div', {className:'omr-errors'}, errors.map(e => h('button', {key:e.source + e.error, className:'omr-row', title:e.error, 'aria-pressed':status === 'error', onClick:() => go({status:status === 'error' ? null : 'error'})},
-      h('span', null, h('b', null, errorName(e.error)), errorHelp[e.error] && h('small', null, errorHelp[e.error])),
-      h('b', null, number(e.requests, 0)),
-      h('small', null, 'dernière : ' + date(e.last_at)))));
-  }
-  function Filters({a, go, data}) {
-    const [expanded, setExpanded] = useState(false);
-    const opts = data?.options || {};
-    const defs = [['source','Source',opts.sources,sourceNames], ['model','Modèle',opts.models,{}],
-      ['effort','Effort',opts.efforts,{...effortNames,unset:effortName(null,a.source)}], ['mode','Mode',opts.modes,modes], ['status','Statut',opts.statuses,statuses]];
-    return h('div',{className:'omr-filter-container'},
-      h('button',{className:'omr-filter-toggle','aria-expanded':expanded,onClick:()=>setExpanded(!expanded)},'Filtrer'),
-      h('div',{className:'omr-filters'+(expanded?' omr-filters-open':'')},...defs.map(([key,label,values,names]) =>
-        h('label',{key},label,h('select',{value:a[key] || '',onChange:e=>go({[key]:e.target.value || null})},
-          h('option',{value:''},'Tous'),...[...new Set([...(values || []),a[key]].filter(Boolean))].map(x=>h('option',{value:x,key:x},names[x] || x)))))),
-      h('div',{className:'omr-chips'},...defs.filter(([key])=>a[key]).map(([key,label,,names]) =>
-        h('button',{key,onClick:()=>go({[key]:null}),'aria-label':'Retirer '+label},label+' : '+(names[a[key]] || a[key])+' ×')),
-        defs.some(([key])=>a[key]) && h('button',{onClick:()=>go(Object.fromEntries(defs.map(([k])=>[k,null])))},'Tout effacer')));
-  }
-  function Rows({rows}) {
-    const [expanded,setExpanded] = useState(null);
-    if (!rows?.length) return h('p',{className:'omr-muted'},'Aucune décision pour cette période.');
-    const unmeasured = 'Mesuré par appel dans la vue d’ensemble.';
-    return h('table',{className:'omr-table'},
-      h('thead',null,h('tr',null,...['Heure','Modèle · effort','Pourquoi','Décision','Tokens','Coût','Statut',''].map((x,i)=>h('th',{key:i},x)))),
-      h('tbody',null,...rows.flatMap((r,i) => {
-        const open = expanded === (r.id || i);
-        const count = r.tokens && ['input','output','cache_read','cache_write'].reduce((n,k)=>n+(r.tokens[k] || 0),0);
-        const cells = [
-          ['Heure',date(r.at)],
-          ['Modèle · effort',h(SDK.React.Fragment,null,modelName(r.model),' · ',effortName(r.effort,r.source),h('small',null,sourceNames[r.source] || 'non mesuré'))],
-          ['Pourquoi',h(SDK.React.Fragment,null,r.reason == null && r.error ? errorName(r.error) : reason(r.reason),r.scored !== false && r.score != null && h('small',null,'Difficulté : '+number(r.score)))],
-          ['Décision',r.scored === false && r.decision_ms === 0 ? h('span',{className:'omr-muted'},'choix gardé') : duration(r.decision_ms)],
-          ['Tokens',h('span',{title:r.source === 'chat' ? unmeasured : undefined},count == null ? 'non mesuré' : compact(count))],
-          ['Coût',h('span',{title:r.source === 'chat' ? unmeasured : undefined},money(r.cost_usd))],
-          ['Statut',statuses[r.status] || 'non mesuré']
-        ];
-        const row = h('tr',{key:'row-'+i,className:r.status === 'error' ? 'omr-decision-error' : ''},...cells.map(([label,value])=>h('td',{key:label,'data-label':label},value)),
-          h('td',{'data-label':'Détails'},h('button',{className:'omr-chevron','aria-label':'Détails de la décision de '+new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'}).format(new Date(r.at)),'aria-expanded':open,onClick:()=>setExpanded(open?null:(r.id || i))},h('span',{'aria-hidden':true},'›'))));
-        if (!open) return [row];
-        return [row,h('tr',{key:'detail-'+i,className:'omr-detail'},h('td',{colSpan:8},
-          h('p',null,'Durée totale : '+duration(r.elapsed_ms)+(r.reference_usd == null ? '' : ' · au prix d’Opus : '+money(r.reference_usd))+(r.mode ? ' · mode '+(modes[r.mode] || r.mode) : '')+(r.error ? ' · '+errorName(r.error) : '')),
-          h('p',null,r.tokens ? 'Tokens : '+[['entrée','input'],['lus en cache','cache_read'],['écrits en cache','cache_write'],['sortie','output']].map(([label,k])=>label+' '+number(r.tokens[k],0)).join(' · ') : r.source === 'chat' ? 'Tokens et coût : mesurés par appel, dans la vue d’ensemble.' : 'Tokens : non mesuré')))];
-      })));
-  }
-  const plural = (n, word) => number(n, 0) + ' ' + word + (Math.abs(n) >= 2 ? 's' : '');
-
-  function Bar({share}) {
-    return h('span', {className:'omr-progress'}, h('i', {style:{width:Math.max(0, Math.min(1, share || 0)) * 100 + '%'}}));
-  }
-
-  function ModelList({items, total, go, selected}) {
-    return h('section', {className:'omr-box omr-models'}, h('h2', null, 'Modèles choisis'),
-      !items.length && h('p', {className:'omr-muted'}, 'Aucun modèle sur cette période.'),
-      items.length > 0 && h('div', {className:'omr-model omr-model-head', 'aria-hidden':true}, ['Modèle', '', 'Demandes', 'Coût', 'Prix d’Opus', 'Cache'].map((x, i) => h('span', {key:i}, x))),
-      items.map(item => {
-        const refused = item.model == null;
-        const cell = (label, value) => h('span', {'data-label':label}, value);
-        const content = [
-          h('span', {key:'name', className:'omr-model-name'}, h('b', null, modelName(item.model)), h('small', null, sourceNames[item.source])),
-          h(Bar, {key:'bar', share:item.requests / (total || 1)}),
-          h('span', {key:'n'}, number(item.requests, 0), h('small', null, ' ' + percent(item.requests / (total || 1)))),
-          !refused && h(SDK.React.Fragment, {key:'cost'},
-            item.cost_usd == null ? h('span', {className:'omr-cost-missing'}, 'coût non mesuré') : h(SDK.React.Fragment, null,
-              cell('Coût', money(item.cost_usd)), cell('Prix d’Opus', money(item.reference_usd)), cell('Cache', percent(item.cache_ratio))))
-        ];
-        const key = item.source + item.model;
-        if (refused) return h('div', {key, className:'omr-model'}, content);
-        return h('button', {key, className:'omr-model omr-row', 'aria-pressed':selected === item.model, onClick:() => go({model:selected === item.model ? null : item.model})}, content);
-      }));
-  }
-
-  function ShareList({title, items, total, label, filter, selected, go}) {
-    return h('section', {className:'omr-box'}, h('h2', null, title),
-      !items.length && h('p', {className:'omr-muted'}, 'Rien sur cette période.'),
-      items.map((item, i) => {
-        const content = [
-          h('b', {key:'label'}, label(item)),
-          h('span', {key:'n'}, number(item.requests, 0), h('small', null, ' ' + percent(item.requests / (total || 1)))),
-          h(Bar, {key:'bar', share:item.requests / (total || 1)})
-        ];
-        if (!filter) return h('div', {key:i, className:'omr-share'}, content);
-        const [name, value] = filter(item);
-        return h('button', {key:i, className:'omr-share omr-row', 'aria-pressed':selected === value, onClick:() => go({[name]:selected === value ? null : value})}, content);
-      }));
-  }
-
-  const serviceStates = {active:'actif', inactive:'arrêté', failed:'en échec', activating:'démarrage'};
-  function ServiceList({services}) {
-    const list = services?.services || [];
-    return h('section', {className:'omr-box'}, h('h2', null, 'Services'),
-      !list.length && h('p', {className:'omr-muted'}, 'Aucun service trouvé.'),
-      list.map(service => {
-        const healthy = service.responding !== false && service.state !== 'failed' && service.state !== 'inactive';
-        return h('div', {className:'omr-service', key:service.unit},
-          h('span', {className:'omr-dot' + (healthy ? '' : ' omr-dot-off'), 'aria-hidden':true}),
-          h('span', null, h('b', null, service.label), h('small', null, (serviceStates[service.state] || 'état inconnu') + (service.since ? ' depuis ' + date(service.since) : ''))),
-          service.responding != null && h('span', null, service.responding ? 'répond' : h('b', null, 'ne répond pas')));
-      }));
-  }
-
-  function Calculation({overview}) {
-    const since = overview.sources?.chat?.cost_since;
-    return h('details', {className:'omr-box omr-calculation'}, h('summary', null, 'Comment c’est calculé'),
-      h('p', null, 'Une demande est un appel reçu par OMR. Pour un choix de modèle, OMR évalue la difficulté ; une suite d’outil garde le modèle déjà choisi.'),
-      h('p', null, 'Le coût est un équivalent API, au tarif public du jour. Un abonnement n’est pas facturé au token.'),
-      h('p', null, 'L’écart face à Opus compare ce coût aux mêmes tokens au prix d’Opus 5.6.'),
-      h('p', null, 'Un repli est un message de chat pour lequel OMR ou le modèle choisi n’a pas répondu : Claude a répondu à la place.'),
-      h('p', null, since ? 'Les tokens des chats sont mesurés depuis le ' + shortDate(since) + '.' : 'Les tokens des chats ne sont pas encore mesurés.'));
-  }
-const scopes = {
-  "chatEnabled": {
-    "name": "Choix du modèle des chats",
-    "on": "Les chats ouverts sur Opus : application, web, terminal et messageries. Éteint, chacun garde son modèle.",
-    "off": "Les cartes Kanban, les tâches planifiées, les agents délégués et les chats ouverts sur un autre modèle.",
-    "when": "Dès le clic, au prochain message de chaque chat."
-  },
-  "chatPreference": {
-    "name": "Préférence de routage",
-    "on": "Les deux seuils des chats ouverts sur Opus. Éco les monte, Qualité les baisse.",
-    "off": "Les modes Éco, Équilibré et Qualité des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
-    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
-  },
-  "chatLevels": {
-    "name": "Modèle et effort des chats",
-    "on": "Le modèle et l’effort de réflexion des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
-    "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
-    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
-  },
-  "chatLevelsGrid": {
-    "name": "Modèle et effort des chats",
-    "on": "Le modèle, le fournisseur et l’effort des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
-    "off": "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
-    "when": "Dès que la grille change dans Routage, au prochain message. La réponse en cours garde son modèle."
-  },
-  "chatThresholds": {
-    "name": "Seuils des chats",
-    "on": "Le niveau Facile, Moyen ou Difficile donné à chaque message, dans les chats ouverts sur Opus.",
-    "off": "Les seuils des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
-    "when": "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle."
-  },
-  "engineLevels": {
-    "name": "Modèles OMR par niveau",
-    "on": "Toutes les demandes omr/… : chats, tâches, agents délégués et cartes Kanban, y compris celles que le routage des cartes envoie en omr/economy. Facile sert en Éco, Moyen en Éco et Équilibré, Difficile dans les trois modes.",
-    "off": "Les chats ouverts sur Claude et l’application OMR Desktop, qui a ses propres réglages.",
-    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
-  },
-  "engineThresholds": {
-    "name": "Seuils des modèles OMR",
-    "on": "Le niveau de chaque nouvelle demande omr/…, cartes Kanban comprises. Le premier seuil compte en Éco, le second en Éco et Équilibré.",
-    "off": "Le mode Qualité, toujours sur Difficile, les suites d’outil, qui gardent leur modèle, et les chats ouverts sur Claude.",
-    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
-  },
-  "engineEffort": {
-    "name": "Effort des modèles OMR",
-    "on": "L’effort de réflexion des demandes omr/…, dans les trois modes, cartes Kanban comprises.",
-    "off": "Le choix du modèle et l’effort des chats ouverts sur Opus.",
-    "when": "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours."
-  },
-  "picker": {
-    "name": "Mode par défaut",
-    "on": "Le mode affiché en premier quand vous choisissez OMR dans Hermes, et celui utilisé si aucun mode n’est précisé.",
-    "off": "Les chats déjà ouverts, les cartes Kanban et les tâches qui indiquent leur mode.",
-    "when": "Après « Enregistrer », au prochain choix de modèle. Rien ne redémarre."
-  },
-  "providers": {
-    "name": "Fournisseurs",
-    "on": "Les chats ouverts sur Opus chez l’un de ces fournisseurs. OMR ne change le modèle que pour eux.",
-    "off": "Les chats passant par un autre fournisseur, qui gardent leur modèle, et les modèles OMR.",
-    "when": "Après « Enregistrer », au prochain appel du modèle. Rien ne redémarre."
-  },
-  "log": {
-    "name": "Journal",
-    "on": "Une ligne dans le journal de Hermes quand le modèle ou l’effort change dans un chat, sans le texte des messages.",
-    "off": "Le choix du modèle, les chiffres et décisions de cette page, et les avertissements en cas d’échec.",
-    "when": "Après « Enregistrer », au prochain changement de modèle."
-  }
+}
+function statusOf(error) {
+  return (
+    error?.status ||
+    Number((String(error?.message || "").match(/(?:^|\b)(404|409|422|502):/) || [])[1])
+  );
+}
+function messageOf(error) {
+  let value = error?.detail ?? error?.message;
+  try {
+    value = JSON.parse(String(value).replace(/^.*?\b(?:404|409|422|502):\s*/, ""));
+  } catch (_) {}
+  return typeof value === "object"
+    ? value.detail?.message || value.message || "La demande a échoué."
+    : value || "La demande a échoué.";
+}
+const api = (path, options) => SDK.fetchJSON(API + path, options);
+const post = (path, body) =>
+  api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+const errorNames = {
+  unsupported_decision_context: "Message qu’OMR ne sait pas évaluer",
+  upstream_timeout: "Le fournisseur n’a pas répondu à temps",
+  subscription_expired: "Connexion à l’abonnement expirée",
+  request_failed: "La demande a échoué",
+  continuity_route_unavailable: "Le modèle de la conversation n’était plus disponible",
+  decision_failed: "OMR n’a pas pu choisir",
+  invalid_request: "Demande refusée",
+};
+const errorName = (name) => errorNames[name] || "Autre erreur";
+const errorHelp = {
+  unsupported_decision_context:
+    "OMR a refusé la demande : le dernier message contient une image ou un fichier, est vide, ou dépasse 64 Ko.",
 };
 
-function Scope({id, children}) {
-  const data = scopes[id], tooltipId = useId(), root = useRef(null), tip = useRef(null);
-  const timer = useRef(null), pointerFocus = useRef(false), pinned = useRef(false);
-  const [open, setOpen] = useState(false), [above, setAbove] = useState(false);
-  const close = () => { clearTimeout(timer.current); pinned.current = false; setOpen(false); };
-  const show = () => { clearTimeout(timer.current); window.dispatchEvent(new CustomEvent('omr-scope-open', {detail: tooltipId})); setOpen(true); };
+/** Series of a metric: name, value in a bucket, and what the axis counts. */
+function chartSeries(data, metric) {
+  if (metric === "requests") {
+    const totals = new Map();
+    (data.models || [])
+      .filter((x) => x.model != null)
+      .forEach((x) => {
+        totals.set(x.model, (totals.get(x.model) || 0) + x.requests);
+      });
+    const names = [...totals]
+      .filter((x) => x[1] > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map((x) => x[0])
+      .slice(0, 4);
+    const known = (b) => names.reduce((sum, name) => sum + (b.models?.[name] || 0), 0);
+    const rest = (b) => (b.requests == null ? null : b.requests - known(b));
+    const series = names.map((name) => ({
+      name,
+      get: (b) => (b.requests == null ? null : b.models?.[name] || 0),
+    }));
+    return (data.buckets || []).some((b) => rest(b) > 0)
+      ? [...series, { name: "Autres ou refusées", get: rest }]
+      : series;
+  }
+  if (metric === "tokens")
+    return [
+      { name: "Lus en cache", get: (b) => b.tokens?.cache_read },
+      { name: "Entrée", get: (b) => b.tokens?.input },
+      { name: "Écrits en cache", get: (b) => b.tokens?.cache_write },
+      { name: "Sortie", get: (b) => b.tokens?.output },
+    ];
+  if (metric === "errors")
+    return [
+      { name: "Erreurs", get: (b) => b.errors },
+      { name: "Replis", get: (b) => b.fallbacks },
+    ];
+  if (metric === "latency")
+    return [
+      { name: "Médiane", get: (b) => b.decision_p50 },
+      { name: "95 % sous", get: (b) => b.decision_p95 },
+    ];
+  if (metric === "cost")
+    return [
+      { name: "Coût", get: (b) => b.cost_usd },
+      { name: "Au prix d’Opus 5.6", get: (b) => b.reference_usd },
+    ];
+  return [
+    {
+      name: "Économie",
+      get: (b) =>
+        b.reference_usd == null || b.cost_usd == null ? null : b.reference_usd - b.cost_usd,
+    },
+  ];
+}
+
+/** Round graduations from 0 to just above `value`. */
+function axisTicks(value) {
+  if (!(value > 0)) return [0, 1];
+  const base = 10 ** Math.floor(Math.log10(value / 3));
+  const step = [1, 2, 2.5, 5, 10].map((x) => x * base).find((x) => value / x <= 4);
+  return Array.from({ length: Math.ceil(value / step - 1e-9) + 1 }, (_, i) => i * step);
+}
+function axisLabel(value, metric) {
+  if (value === 0) return "0";
+  if (metric === "latency")
+    return value >= 1000 ? number(value / 1000, 1) + " s" : number(value, 0) + " ms";
+  if (metric === "cost" || metric === "saving") return number(value, 2) + " $";
+  return compact(value);
+}
+function exact(value, metric) {
+  if (metric === "cost" || metric === "saving") return money(value);
+  if (metric === "latency") return duration(value);
+  return number(value, 0);
+}
+
+function Chart({ data, metric }) {
+  const [active, setActive] = useState(null);
+  const hourly = data.period?.unit === "hour";
+  const all = data.buckets || [];
+  const first = all.findIndex((b) => b.requests != null);
+  const buckets = first < 0 ? [] : all.slice(first);
+  const gap = first < 0 ? all.length : first;
+  const series = chartSeries(data, metric);
+  const lines = metric === "latency";
+  const overlaid = lines || metric === "cost";
+  const values = buckets.map((b) => series.map((s) => s.get(b) ?? null));
+  const tops = values.map((row) =>
+    overlaid ? Math.max(0, ...row) : row.reduce((sum, x) => sum + Math.max(0, x || 0), 0),
+  );
+  const ticks = axisTicks(Math.max(0, ...tops));
+  const max = ticks[ticks.length - 1];
+  const label = (bucket) =>
+    hourly
+      ? shortDate(bucket.start, true)
+      : new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(
+          new Date(bucket.start),
+        );
+  const count = buckets.length;
+  const every = Math.ceil(count / 8);
+  const everyNarrow = Math.ceil(count / 4);
+  const keyboard = (event) => {
+    if (event.key === "Escape") return setActive(null);
+    const move = {
+      ArrowLeft: (i) => i - 1,
+      ArrowRight: (i) => i + 1,
+      Home: () => 0,
+      End: () => count - 1,
+    }[event.key];
+    if (!move || !count) return;
+    event.preventDefault();
+    setActive((i) => Math.max(0, Math.min(count - 1, move(i ?? 0))));
+  };
+  const column = (bucket, i) => {
+    const row = values[i];
+    const fromEnd = count - 1 - i;
+    const missing = bucket.requests > 0 && row.every((x) => x == null);
+    return h(
+      "div",
+      {
+        key: bucket.start,
+        className: "omr-column" + (active === i ? " omr-column-active" : ""),
+        onMouseEnter: () => setActive(i),
+        onMouseLeave: () => setActive(null),
+        onClick: () => setActive(i),
+      },
+      missing && !lines && h("span", { className: "omr-hatch omr-bar-missing" }),
+      !lines &&
+        h(
+          "div",
+          { className: overlaid ? "omr-overlay" : "omr-stack" },
+          row.map(
+            (value, j) =>
+              value > 0 &&
+              h("span", {
+                key: j,
+                className: "omr-bar " + (overlaid && j === 1 ? "omr-reference" : "omr-series-" + j),
+                style: { height: (value / max) * 100 + "%" },
+              }),
+          ),
+        ),
+      lines &&
+        row.map(
+          (value, j) =>
+            value != null &&
+            h("span", {
+              key: j,
+              className: "omr-point omr-series-" + j,
+              style: { bottom: (value / max) * 100 + "%" },
+            }),
+        ),
+      fromEnd % every === 0 &&
+        h(
+          "small",
+          { className: fromEnd % everyNarrow === 0 ? "" : "omr-wide-only" },
+          shortDate(bucket.start, hourly),
+        ),
+    );
+  };
+  const segments = (j) =>
+    buckets.slice(1).map(
+      (_, i) =>
+        values[i][j] != null &&
+        values[i + 1][j] != null &&
+        h("line", {
+          key: j + "-" + i,
+          className: "omr-line-" + j,
+          vectorEffect: "non-scaling-stroke",
+          x1: ((i + 0.5) / count) * 100,
+          x2: ((i + 1.5) / count) * 100,
+          y1: 100 - (values[i][j] / max) * 100,
+          y2: 100 - (values[i + 1][j] / max) * 100,
+        }),
+    );
+  return h(
+    "div",
+    { className: "omr-chart-wrap" },
+    h(
+      "div",
+      { className: "omr-legend" },
+      series.map((s, j) =>
+        h(
+          "span",
+          { key: s.name },
+          h("i", {
+            className:
+              (metric === "cost" && j === 1 ? "omr-reference" : "omr-series-" + j) +
+              (lines ? " omr-swatch-line" : ""),
+          }),
+          s.name,
+        ),
+      ),
+    ),
+    h(
+      "div",
+      {
+        className: "omr-chart omr-chart-" + metric,
+        tabIndex: 0,
+        role: "group",
+        "aria-label": "Graphique. Les flèches parcourent les dates.",
+        onKeyDown: keyboard,
+        onFocus: () => setActive((i) => i ?? (count ? count - 1 : null)),
+        onBlur: () => setActive(null),
+      },
+      ticks.map((tick) =>
+        h(
+          "div",
+          {
+            key: tick,
+            className: "omr-tick",
+            style: { bottom: (tick / max) * 100 + "%" },
+            "aria-hidden": true,
+          },
+          h("span", null, axisLabel(tick, metric)),
+        ),
+      ),
+      h(
+        "div",
+        { className: "omr-plot" },
+        gap > 0 &&
+          h(
+            "div",
+            {
+              className: "omr-hatch omr-gap",
+              style: { flexBasis: (count ? Math.min(22, (gap / all.length) * 100) : 100) + "%" },
+            },
+            h(
+              "span",
+              null,
+              count ? "non mesuré avant le " + shortDate(buckets[0].start) : "non mesuré",
+            ),
+          ),
+        h(
+          "div",
+          { className: "omr-columns" },
+          lines &&
+            h(
+              "svg",
+              { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": true },
+              series.flatMap((_, j) => segments(j)),
+            ),
+          buckets.map(column),
+          active != null &&
+            buckets[active] &&
+            h(
+              "div",
+              {
+                className: "omr-tooltip",
+                role: "status",
+                style: { "--omr-x": ((active + 0.5) / count) * 100 + "%" },
+              },
+              h("strong", null, label(buckets[active])),
+              series.map((s, j) =>
+                h(
+                  "div",
+                  { key: s.name },
+                  h("span", null, s.name),
+                  h("b", null, exact(values[active][j], metric)),
+                ),
+              ),
+              !overlaid &&
+                series.length > 1 &&
+                metric !== "errors" &&
+                h(
+                  "div",
+                  null,
+                  h("span", null, "Total"),
+                  h(
+                    "b",
+                    null,
+                    values[active].every((x) => x == null) ? "non mesuré" : number(tops[active], 0),
+                  ),
+                ),
+            ),
+        ),
+      ),
+    ),
+    h(
+      "table",
+      { className: "omr-sr-only" },
+      h("caption", null, "Données du graphique"),
+      h(
+        "thead",
+        null,
+        h(
+          "tr",
+          null,
+          h("th", null, "Date"),
+          series.map((s) => h("th", { key: s.name }, s.name)),
+        ),
+      ),
+      h(
+        "tbody",
+        null,
+        buckets.map((b, i) =>
+          h(
+            "tr",
+            { key: b.start },
+            h("th", null, label(b)),
+            values[i].map((x, j) => h("td", { key: j }, exact(x, metric))),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function DurationHistogram({ bins }) {
+  const top = Math.max(1, ...bins.map((b) => b.requests));
+  return h(
+    "div",
+    { className: "omr-durations" },
+    h("h3", null, "Répartition des durées"),
+    bins.map((bin, i) =>
+      h(
+        "div",
+        { key: i, className: "omr-duration" },
+        h(
+          "span",
+          null,
+          bin.upto_ms == null
+            ? "plus de " + duration(bins[i - 1]?.upto_ms)
+            : (i ? duration(bins[i - 1].upto_ms) + " à " : "moins de ") + duration(bin.upto_ms),
+        ),
+        h(
+          "span",
+          { className: "omr-progress" },
+          h("i", { style: { width: (bin.requests / top) * 100 + "%" } }),
+        ),
+        h("b", null, number(bin.requests, 0)),
+      ),
+    ),
+  );
+}
+
+function ErrorList({ errors, status, go }) {
+  if (!errors.length) return h("p", { className: "omr-muted" }, "Aucune erreur sur cette période.");
+  return h(
+    "div",
+    { className: "omr-errors" },
+    errors.map((e) =>
+      h(
+        "button",
+        {
+          key: e.source + e.error,
+          className: "omr-row",
+          title: e.error,
+          "aria-pressed": status === "error",
+          onClick: () => go({ status: status === "error" ? null : "error" }),
+        },
+        h(
+          "span",
+          null,
+          h("b", null, errorName(e.error)),
+          errorHelp[e.error] && h("small", null, errorHelp[e.error]),
+        ),
+        h("b", null, number(e.requests, 0)),
+        h("small", null, "dernière : " + date(e.last_at)),
+      ),
+    ),
+  );
+}
+function Filters({ a, go, data }) {
+  const [expanded, setExpanded] = useState(false);
+  const opts = data?.options || {};
+  const defs = [
+    ["source", "Source", opts.sources, sourceNames],
+    ["model", "Modèle", opts.models, {}],
+    ["effort", "Effort", opts.efforts, { ...effortNames, unset: effortName(null, a.source) }],
+    ["mode", "Mode", opts.modes, modes],
+    ["status", "Statut", opts.statuses, statuses],
+  ];
+  return h(
+    "div",
+    { className: "omr-filter-container" },
+    h(
+      "button",
+      {
+        className: "omr-filter-toggle",
+        "aria-expanded": expanded,
+        onClick: () => setExpanded(!expanded),
+      },
+      "Filtrer",
+    ),
+    h(
+      "div",
+      { className: "omr-filters" + (expanded ? " omr-filters-open" : "") },
+      ...defs.map(([key, label, values, names]) =>
+        h(
+          "label",
+          { key },
+          label,
+          h(
+            "select",
+            { value: a[key] || "", onChange: (e) => go({ [key]: e.target.value || null }) },
+            h("option", { value: "" }, "Tous"),
+            ...[...new Set([...(values || []), a[key]].filter(Boolean))].map((x) =>
+              h("option", { value: x, key: x }, names[x] || x),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h(
+      "div",
+      { className: "omr-chips" },
+      ...defs
+        .filter(([key]) => a[key])
+        .map(([key, label, , names]) =>
+          h(
+            "button",
+            { key, onClick: () => go({ [key]: null }), "aria-label": "Retirer " + label },
+            label + " : " + (names[a[key]] || a[key]) + " ×",
+          ),
+        ),
+      defs.some(([key]) => a[key]) &&
+        h(
+          "button",
+          { onClick: () => go(Object.fromEntries(defs.map(([k]) => [k, null]))) },
+          "Tout effacer",
+        ),
+    ),
+  );
+}
+function Rows({ rows }) {
+  const [expanded, setExpanded] = useState(null);
+  if (!rows?.length)
+    return h("p", { className: "omr-muted" }, "Aucune décision pour cette période.");
+  const unmeasured = "Mesuré par appel dans la vue d’ensemble.";
+  return h(
+    "table",
+    { className: "omr-table" },
+    h(
+      "thead",
+      null,
+      h(
+        "tr",
+        null,
+        ...["Heure", "Modèle · effort", "Pourquoi", "Décision", "Tokens", "Coût", "Statut", ""].map(
+          (x, i) => h("th", { key: i }, x),
+        ),
+      ),
+    ),
+    h(
+      "tbody",
+      null,
+      ...rows.flatMap((r, i) => {
+        const open = expanded === (r.id || i);
+        const count =
+          r.tokens &&
+          ["input", "output", "cache_read", "cache_write"].reduce(
+            (n, k) => n + (r.tokens[k] || 0),
+            0,
+          );
+        const cells = [
+          ["Heure", date(r.at)],
+          [
+            "Modèle · effort",
+            h(
+              SDK.React.Fragment,
+              null,
+              modelName(r.model),
+              " · ",
+              effortName(r.effort, r.source),
+              h("small", null, sourceNames[r.source] || "non mesuré"),
+            ),
+          ],
+          [
+            "Pourquoi",
+            h(
+              SDK.React.Fragment,
+              null,
+              r.reason == null && r.error ? errorName(r.error) : reason(r.reason),
+              r.scored !== false &&
+                r.score != null &&
+                h("small", null, "Difficulté : " + number(r.score)),
+            ),
+          ],
+          [
+            "Décision",
+            r.scored === false && r.decision_ms === 0
+              ? h("span", { className: "omr-muted" }, "choix gardé")
+              : duration(r.decision_ms),
+          ],
+          [
+            "Tokens",
+            h(
+              "span",
+              { title: r.source === "chat" ? unmeasured : undefined },
+              count == null ? "non mesuré" : compact(count),
+            ),
+          ],
+          [
+            "Coût",
+            h("span", { title: r.source === "chat" ? unmeasured : undefined }, money(r.cost_usd)),
+          ],
+          ["Statut", statuses[r.status] || "non mesuré"],
+        ];
+        const row = h(
+          "tr",
+          { key: "row-" + i, className: r.status === "error" ? "omr-decision-error" : "" },
+          ...cells.map(([label, value]) => h("td", { key: label, "data-label": label }, value)),
+          h(
+            "td",
+            { "data-label": "Détails" },
+            h(
+              "button",
+              {
+                className: "omr-chevron",
+                "aria-label":
+                  "Détails de la décision de " +
+                  new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
+                    new Date(r.at),
+                  ),
+                "aria-expanded": open,
+                onClick: () => setExpanded(open ? null : r.id || i),
+              },
+              h("span", { "aria-hidden": true }, "›"),
+            ),
+          ),
+        );
+        if (!open) return [row];
+        return [
+          row,
+          h(
+            "tr",
+            { key: "detail-" + i, className: "omr-detail" },
+            h(
+              "td",
+              { colSpan: 8 },
+              h(
+                "p",
+                null,
+                "Durée totale : " +
+                  duration(r.elapsed_ms) +
+                  (r.reference_usd == null ? "" : " · au prix d’Opus : " + money(r.reference_usd)) +
+                  (r.mode ? " · mode " + (modes[r.mode] || r.mode) : "") +
+                  (r.error ? " · " + errorName(r.error) : ""),
+              ),
+              h(
+                "p",
+                null,
+                r.tokens
+                  ? "Tokens : " +
+                      [
+                        ["entrée", "input"],
+                        ["lus en cache", "cache_read"],
+                        ["écrits en cache", "cache_write"],
+                        ["sortie", "output"],
+                      ]
+                        .map(([label, k]) => label + " " + number(r.tokens[k], 0))
+                        .join(" · ")
+                  : r.source === "chat"
+                    ? "Tokens et coût : mesurés par appel, dans la vue d’ensemble."
+                    : "Tokens : non mesuré",
+              ),
+            ),
+          ),
+        ];
+      }),
+    ),
+  );
+}
+const plural = (n, word) => number(n, 0) + " " + word + (Math.abs(n) >= 2 ? "s" : "");
+
+function Bar({ share }) {
+  return h(
+    "span",
+    { className: "omr-progress" },
+    h("i", { style: { width: Math.max(0, Math.min(1, share || 0)) * 100 + "%" } }),
+  );
+}
+
+function ModelList({ items, total, go, selected }) {
+  return h(
+    "section",
+    { className: "omr-box omr-models" },
+    h("h2", null, "Modèles choisis"),
+    !items.length && h("p", { className: "omr-muted" }, "Aucun modèle sur cette période."),
+    items.length > 0 &&
+      h(
+        "div",
+        { className: "omr-model omr-model-head", "aria-hidden": true },
+        ["Modèle", "", "Demandes", "Coût", "Prix d’Opus", "Cache"].map((x, i) =>
+          h("span", { key: i }, x),
+        ),
+      ),
+    items.map((item) => {
+      const refused = item.model == null;
+      const cell = (label, value) => h("span", { "data-label": label }, value);
+      const content = [
+        h(
+          "span",
+          { key: "name", className: "omr-model-name" },
+          h("b", null, modelName(item.model)),
+          h("small", null, sourceNames[item.source]),
+        ),
+        h(Bar, { key: "bar", share: item.requests / (total || 1) }),
+        h(
+          "span",
+          { key: "n" },
+          number(item.requests, 0),
+          h("small", null, " " + percent(item.requests / (total || 1))),
+        ),
+        !refused &&
+          h(
+            SDK.React.Fragment,
+            { key: "cost" },
+            item.cost_usd == null
+              ? h("span", { className: "omr-cost-missing" }, "coût non mesuré")
+              : h(
+                  SDK.React.Fragment,
+                  null,
+                  cell("Coût", money(item.cost_usd)),
+                  cell("Prix d’Opus", money(item.reference_usd)),
+                  cell("Cache", percent(item.cache_ratio)),
+                ),
+          ),
+      ];
+      const key = item.source + item.model;
+      if (refused) return h("div", { key, className: "omr-model" }, content);
+      return h(
+        "button",
+        {
+          key,
+          className: "omr-model omr-row",
+          "aria-pressed": selected === item.model,
+          onClick: () => go({ model: selected === item.model ? null : item.model }),
+        },
+        content,
+      );
+    }),
+  );
+}
+
+function ShareList({ title, items, total, label, filter, selected, go }) {
+  return h(
+    "section",
+    { className: "omr-box" },
+    h("h2", null, title),
+    !items.length && h("p", { className: "omr-muted" }, "Rien sur cette période."),
+    items.map((item, i) => {
+      const content = [
+        h("b", { key: "label" }, label(item)),
+        h(
+          "span",
+          { key: "n" },
+          number(item.requests, 0),
+          h("small", null, " " + percent(item.requests / (total || 1))),
+        ),
+        h(Bar, { key: "bar", share: item.requests / (total || 1) }),
+      ];
+      if (!filter) return h("div", { key: i, className: "omr-share" }, content);
+      const [name, value] = filter(item);
+      return h(
+        "button",
+        {
+          key: i,
+          className: "omr-share omr-row",
+          "aria-pressed": selected === value,
+          onClick: () => go({ [name]: selected === value ? null : value }),
+        },
+        content,
+      );
+    }),
+  );
+}
+
+const serviceStates = {
+  active: "actif",
+  inactive: "arrêté",
+  failed: "en échec",
+  activating: "démarrage",
+};
+function ServiceList({ services }) {
+  const list = services?.services || [];
+  return h(
+    "section",
+    { className: "omr-box" },
+    h("h2", null, "Services"),
+    !list.length && h("p", { className: "omr-muted" }, "Aucun service trouvé."),
+    list.map((service) => {
+      const healthy =
+        service.responding !== false && service.state !== "failed" && service.state !== "inactive";
+      return h(
+        "div",
+        { className: "omr-service", key: service.unit },
+        h("span", { className: "omr-dot" + (healthy ? "" : " omr-dot-off"), "aria-hidden": true }),
+        h(
+          "span",
+          null,
+          h("b", null, service.label),
+          h(
+            "small",
+            null,
+            (serviceStates[service.state] || "état inconnu") +
+              (service.since ? " depuis " + date(service.since) : ""),
+          ),
+        ),
+        service.responding != null &&
+          h("span", null, service.responding ? "répond" : h("b", null, "ne répond pas")),
+      );
+    }),
+  );
+}
+
+function Calculation({ overview }) {
+  const since = overview.sources?.chat?.cost_since;
+  return h(
+    "details",
+    { className: "omr-box omr-calculation" },
+    h("summary", null, "Comment c’est calculé"),
+    h(
+      "p",
+      null,
+      "Une demande est un appel reçu par OMR. Pour un choix de modèle, OMR évalue la difficulté ; une suite d’outil garde le modèle déjà choisi.",
+    ),
+    h(
+      "p",
+      null,
+      "Le coût est un équivalent API, au tarif public du jour. Un abonnement n’est pas facturé au token.",
+    ),
+    h("p", null, "L’écart face à Opus compare ce coût aux mêmes tokens au prix d’Opus 5.6."),
+    h(
+      "p",
+      null,
+      "Un repli est un message de chat pour lequel OMR ou le modèle choisi n’a pas répondu : Claude a répondu à la place.",
+    ),
+    h(
+      "p",
+      null,
+      since
+        ? "Les tokens des chats sont mesurés depuis le " + shortDate(since) + "."
+        : "Les tokens des chats ne sont pas encore mesurés.",
+    ),
+  );
+}
+const scopes = {
+  chatEnabled: {
+    name: "Choix du modèle des chats",
+    on: "Les chats ouverts sur Opus : application, web, terminal et messageries. Éteint, chacun garde son modèle.",
+    off: "Les cartes Kanban, les tâches planifiées, les agents délégués et les chats ouverts sur un autre modèle.",
+    when: "Dès le clic, au prochain message de chaque chat.",
+  },
+  chatPreference: {
+    name: "Préférence de routage",
+    on: "Les deux seuils des chats ouverts sur Opus. Éco les monte, Qualité les baisse.",
+    off: "Les modes Éco, Équilibré et Qualité des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    when: "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle.",
+  },
+  chatLevels: {
+    name: "Modèle et effort des chats",
+    on: "Le modèle et l’effort de réflexion des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
+    off: "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    when: "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle.",
+  },
+  chatLevelsGrid: {
+    name: "Modèle et effort des chats",
+    on: "Le modèle, le fournisseur et l’effort des réponses, dans les chats ouverts sur Opus. « Celui du chat » laisse l’effort choisi dans le chat.",
+    off: "Les modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    when: "Dès que la grille change dans Routage, au prochain message. La réponse en cours garde son modèle.",
+  },
+  chatThresholds: {
+    name: "Seuils des chats",
+    on: "Le niveau Facile, Moyen ou Difficile donné à chaque message, dans les chats ouverts sur Opus.",
+    off: "Les seuils des modèles OMR, les cartes Kanban, les tâches planifiées et les agents délégués.",
+    when: "Après « Enregistrer », au prochain message. La réponse en cours garde son modèle.",
+  },
+  engineLevels: {
+    name: "Modèles OMR par niveau",
+    on: "Toutes les demandes omr/… : chats, tâches, agents délégués et cartes Kanban, y compris celles que le routage des cartes envoie en omr/economy. Facile sert en Éco, Moyen en Éco et Équilibré, Difficile dans les trois modes.",
+    off: "Les chats ouverts sur Claude et l’application OMR Desktop, qui a ses propres réglages.",
+    when: "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours.",
+  },
+  engineThresholds: {
+    name: "Seuils des modèles OMR",
+    on: "Le niveau de chaque nouvelle demande omr/…, cartes Kanban comprises. Le premier seuil compte en Éco, le second en Éco et Équilibré.",
+    off: "Le mode Qualité, toujours sur Difficile, les suites d’outil, qui gardent leur modèle, et les chats ouverts sur Claude.",
+    when: "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours.",
+  },
+  engineEffort: {
+    name: "Effort des modèles OMR",
+    on: "L’effort de réflexion des demandes omr/…, dans les trois modes, cartes Kanban comprises.",
+    off: "Le choix du modèle et l’effort des chats ouverts sur Opus.",
+    when: "Après « Enregistrer », dès qu’aucune demande omr/… n’a tourné depuis une minute. « Appliquer maintenant » n’attend pas et coupe les réponses en cours.",
+  },
+  picker: {
+    name: "Mode par défaut",
+    on: "Le mode affiché en premier quand vous choisissez OMR dans Hermes, et celui utilisé si aucun mode n’est précisé.",
+    off: "Les chats déjà ouverts, les cartes Kanban et les tâches qui indiquent leur mode.",
+    when: "Après « Enregistrer », au prochain choix de modèle. Rien ne redémarre.",
+  },
+  providers: {
+    name: "Fournisseurs",
+    on: "Les chats ouverts sur Opus chez l’un de ces fournisseurs. OMR ne change le modèle que pour eux.",
+    off: "Les chats passant par un autre fournisseur, qui gardent leur modèle, et les modèles OMR.",
+    when: "Après « Enregistrer », au prochain appel du modèle. Rien ne redémarre.",
+  },
+  log: {
+    name: "Journal",
+    on: "Une ligne dans le journal de Hermes quand le modèle ou l’effort change dans un chat, sans le texte des messages.",
+    off: "Le choix du modèle, les chiffres et décisions de cette page, et les avertissements en cas d’échec.",
+    when: "Après « Enregistrer », au prochain changement de modèle.",
+  },
+};
+
+function Scope({ id, children }) {
+  const data = scopes[id],
+    tooltipId = useId(),
+    root = useRef(null),
+    tip = useRef(null);
+  const timer = useRef(null),
+    pointerFocus = useRef(false),
+    pinned = useRef(false);
+  const [open, setOpen] = useState(false),
+    [above, setAbove] = useState(false);
+  const close = () => {
+    clearTimeout(timer.current);
+    pinned.current = false;
+    setOpen(false);
+  };
+  const show = () => {
+    clearTimeout(timer.current);
+    window.dispatchEvent(new CustomEvent("omr-scope-open", { detail: tooltipId }));
+    setOpen(true);
+  };
   useEffect(() => {
-    const other = e => { if (e.detail !== tooltipId) close(); };
-    const outside = e => { if (!root.current?.contains(e.target)) close(); };
-    const onEscape = e => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onEscape);
-    document.addEventListener('pointerdown', outside, true);
-    window.addEventListener('omr-scope-open', other);
-    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', onEscape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
+    const other = (e) => {
+      if (e.detail !== tooltipId) close();
+    };
+    const outside = (e) => {
+      if (!root.current?.contains(e.target)) close();
+    };
+    const onEscape = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", onEscape);
+    document.addEventListener("pointerdown", outside, true);
+    window.addEventListener("omr-scope-open", other);
+    return () => {
+      clearTimeout(timer.current);
+      document.removeEventListener("keydown", onEscape);
+      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("omr-scope-open", other);
+    };
   }, [tooltipId]);
   SDK.React.useLayoutEffect(() => {
     if (!open || !root.current || !tip.current) return;
-    const r = root.current.getBoundingClientRect(), height = tip.current.offsetHeight;
+    const r = root.current.getBoundingClientRect(),
+      height = tip.current.offsetHeight;
     setAbove(window.innerHeight - r.bottom < height && r.top > window.innerHeight - r.bottom);
   }, [open]);
-  return h('div', {className:'omr-scope', ref:root,
-    onPointerEnter:e=>{if(e.pointerType==='mouse'){clearTimeout(timer.current);}},
-    onPointerLeave:e=>{if(e.pointerType==='mouse' && !pinned.current) timer.current=setTimeout(()=>setOpen(false),150);}},
+  return h(
+    "div",
+    {
+      className: "omr-scope",
+      ref: root,
+      onPointerEnter: (e) => {
+        if (e.pointerType === "mouse") {
+          clearTimeout(timer.current);
+        }
+      },
+      onPointerLeave: (e) => {
+        if (e.pointerType === "mouse" && !pinned.current)
+          timer.current = setTimeout(() => setOpen(false), 150);
+      },
+    },
     children,
-    h('button', {type:'button', className:'omr-scope-button', 'aria-label':'Périmètre : '+data.name,
-      'aria-describedby':tooltipId, 'aria-expanded':open,
-      onPointerEnter:e=>{if(e.pointerType==='mouse') show();},
-      onPointerDown:()=>{pointerFocus.current=true;},
-      onFocus:()=>{if(!pointerFocus.current) show();},
-      onBlur:()=>{pointerFocus.current=false; close();},
-      onClick:()=>{pointerFocus.current=false; if(pinned.current) close(); else {pinned.current=true; show();}},
-      onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation(); close();}}},
-      h('span', {'aria-hidden':true}, 'i')),
-    h('div', {id:tooltipId, role:'tooltip', ref:tip, hidden:!open, className:'omr-scope-tooltip'+(above?' omr-scope-above':'')},
-      h('dl', null, ...[['Agit sur',data.on],['N’agit pas sur',data.off],['Prend effet',data.when]].map(([label,text])=>h('div',{key:label},h('dt',null,label),h('dd',null,text)))))
+    h(
+      "button",
+      {
+        type: "button",
+        className: "omr-scope-button",
+        "aria-label": "Périmètre : " + data.name,
+        "aria-describedby": tooltipId,
+        "aria-expanded": open,
+        onPointerEnter: (e) => {
+          if (e.pointerType === "mouse") show();
+        },
+        onPointerDown: () => {
+          pointerFocus.current = true;
+        },
+        onFocus: () => {
+          if (!pointerFocus.current) show();
+        },
+        onBlur: () => {
+          pointerFocus.current = false;
+          close();
+        },
+        onClick: () => {
+          pointerFocus.current = false;
+          if (pinned.current) close();
+          else {
+            pinned.current = true;
+            show();
+          }
+        },
+        onKeyDown: (e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            close();
+          }
+        },
+      },
+      h("span", { "aria-hidden": true }, "i"),
+    ),
+    h(
+      "div",
+      {
+        id: tooltipId,
+        role: "tooltip",
+        ref: tip,
+        hidden: !open,
+        className: "omr-scope-tooltip" + (above ? " omr-scope-above" : ""),
+      },
+      h(
+        "dl",
+        null,
+        ...[
+          ["Agit sur", data.on],
+          ["N’agit pas sur", data.off],
+          ["Prend effet", data.when],
+        ].map(([label, text]) =>
+          h("div", { key: label }, h("dt", null, label), h("dd", null, text)),
+        ),
+      ),
+    ),
   );
 }
 const SetNames = ["Facile", "Moyen", "Difficile"];
@@ -478,14 +1154,10 @@ const SetEfforts = {
   xhigh: "Très élevé",
   max: "Maximal",
 };
-const SetClone = (v) =>
-  v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const SetClone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const SetEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const SetName = (count, i) => (count === 3 ? SetNames[i] : "Niveau " + (i + 1));
-const SetBounds = (t, i) => [
-  i ? t[i - 1] + 0.01 : 0,
-  i < t.length - 1 ? t[i + 1] - 0.01 : 1,
-];
+const SetBounds = (t, i) => [i ? t[i - 1] + 0.01 : 0, i < t.length - 1 ? t[i + 1] - 0.01 : 1];
 const SetIndex = (score, t) => {
   const i = t.findIndex((x) => score < x);
   return i < 0 ? t.length : i;
@@ -493,7 +1165,8 @@ const SetIndex = (score, t) => {
 
 const SetSubtitles = {
   chat: "Pour les chats ouverts sur Opus.",
-  engine: "Pour les demandes omr/… : cartes Kanban envoyées en omr/economy et chats où un modèle OMR est choisi.",
+  engine:
+    "Pour les demandes omr/… : cartes Kanban envoyées en omr/economy et chats où un modèle OMR est choisi.",
 };
 function SetSubtitle({ name, levels }) {
   const models = [...new Set(levels.map((level) => level.model))];
@@ -501,7 +1174,8 @@ function SetSubtitle({ name, levels }) {
   return h(
     "p",
     { className: "omr-set-subtitle" },
-    SetSubtitles[name] + (models.length > 1 ? " OMR y choisit entre " + list + "." : " OMR y utilise " + list + ".")
+    SetSubtitles[name] +
+      (models.length > 1 ? " OMR y choisit entre " + list + "." : " OMR y utilise " + list + "."),
   );
 }
 
@@ -516,10 +1190,12 @@ function SetGridNote({ levels }) {
       h(
         "p",
         { className: "omr-set-muted" },
-        "Les réponses de " + list + " s’affichent d’un bloc, à la fin. " +
+        "Les réponses de " +
+          list +
+          " s’affichent d’un bloc, à la fin. " +
           (others.length > 1 ? "Si l’un d’eux" : "Si ce modèle") +
-          " ne répond pas, Claude prend le relais."
-      )
+          " ne répond pas, Claude prend le relais.",
+      ),
   );
 }
 function SetRead({ label, value }) {
@@ -527,7 +1203,7 @@ function SetRead({ label, value }) {
     "div",
     { className: "omr-set-read" },
     h("span", { className: "omr-set-muted" }, label),
-    h("span", null, value)
+    h("span", null, value),
   );
 }
 
@@ -543,7 +1219,7 @@ function SetSwitch({ label, checked, onChange, disabled }) {
       className: "omr-set-switch",
     },
     h("span", { "aria-hidden": true, className: "omr-set-track" }, h("span")),
-    label
+    label,
   );
 }
 function SetNumber({ value, bounds, label, onCommit, onInvalid }) {
@@ -557,11 +1233,7 @@ function SetNumber({ value, bounds, label, onCommit, onInvalid }) {
   const commit = () => {
     const s = text.trim().replace(",", ".");
     const n = Number(s);
-    if (
-      !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ||
-      n < bounds[0] - 1e-9 ||
-      n > bounds[1] + 1e-9
-    ) {
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) || n < bounds[0] - 1e-9 || n > bounds[1] + 1e-9) {
       setError(true);
       onInvalid(true);
       return;
@@ -605,8 +1277,8 @@ function SetNumber({ value, bounds, label, onCommit, onInvalid }) {
           number(bounds[0], 3) +
           " et " +
           number(bounds[1], 3) +
-          "."
-      )
+          ".",
+      ),
   );
 }
 function SetEditor({ section, values, onChange, onInvalid, scope }) {
@@ -615,10 +1287,7 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
   const scores = section.scores || [];
   const bins = Array.from(
     { length: 20 },
-    (_, i) =>
-      scores.filter(
-        (x) => x >= i / 20 && (i === 19 ? x <= 1 : x < (i + 1) / 20)
-      ).length
+    (_, i) => scores.filter((x) => x >= i / 20 && (i === 19 ? x <= 1 : x < (i + 1) / 20)).length,
   );
   const max = Math.max(1, ...bins);
   const update = (i, n) => {
@@ -630,7 +1299,7 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
   return h(
     "div",
     { className: "omr-set-editor" },
-    h(Scope, {id: scope}, h("h3", null, "Seuils de difficulté")),
+    h(Scope, { id: scope }, h("h3", null, "Seuils de difficulté")),
     h(
       "div",
       { className: "omr-set-chart-wrap" },
@@ -639,7 +1308,11 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
         { className: "omr-set-chart", ref: chart },
         ...bins.map((count, i) => {
           // A bin crossed by a threshold shows both levels.
-          const cuts = [i / 20, ...thresholds.filter((x) => x > i / 20 && x < (i + 1) / 20), (i + 1) / 20];
+          const cuts = [
+            i / 20,
+            ...thresholds.filter((x) => x > i / 20 && x < (i + 1) / 20),
+            (i + 1) / 20,
+          ];
           return h(
             "div",
             { key: i, className: "omr-set-bin", style: { height: (count / max) * 100 + "%" } },
@@ -648,8 +1321,8 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
                 key: j,
                 className: "omr-set-color-" + (SetIndex((cuts[j] + end) / 2, thresholds) % 3),
                 style: { flexGrow: (end - cuts[j]) * 1000 },
-              })
-            )
+              }),
+            ),
           );
         }),
         ...thresholds.map((value, i) => {
@@ -701,16 +1374,11 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
                 }
               },
             },
-            h("span", { "aria-hidden": true })
+            h("span", { "aria-hidden": true }),
           );
-        })
+        }),
       ),
-      h(
-        "div",
-        { className: "omr-set-axis" },
-        h("span", null, "0"),
-        h("span", null, "1")
-      )
+      h("div", { className: "omr-set-axis" }, h("span", null, "0"), h("span", null, "1")),
     ),
     h(
       "div",
@@ -727,18 +1395,16 @@ function SetEditor({ section, values, onChange, onInvalid, scope }) {
             SetName(values.levels.length, i + 1),
           onCommit: (n) => update(i, n),
           onInvalid: (v) => onInvalid(i, v),
-        })
-      )
+        }),
+      ),
     ),
     h(
       "p",
       { className: "omr-set-muted" },
       scores.length
-        ? "Sur les " +
-            number(scores.length, 0) +
-            " dernières décisions (30 jours)"
-        : "Aucune décision passée à comparer"
-    )
+        ? "Sur les " + number(scores.length, 0) + " dernières décisions (30 jours)"
+        : "Aucune décision passée à comparer",
+    ),
   );
 }
 function SetLevels({ section, values, chat, grid, onChange }) {
@@ -748,65 +1414,67 @@ function SetLevels({ section, values, chat, grid, onChange }) {
     "div",
     { className: "omr-set-levels" },
     ...values.levels.map((level, i) => {
-      const count = scores.filter(
-        (x) => SetIndex(x, values.thresholds) === i
-      ).length;
-      const share = scores.length
-        ? Math.round((count * 100) / scores.length)
-        : null;
+      const count = scores.filter((x) => SetIndex(x, values.thresholds) === i).length;
+      const share = scores.length ? Math.round((count * 100) / scores.length) : null;
       const savedShare = scores.length
         ? Math.round((scores.filter((x) => SetIndex(x, saved) === i).length * 100) / scores.length)
         : null;
       const change = (patch) =>
         onChange({
           ...values,
-          levels: values.levels.map((v, j) =>
-            j === i ? { ...v, ...patch } : v
-          ),
+          levels: values.levels.map((v, j) => (j === i ? { ...v, ...patch } : v)),
         });
       return h(
         "div",
-        { className: "omr-set-level" + (chat ? '' : ' omr-set-level-engine'), key: i },
+        { className: "omr-set-level" + (chat ? "" : " omr-set-level-engine"), key: i },
         h(
           "div",
           { className: "omr-set-level-title" },
-          h("strong", null, h("i", { className: "omr-set-swatch omr-set-color-" + (i % 3), "aria-hidden": true }), SetName(values.levels.length, i)),
+          h(
+            "strong",
+            null,
+            h("i", { className: "omr-set-swatch omr-set-color-" + (i % 3), "aria-hidden": true }),
+            SetName(values.levels.length, i),
+          ),
           h(
             "span",
             { className: "omr-set-muted" },
             "de " +
               number(values.thresholds[i - 1] ?? 0, 3) +
               " à " +
-              number(values.thresholds[i] ?? 1, 3)
+              number(values.thresholds[i] ?? 1, 3),
           ),
           h(
             "span",
             { className: "omr-set-share" },
-            share === null
-              ? "non mesuré"
-              : share + " % · " + plural(count, "décision"),
-            savedShare !== share &&
-              h("small", null, "réglage actuel : " + savedShare + " %")
-          )
+            share === null ? "non mesuré" : share + " % · " + plural(count, "décision"),
+            savedShare !== share && h("small", null, "réglage actuel : " + savedShare + " %"),
+          ),
         ),
         grid && h(SetRead, { label: "Modèle", value: grid[i].model }),
-        grid && h(SetRead, { label: "Effort", value: SetEfforts[grid[i].effort ?? ""] || grid[i].effort }),
-        !grid && h(
-          "label",
-          null,
-          "Modèle",
+        grid &&
+          h(SetRead, {
+            label: "Effort",
+            value: SetEfforts[grid[i].effort ?? ""] || grid[i].effort,
+          }),
+        !grid &&
           h(
-            "select",
-            {
-              value: level.model,
-              onChange: (e) => change({ model: e.target.value }),
-            },
-            ...[...new Set([...(section.models || []), level.model])].map((m) =>
-              h("option", { key: m, value: m }, m)
-            )
-          )
-        ),
-        !grid && chat &&
+            "label",
+            null,
+            "Modèle",
+            h(
+              "select",
+              {
+                value: level.model,
+                onChange: (e) => change({ model: e.target.value }),
+              },
+              ...[...new Set([...(section.models || []), level.model])].map((m) =>
+                h("option", { key: m, value: m }, m),
+              ),
+            ),
+          ),
+        !grid &&
+          chat &&
           h(
             "label",
             null,
@@ -817,27 +1485,13 @@ function SetLevels({ section, values, chat, grid, onChange }) {
                 value: level.effort ?? "",
                 onChange: (e) => change({ effort: e.target.value || null }),
               },
-              ...(
-                section.efforts || [
-                  null,
-                  "none",
-                  "low",
-                  "medium",
-                  "high",
-                  "xhigh",
-                  "max",
-                ]
-              ).map((e) =>
-                h(
-                  "option",
-                  { key: e ?? "", value: e ?? "" },
-                  SetEfforts[e ?? ""] || e
-                )
-              )
-            )
-          )
+              ...(section.efforts || [null, "none", "low", "medium", "high", "xhigh", "max"]).map(
+                (e) => h("option", { key: e ?? "", value: e ?? "" }, SetEfforts[e ?? ""] || e),
+              ),
+            ),
+          ),
       );
-    })
+    }),
   );
 }
 function Settings({ data, reload }) {
@@ -861,8 +1515,7 @@ function Settings({ data, reload }) {
       const previous = sectionsRef.current[key];
       const dirty =
         previous &&
-        (!SetEqual(next[key], previous.values) ||
-          Object.values(invalid[key] || {}).some(Boolean));
+        (!SetEqual(next[key], previous.values) || Object.values(invalid[key] || {}).some(Boolean));
       if (dirty) {
         updated[key] = {
           ...s,
@@ -899,37 +1552,32 @@ function Settings({ data, reload }) {
     undo = false,
     values = draftsRef.current[name],
     preserve = false,
-    revision = sectionsRef.current[name].revision
+    revision = sectionsRef.current[name].revision,
   ) => {
     setBusy((old) => ({ ...old, [name]: true }));
     setErrors((old) => ({ ...old, [name]: null }));
     try {
       const result = await post(
         "settings/" + name + (undo ? "/undo" : ""),
-        undo ? { revision } : { revision, values }
+        undo ? { revision } : { revision, values },
       );
       const next = result.settings;
       setSections((old) => ({ ...old, [name]: next }));
       setDrafts((old) => ({
         ...old,
-        [name]: preserve
-          ? { ...old[name], enabled: next.values.enabled }
-          : SetClone(next.values),
+        [name]: preserve ? { ...old[name], enabled: next.values.enabled } : SetClone(next.values),
       }));
       setToast(
         undo
           ? { message: "Réglage précédent rétabli" }
-          : { message: "Réglages enregistrés", name, revision: next.revision }
+          : { message: "Réglages enregistrés", name, revision: next.revision },
       );
     } catch (error) {
       setErrors((old) => ({
         ...old,
         [name]: {
           conflict: statusOf(error) === 409,
-          message:
-            statusOf(error) === 409
-              ? "Les réglages ont changé ailleurs."
-              : messageOf(error),
+          message: statusOf(error) === 409 ? "Les réglages ont changé ailleurs." : messageOf(error),
         },
       }));
     } finally {
@@ -978,11 +1626,10 @@ function Settings({ data, reload }) {
           h(
             "button",
             {
-              onClick: () =>
-                run(toast.name, true, undefined, false, toast.revision),
+              onClick: () => run(toast.name, true, undefined, false, toast.revision),
             },
-            "Annuler"
-          )
+            "Annuler",
+          ),
       ),
     ...list.map(([name, title]) => {
       const section = sections[name];
@@ -992,11 +1639,7 @@ function Settings({ data, reload }) {
           "section",
           { className: "omr-box omr-set-section", key: name },
           h("h2", null, title),
-          h(
-            "p",
-            null,
-            section?.reason || "Ce réglage n’est pas disponible ici."
-          )
+          h("p", null, section?.reason || "Ce réglage n’est pas disponible ici."),
         );
       if (!values) return null;
       const changed = !SetEqual(values, section.values);
@@ -1009,36 +1652,37 @@ function Settings({ data, reload }) {
       return h(
         "section",
         { className: "omr-box omr-set-section", key: name },
-        name === "picker" ? h(Scope, {id:"picker"}, h("h2", null, title)) : h("h2", null, title),
+        name === "picker" ? h(Scope, { id: "picker" }, h("h2", null, title)) : h("h2", null, title),
         routing && h(SetSubtitle, { name, levels: gridLevels || section.values.levels }),
         name === "chat" &&
           sections.plugin?.supported &&
           h(
             "div",
             { className: "omr-set-block" },
-            h(Scope, {id:"chatEnabled"}, h(SetSwitch, {
-              label: "OMR choisit le modèle de mes chats",
-              checked: sections.plugin.values.enabled,
-              disabled: busy.plugin,
-              onChange: (enabled) =>
-                run(
-                  "plugin",
-                  false,
-                  { ...sections.plugin.values, enabled },
-                  true
-                ),
-            })),
+            h(
+              Scope,
+              { id: "chatEnabled" },
+              h(SetSwitch, {
+                label: "OMR choisit le modèle de mes chats",
+                checked: sections.plugin.values.enabled,
+                disabled: busy.plugin,
+                onChange: (enabled) =>
+                  run("plugin", false, { ...sections.plugin.values, enabled }, true),
+              }),
+            ),
             h(
               "p",
               { className: "omr-set-muted" },
-              sections.plugin.values.enabled ? 'OMR choisit le modèle à chaque message.' : 'Chaque chat garde son modèle.'
-            )
+              sections.plugin.values.enabled
+                ? "OMR choisit le modèle à chaque message."
+                : "Chaque chat garde son modèle.",
+            ),
           ),
         name === "chat" &&
           h(
             "div",
             { className: "omr-set-block" },
-            h(Scope, {id:"chatPreference"}, h("h3", null, "Préférence de routage")),
+            h(Scope, { id: "chatPreference" }, h("h3", null, "Préférence de routage")),
             h(
               "div",
               { className: "omr-segments" },
@@ -1054,18 +1698,23 @@ function Settings({ data, reload }) {
                         thresholds: p.thresholds.slice(),
                       }),
                   },
-                  modes[p.id] || p.id
-                )
+                  modes[p.id] || p.id,
+                ),
               ),
-              !(section.presets || []).some((p) =>
-                SetEqual(values.thresholds, p.thresholds)
-              ) && h("span", { className: "omr-set-custom" }, "Personnalisé")
+              !(section.presets || []).some((p) => SetEqual(values.thresholds, p.thresholds)) &&
+                h("span", { className: "omr-set-custom" }, "Personnalisé"),
             ),
             h(
               "p",
               { className: "omr-set-muted" },
-              ({economy:'Plus souvent le modèle simple.',balanced:'Un compromis entre modèles.',quality:'Plus souvent le modèle avancé.'}[(section.presets || []).find(p => SetEqual(values.thresholds,p.thresholds))?.id] || 'Seuils personnalisés.')
-            )
+              {
+                economy: "Plus souvent le modèle simple.",
+                balanced: "Un compromis entre modèles.",
+                quality: "Plus souvent le modèle avancé.",
+              }[
+                (section.presets || []).find((p) => SetEqual(values.thresholds, p.thresholds))?.id
+              ] || "Seuils personnalisés.",
+            ),
           ),
         name === "engine" &&
           h(
@@ -1074,22 +1723,18 @@ function Settings({ data, reload }) {
             h(
               "p",
               { className: "omr-set-muted" },
-              "S’applique dès qu’aucune conversation OMR ne tourne."
+              "S’applique dès qu’aucune conversation OMR ne tourne.",
             ),
             h(
               "p",
               { className: "omr-set-muted" },
-              "Équilibré ne descend jamais sous Moyen et Qualité utilise toujours Difficile."
+              "Équilibré ne descend jamais sous Moyen et Qualité utilise toujours Difficile.",
             ),
             section.pending &&
               h(
                 "div",
                 { className: "omr-set-pending", role: "status" },
-                h(
-                  "p",
-                  null,
-                  "Enregistré. En attente de la fin des conversations OMR en cours."
-                ),
+                h("p", null, "Enregistré. En attente de la fin des conversations OMR en cours."),
                 !confirm
                   ? h(
                       "button",
@@ -1097,7 +1742,7 @@ function Settings({ data, reload }) {
                         disabled: busy.engine,
                         onClick: () => setConfirm(true),
                       },
-                      "Appliquer maintenant"
+                      "Appliquer maintenant",
                     )
                   : h(
                       "div",
@@ -1105,23 +1750,31 @@ function Settings({ data, reload }) {
                       h(
                         "button",
                         { disabled: busy.engine, onClick: apply },
-                        "Couper les réponses en cours et appliquer"
+                        "Couper les réponses en cours et appliquer",
                       ),
-                      h(
-                        "button",
-                        { onClick: () => setConfirm(false) },
-                        "Attendre"
-                      )
-                    )
-              )
+                      h("button", { onClick: () => setConfirm(false) }, "Attendre"),
+                    ),
+              ),
           ),
         routing &&
           h(
             SDK.React.Fragment,
             null,
-            h(Scope, {id:name === "chat" ? (gridLevels ? "chatLevelsGrid" : "chatLevels") : "engineLevels"}, h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau")),
-            grid && !grid.valid &&
-              h("p", null, "La grille de Routage est illisible : OMR utilise les modèles ci-dessous."),
+            h(
+              Scope,
+              {
+                id:
+                  name === "chat" ? (gridLevels ? "chatLevelsGrid" : "chatLevels") : "engineLevels",
+              },
+              h("h3", null, name === "chat" ? "Modèle et effort par niveau" : "Modèle par niveau"),
+            ),
+            grid &&
+              !grid.valid &&
+              h(
+                "p",
+                null,
+                "La grille de Routage est illisible : OMR utilise les modèles ci-dessous.",
+              ),
             h(SetLevels, {
               section,
               values,
@@ -1142,14 +1795,22 @@ function Settings({ data, reload }) {
               h(
                 "p",
                 { className: "omr-set-muted" },
-                "Une réponse courte (« oui », « continue ») ne descend jamais sous le niveau du tour précédent."
-              )
+                "Une réponse courte (« oui », « continue ») ne descend jamais sous le niveau du tour précédent.",
+              ),
           ),
         name === "engine" &&
           h(
             "div",
-            { className: "omr-set-fieldset", role:"radiogroup", "aria-labelledby":"omr-engine-effort" },
-            h(Scope, {id:"engineEffort"}, h("h3", {id:"omr-engine-effort"}, "Effort de réflexion")),
+            {
+              className: "omr-set-fieldset",
+              role: "radiogroup",
+              "aria-labelledby": "omr-engine-effort",
+            },
+            h(
+              Scope,
+              { id: "engineEffort" },
+              h("h3", { id: "omr-engine-effort" }, "Effort de réflexion"),
+            ),
             ...[
               ["harness", "Celui demandé par l’agent"],
               ["decider", "Choisi par OMR selon la difficulté"],
@@ -1162,18 +1823,17 @@ function Settings({ data, reload }) {
                   name: "omr-set-effort",
                   value,
                   checked: values.reasoning_effort === value,
-                  onChange: () =>
-                    edit(name, { ...values, reasoning_effort: value }),
+                  onChange: () => edit(name, { ...values, reasoning_effort: value }),
                 }),
-                label
-              )
-            )
+                label,
+              ),
+            ),
           ),
         name === "picker" &&
           h(
             "fieldset",
             { className: "omr-set-fieldset" },
-            h("legend", {className:'omr-sr-only'}, "Mode par défaut"),
+            h("legend", { className: "omr-sr-only" }, "Mode par défaut"),
             h(
               "div",
               { className: "omr-segments" },
@@ -1188,23 +1848,31 @@ function Settings({ data, reload }) {
                     checked: values.default_mode === id,
                     onChange: () => edit(name, { ...values, default_mode: id }),
                   }),
-                  h("span", null, label)
-                )
-              )
-            )
+                  h("span", null, label),
+                ),
+              ),
+            ),
           ),
         name === "plugin" &&
           h(
             "div",
             { className: "omr-set-block" },
-            h(Scope, {id:"providers"}, h("label", {htmlFor:"omr-providers"}, "Fournisseurs")),
-            h("input", {id:"omr-providers", value:values.providers, onChange:e=>edit(name, {...values, providers:e.target.value})}),
-            h("span", {className:"omr-set-muted"}, "Identifiants séparés par des virgules"),
-            h(Scope, {id:"log"}, h(SetSwitch, {
-              label: "Noter les changements de modèle dans le journal",
-              checked: values.log_selection,
-              onChange: (log_selection) => edit(name, { ...values, log_selection }),
-            }))
+            h(Scope, { id: "providers" }, h("label", { htmlFor: "omr-providers" }, "Fournisseurs")),
+            h("input", {
+              id: "omr-providers",
+              value: values.providers,
+              onChange: (e) => edit(name, { ...values, providers: e.target.value }),
+            }),
+            h("span", { className: "omr-set-muted" }, "Identifiants séparés par des virgules"),
+            h(
+              Scope,
+              { id: "log" },
+              h(SetSwitch, {
+                label: "Noter les changements de modèle dans le journal",
+                checked: values.log_selection,
+                onChange: (log_selection) => edit(name, { ...values, log_selection }),
+              }),
+            ),
           ),
         errors[name] &&
           h(
@@ -1212,7 +1880,7 @@ function Settings({ data, reload }) {
             { className: "omr-set-error", role: "alert" },
             errors[name].message,
             errors[name].conflict &&
-              h("button", { onClick: () => conflictReload(name) }, "Recharger")
+              h("button", { onClick: () => conflictReload(name) }, "Recharger"),
           ),
         h(
           "div",
@@ -1224,169 +1892,453 @@ function Settings({ data, reload }) {
               disabled: !changed || bad || busy[name],
               onClick: () => run(name),
             },
-            busy[name] ? "Enregistrement…" : "Enregistrer"
+            busy[name] ? "Enregistrement…" : "Enregistrer",
           ),
-          (changed || bad) && h(
-            "button",
-            {
-              disabled: busy[name],
-              onClick: () => reset(name),
-            },
-            "Abandonner"
-          ),
+          (changed || bad) &&
+            h(
+              "button",
+              {
+                disabled: busy[name],
+                onClick: () => reset(name),
+              },
+              "Abandonner",
+            ),
           section.can_undo &&
             h(
               "button",
               { disabled: busy[name], onClick: () => run(name, true) },
-              "Revenir au réglage précédent"
-            )
+              "Revenir au réglage précédent",
+            ),
         ),
-        busy[name] &&
-          name === "chat" &&
-          h("p", { role: "status" }, "Le service redémarre")
+        busy[name] && name === "chat" && h("p", { role: "status" }, "Le service redémarre"),
       );
-    })
+    }),
   );
 }
-  function Page() {
-    const [a,setA] = useState(getAddress);
-    const [overview,setOverview] = useState(null);
-    const [decisions,setDecisions] = useState(null);
-    const [services,setServices] = useState(null);
-    const [settings,setSettings] = useState(null);
-    const [error,setError] = useState(null);
-    const [settingsError,setSettingsError] = useState(null);
-    const [tick,setTick] = useState(0);
-    const [busy,setBusy] = useState(true);
-    const [updated,setUpdated] = useState(null);
-    const queryRef = useRef('');
-    const go = patch => { const next = {...a,...patch}; setA(next); putAddress(next); };
-    useEffect(() => {
-      const read = () => setA(getAddress());
-      window.addEventListener('popstate',read);
-      window.addEventListener('hashchange',read);
-      return () => { window.removeEventListener('popstate',read); window.removeEventListener('hashchange',read); };
-    }, []);
-    useEffect(() => {
-      const timer = setInterval(() => { if (!document.hidden) setTick(x=>x+1); },60000);
-      return () => clearInterval(timer);
-    }, []);
-    const query = new URLSearchParams({days:a.days,tz:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'});
-    ['source','model','effort','mode','status'].forEach(key => { if (a[key]) query.set(key,a[key]); });
-    const qs = query.toString();
-    queryRef.current = qs;
-    const loadSettings = async () => {
-      try {
-        const result = await api('settings');
-        setSettings(result);
-        setSettingsError(null);
-        return result;
-      } catch (e) { setSettingsError(e); throw e; }
+function Page() {
+  const [a, setA] = useState(getAddress);
+  const [overview, setOverview] = useState(null);
+  const [decisions, setDecisions] = useState(null);
+  const [services, setServices] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [error, setError] = useState(null);
+  const [settingsError, setSettingsError] = useState(null);
+  const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(true);
+  const [updated, setUpdated] = useState(null);
+  const queryRef = useRef("");
+  const go = (patch) => {
+    const next = { ...a, ...patch };
+    setA(next);
+    putAddress(next);
+  };
+  useEffect(() => {
+    const read = () => setA(getAddress());
+    window.addEventListener("popstate", read);
+    window.addEventListener("hashchange", read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("hashchange", read);
     };
-    useEffect(() => { loadSettings().catch(() => {}); }, [tick]);
-    useEffect(() => {
-      let live = true;
-      setBusy(true);
-      async function load() {
-        try {
-          const [o,d,s] = await Promise.all([api('overview?'+qs),api('decisions?'+qs+'&limit=50'),api('services')]);
-          if (!live) return;
-          setOverview(o);
-          setDecisions(d);
-          setServices(s);
-          setError(null);
-          setUpdated(new Date());
-        } catch (e) { if (live) setError(e); }
-        finally { if (live) setBusy(false); }
+  }, []);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) setTick((x) => x + 1);
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const query = new URLSearchParams({
+    days: a.days,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+  });
+  ["source", "model", "effort", "mode", "status"].forEach((key) => {
+    if (a[key]) query.set(key, a[key]);
+  });
+  const qs = query.toString();
+  queryRef.current = qs;
+  const loadSettings = async () => {
+    try {
+      const result = await api("settings");
+      setSettings(result);
+      setSettingsError(null);
+      return result;
+    } catch (e) {
+      setSettingsError(e);
+      throw e;
+    }
+  };
+  useEffect(() => {
+    loadSettings().catch(() => {});
+  }, [tick]);
+  useEffect(() => {
+    let live = true;
+    setBusy(true);
+    async function load() {
+      try {
+        const [o, d, s] = await Promise.all([
+          api("overview?" + qs),
+          api("decisions?" + qs + "&limit=50"),
+          api("services"),
+        ]);
+        if (!live) return;
+        setOverview(o);
+        setDecisions(d);
+        setServices(s);
+        setError(null);
+        setUpdated(new Date());
+      } catch (e) {
+        if (live) setError(e);
+      } finally {
+        if (live) setBusy(false);
       }
-      load();
-      return () => { live = false; };
-    }, [qs,tick]);
-    const more = async () => {
-      const requestQuery = qs;
-      try {
-        const page = await api('decisions?'+qs+'&limit=50&before='+encodeURIComponent(decisions.next));
-        if (queryRef.current === requestQuery) setDecisions(previous => ({...page,rows:[...previous.rows,...page.rows]}));
-      } catch (e) { setError(e); }
+    }
+    load();
+    return () => {
+      live = false;
     };
-    const tabKey = (event,index) => {
-      const next = event.key === 'ArrowRight' ? (index+1)%3 : event.key === 'ArrowLeft' ? (index+2)%3 : event.key === 'Home' ? 0 : event.key === 'End' ? 2 : -1;
-      if (next < 0) return;
-      event.preventDefault();
-      go({tab:tabs[next][0]});
-      document.getElementById('omr-tab-'+tabs[next][0])?.focus();
-    };
-    const t = overview?.totals || {};
-    const metric = a.metric || 'requests';
-    const saved = t.saving_usd;
-    const figures = [
-      ['requests','Demandes',number(t.requests,0),number(t.choices,0)+' choix de modèle · '+number(t.follow_ups,0)+' suites d’outil'],
-      ['cost','Coût',money(t.cost_usd),'équivalent API'+(t.cost_usd != null && t.unpriced > 0 ? ', sans '+plural(t.unpriced,'demande')+' au prix inconnu' : '')],
-      ['saving','Écart face à Opus',t.saving_ratio == null ? 'non mesuré' : (saved >= 0 ? '− ' : '+ ')+percent(Math.abs(t.saving_ratio)),saved == null ? '' : money(Math.abs(saved))+' de '+(saved >= 0 ? 'moins' : 'plus')+' qu’Opus 5.6 à tokens égaux'],
-      ['latency','Latence de décision',duration(t.decision_ms?.p50),t.decision_ms?.p95 == null ? '' : '95 % des choix sous '+duration(t.decision_ms.p95)],
-      ['errors','Erreurs et replis',plural(t.errors || 0,'erreur'),t.fallbacks == null ? 'replis : non mesuré' : plural(t.fallbacks,'repli')+' sur Claude'],
-      ['tokens','Tokens',compact(t.tokens?.total),t.tokens?.total ? percent(t.tokens.cache_read/t.tokens.total)+' lus en cache' : '']
-    ];
-    const down = (services?.services || []).filter(s=>s.responding === false);
-    const responding = (services?.services || []).filter(s=>s.responding === true).length;
-    const disabled = settings?.plugin?.values?.enabled === false;
-    const status = down.length ? 'Le service '+down[0].label+' ne répond pas' : disabled ? 'Routage désactivé' : services ? 'Routage actif · '+number(responding,0)+' service'+(responding===1?' répond':'s répondent') : 'État en cours de lecture';
-    const failing = t.requests > 0 && t.errors / t.requests > .05 && a.status !== 'error';
-    const alerts = [
-      ...down.map(s => ({text:'Le service « '+s.label+' » ne répond pas.'})),
-      disabled && {text:'OMR ne choisit plus le modèle des chats.',action:'Ouvrir les réglages',go:{tab:'settings'}},
-      settings?.engine?.pending && {text:'Des réglages attendent la fin des conversations OMR en cours.',action:'Ouvrir les réglages',go:{tab:'settings'}},
-      failing && {text:percent(t.errors / t.requests)+' des demandes ont échoué sur cette période.',action:'Voir les erreurs',go:{status:'error',tab:'decisions'}}
-    ].filter(Boolean);
-    const retry = h('button',{onClick:()=>setTick(x=>x+1)},'Réessayer');
-    const time = updated?.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-    const missing = e => statusOf(e) === 404 ? 'Cette page s’affichera au prochain redémarrage de Hermes.' : 'Impossible de lire les données.';
-    const failure = e => h('section',{className:'omr-box',role:'alert'},h('p',null,missing(e)),retry);
-    const skeleton = h('div',{className:'omr-skeleton','aria-label':'Chargement'},h('div'),h('div'),h('div'));
+  }, [qs, tick]);
+  const more = async () => {
+    const requestQuery = qs;
+    try {
+      const page = await api(
+        "decisions?" + qs + "&limit=50&before=" + encodeURIComponent(decisions.next),
+      );
+      if (queryRef.current === requestQuery)
+        setDecisions((previous) => ({ ...page, rows: [...previous.rows, ...page.rows] }));
+    } catch (e) {
+      setError(e);
+    }
+  };
+  const tabKey = (event, index) => {
+    const next =
+      event.key === "ArrowRight"
+        ? (index + 1) % 3
+        : event.key === "ArrowLeft"
+          ? (index + 2) % 3
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? 2
+              : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    go({ tab: tabs[next][0] });
+    document.getElementById("omr-tab-" + tabs[next][0])?.focus();
+  };
+  const t = overview?.totals || {};
+  const metric = a.metric || "requests";
+  const saved = t.saving_usd;
+  const figures = [
+    [
+      "requests",
+      "Demandes",
+      number(t.requests, 0),
+      number(t.choices, 0) + " choix de modèle · " + number(t.follow_ups, 0) + " suites d’outil",
+    ],
+    [
+      "cost",
+      "Coût",
+      money(t.cost_usd),
+      "équivalent API" +
+        (t.cost_usd != null && t.unpriced > 0
+          ? ", sans " + plural(t.unpriced, "demande") + " au prix inconnu"
+          : ""),
+    ],
+    [
+      "saving",
+      "Écart face à Opus",
+      t.saving_ratio == null
+        ? "non mesuré"
+        : (saved >= 0 ? "− " : "+ ") + percent(Math.abs(t.saving_ratio)),
+      saved == null
+        ? ""
+        : money(Math.abs(saved)) +
+          " de " +
+          (saved >= 0 ? "moins" : "plus") +
+          " qu’Opus 5.6 à tokens égaux",
+    ],
+    [
+      "latency",
+      "Latence de décision",
+      duration(t.decision_ms?.p50),
+      t.decision_ms?.p95 == null ? "" : "95 % des choix sous " + duration(t.decision_ms.p95),
+    ],
+    [
+      "errors",
+      "Erreurs et replis",
+      plural(t.errors || 0, "erreur"),
+      t.fallbacks == null ? "replis : non mesuré" : plural(t.fallbacks, "repli") + " sur Claude",
+    ],
+    [
+      "tokens",
+      "Tokens",
+      compact(t.tokens?.total),
+      t.tokens?.total ? percent(t.tokens.cache_read / t.tokens.total) + " lus en cache" : "",
+    ],
+  ];
+  const down = (services?.services || []).filter((s) => s.responding === false);
+  const responding = (services?.services || []).filter((s) => s.responding === true).length;
+  const disabled = settings?.plugin?.values?.enabled === false;
+  const status = down.length
+    ? "Le service " + down[0].label + " ne répond pas"
+    : disabled
+      ? "Routage désactivé"
+      : services
+        ? "Routage actif · " +
+          number(responding, 0) +
+          " service" +
+          (responding === 1 ? " répond" : "s répondent")
+        : "État en cours de lecture";
+  const failing = t.requests > 0 && t.errors / t.requests > 0.05 && a.status !== "error";
+  const alerts = [
+    ...down.map((s) => ({ text: "Le service « " + s.label + " » ne répond pas." })),
+    disabled && {
+      text: "OMR ne choisit plus le modèle des chats.",
+      action: "Ouvrir les réglages",
+      go: { tab: "settings" },
+    },
+    settings?.engine?.pending && {
+      text: "Des réglages attendent la fin des conversations OMR en cours.",
+      action: "Ouvrir les réglages",
+      go: { tab: "settings" },
+    },
+    failing && {
+      text: percent(t.errors / t.requests) + " des demandes ont échoué sur cette période.",
+      action: "Voir les erreurs",
+      go: { status: "error", tab: "decisions" },
+    },
+  ].filter(Boolean);
+  const retry = h("button", { onClick: () => setTick((x) => x + 1) }, "Réessayer");
+  const time = updated?.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const missing = (e) =>
+    statusOf(e) === 404
+      ? "Cette page s’affichera au prochain redémarrage de Hermes."
+      : "Impossible de lire les données.";
+  const failure = (e) =>
+    h("section", { className: "omr-box", role: "alert" }, h("p", null, missing(e)), retry);
+  const skeleton = h(
+    "div",
+    { className: "omr-skeleton", "aria-label": "Chargement" },
+    h("div"),
+    h("div"),
+    h("div"),
+  );
 
-    const overviewTab = () => h(SDK.React.Fragment,null,
-      t.requests === 0 && h('p',null,'Aucune demande sur cette période.'),
-      h('div',{className:'omr-figures'},figures.map(([id,label,value,sub])=>h('button',{key:id,className:'omr-figure','aria-pressed':metric===id,onClick:()=>go({metric:id})},
-        h('span',null,label),h('strong',{className:value==='non mesuré'?'omr-unmeasured':''},value),h('small',null,sub)))),
-      h('section',{className:'omr-box'},h('h2',null,figures.find(x=>x[0]===metric)?.[1] || 'Demandes'),
-        ['cost','saving','tokens'].includes(metric) && a.source !== 'engine' && h('p',{className:'omr-muted'},overview.sources?.chat?.cost_since ? 'Chats : consommation mesurée depuis le '+shortDate(overview.sources.chat.cost_since)+'.' : 'Chats : consommation pas encore mesurée, seuls les modèles OMR sont comptés.'),
-        h(Chart,{data:overview,metric}),
-        metric === 'latency' && t.decision_ms?.count > 0 && h(DurationHistogram,{bins:overview.decision_histogram || []}),
-        metric === 'errors' && h(ErrorList,{errors:overview.errors || [],status:a.status,go})),
-      h('div',{className:'omr-grid'},
-        h(ModelList,{items:overview.models || [],total:t.requests,go,selected:a.model}),
-        h('div',{className:'omr-side'},
-          h(ShareList,{title:'Efforts',items:overview.efforts || [],total:t.requests,label:x=>effortName(x.effort),filter:x=>['effort',x.effort ?? 'unset'],selected:a.effort,go}),
-          h(ShareList,{title:'Modes',items:overview.modes || [],total:t.requests,label:x=>modes[x.mode] || x.mode,filter:x=>['mode',x.mode],selected:a.mode,go}))),
-      h('div',{className:'omr-grid omr-grid-half'},
-        h(ShareList,{title:'Pourquoi ce modèle',items:overview.reasons || [],total:t.requests,label:x=>reason(x.reason)}),
-        h(ServiceList,{services})),
-      h('section',{className:'omr-box'},h('h2',null,'Dernières décisions'),h(Rows,{rows:(decisions?.rows || []).slice(0,8)}),h('button',{onClick:()=>go({tab:'decisions'})},'Toutes les décisions')),
-      h(Calculation,{overview}));
-    const decisionsTab = () => h('section',{className:'omr-box'},h('h2',null,plural(decisions?.total || 0,'décision')),h(Rows,{rows:decisions?.rows || []}),decisions?.next && h('button',{onClick:more},'Voir plus'));
-    const reading = () => !overview ? (error ? failure(error) : skeleton) : h(SDK.React.Fragment,null,
-      h(Filters,{a,go,data:overview}),
-      h('div',{className:busy?'omr-reading omr-dim':'omr-reading','aria-busy':busy},a.tab === 'overview' ? overviewTab() : decisionsTab()));
+  const overviewTab = () =>
+    h(
+      SDK.React.Fragment,
+      null,
+      t.requests === 0 && h("p", null, "Aucune demande sur cette période."),
+      h(
+        "div",
+        { className: "omr-figures" },
+        figures.map(([id, label, value, sub]) =>
+          h(
+            "button",
+            {
+              key: id,
+              className: "omr-figure",
+              "aria-pressed": metric === id,
+              onClick: () => go({ metric: id }),
+            },
+            h("span", null, label),
+            h("strong", { className: value === "non mesuré" ? "omr-unmeasured" : "" }, value),
+            h("small", null, sub),
+          ),
+        ),
+      ),
+      h(
+        "section",
+        { className: "omr-box" },
+        h("h2", null, figures.find((x) => x[0] === metric)?.[1] || "Demandes"),
+        ["cost", "saving", "tokens"].includes(metric) &&
+          a.source !== "engine" &&
+          h(
+            "p",
+            { className: "omr-muted" },
+            overview.sources?.chat?.cost_since
+              ? "Chats : consommation mesurée depuis le " +
+                  shortDate(overview.sources.chat.cost_since) +
+                  "."
+              : "Chats : consommation pas encore mesurée, seuls les modèles OMR sont comptés.",
+          ),
+        h(Chart, { data: overview, metric }),
+        metric === "latency" &&
+          t.decision_ms?.count > 0 &&
+          h(DurationHistogram, { bins: overview.decision_histogram || [] }),
+        metric === "errors" &&
+          h(ErrorList, { errors: overview.errors || [], status: a.status, go }),
+      ),
+      h(
+        "div",
+        { className: "omr-grid" },
+        h(ModelList, { items: overview.models || [], total: t.requests, go, selected: a.model }),
+        h(
+          "div",
+          { className: "omr-side" },
+          h(ShareList, {
+            title: "Efforts",
+            items: overview.efforts || [],
+            total: t.requests,
+            label: (x) => effortName(x.effort),
+            filter: (x) => ["effort", x.effort ?? "unset"],
+            selected: a.effort,
+            go,
+          }),
+          h(ShareList, {
+            title: "Modes",
+            items: overview.modes || [],
+            total: t.requests,
+            label: (x) => modes[x.mode] || x.mode,
+            filter: (x) => ["mode", x.mode],
+            selected: a.mode,
+            go,
+          }),
+        ),
+      ),
+      h(
+        "div",
+        { className: "omr-grid omr-grid-half" },
+        h(ShareList, {
+          title: "Pourquoi ce modèle",
+          items: overview.reasons || [],
+          total: t.requests,
+          label: (x) => reason(x.reason),
+        }),
+        h(ServiceList, { services }),
+      ),
+      h(
+        "section",
+        { className: "omr-box" },
+        h("h2", null, "Dernières décisions"),
+        h(Rows, { rows: (decisions?.rows || []).slice(0, 8) }),
+        h("button", { onClick: () => go({ tab: "decisions" }) }, "Toutes les décisions"),
+      ),
+      h(Calculation, { overview }),
+    );
+  const decisionsTab = () =>
+    h(
+      "section",
+      { className: "omr-box" },
+      h("h2", null, plural(decisions?.total || 0, "décision")),
+      h(Rows, { rows: decisions?.rows || [] }),
+      decisions?.next && h("button", { onClick: more }, "Voir plus"),
+    );
+  const reading = () =>
+    !overview
+      ? error
+        ? failure(error)
+        : skeleton
+      : h(
+          SDK.React.Fragment,
+          null,
+          h(Filters, { a, go, data: overview }),
+          h(
+            "div",
+            { className: busy ? "omr-reading omr-dim" : "omr-reading", "aria-busy": busy },
+            a.tab === "overview" ? overviewTab() : decisionsTab(),
+          ),
+        );
 
-    return h('main',{className:'omr-root'},
-      h('header',{className:'omr-header'},
-        h('div',null,h('h1',null,'OMR'),h('p',null,h('span',{className:'omr-dot'+(down.length || disabled ? ' omr-dot-off' : ''),'aria-hidden':true}),status)),
-        h('div',{className:'omr-controls'},
-          a.tab !== 'settings' && h('div',{className:'omr-segments',role:'group','aria-label':'Période'},[1,7,30,90].map(n=>h('button',{key:n,'aria-pressed':a.days===n,onClick:()=>go({days:n})},n===1?'24 h':n+' j'))),
-          h('button',{onClick:()=>setTick(x=>x+1),disabled:busy},busy?'Actualisation…':'Actualiser'),
-          time && h('span',{className:'omr-muted'},'lu à '+time))),
-      h('nav',{role:'tablist','aria-label':'Pages OMR',className:'omr-tabs'},tabs.map(([id,label],i)=>h('button',{key:id,id:'omr-tab-'+id,role:'tab','aria-controls':'omr-panel','aria-selected':a.tab===id,tabIndex:a.tab===id?0:-1,onKeyDown:e=>tabKey(e,i),onClick:()=>go({tab:id})},label))),
-      error && overview && h('div',{className:'omr-notice',role:'status'},h('span',null,'Dernière lecture à '+time+', actualisation impossible.'),retry),
-      a.tab !== 'settings' && alerts.map(x=>h('div',{key:x.text,className:'omr-notice',role:'status'},h('span',null,x.text),x.action && h('button',{onClick:()=>go(x.go)},x.action))),
-      h('div',{id:'omr-panel',role:'tabpanel','aria-labelledby':'omr-tab-'+a.tab},
-        a.tab !== 'settings' ? reading() : settings ? h(Settings,{data:settings,reload:loadSettings}) : settingsError ? failure(settingsError) : skeleton));
-  }
+  return h(
+    "main",
+    { className: "omr-root" },
+    h(
+      "header",
+      { className: "omr-header" },
+      h(
+        "div",
+        null,
+        h("h1", null, "OMR"),
+        h(
+          "p",
+          null,
+          h("span", {
+            className: "omr-dot" + (down.length || disabled ? " omr-dot-off" : ""),
+            "aria-hidden": true,
+          }),
+          status,
+        ),
+      ),
+      h(
+        "div",
+        { className: "omr-controls" },
+        a.tab !== "settings" &&
+          h(
+            "div",
+            { className: "omr-segments", role: "group", "aria-label": "Période" },
+            [1, 7, 30, 90].map((n) =>
+              h(
+                "button",
+                { key: n, "aria-pressed": a.days === n, onClick: () => go({ days: n }) },
+                n === 1 ? "24 h" : n + " j",
+              ),
+            ),
+          ),
+        h(
+          "button",
+          { onClick: () => setTick((x) => x + 1), disabled: busy },
+          busy ? "Actualisation…" : "Actualiser",
+        ),
+        time && h("span", { className: "omr-muted" }, "lu à " + time),
+      ),
+    ),
+    h(
+      "nav",
+      { role: "tablist", "aria-label": "Pages OMR", className: "omr-tabs" },
+      tabs.map(([id, label], i) =>
+        h(
+          "button",
+          {
+            key: id,
+            id: "omr-tab-" + id,
+            role: "tab",
+            "aria-controls": "omr-panel",
+            "aria-selected": a.tab === id,
+            tabIndex: a.tab === id ? 0 : -1,
+            onKeyDown: (e) => tabKey(e, i),
+            onClick: () => go({ tab: id }),
+          },
+          label,
+        ),
+      ),
+    ),
+    error &&
+      overview &&
+      h(
+        "div",
+        { className: "omr-notice", role: "status" },
+        h("span", null, "Dernière lecture à " + time + ", actualisation impossible."),
+        retry,
+      ),
+    a.tab !== "settings" &&
+      alerts.map((x) =>
+        h(
+          "div",
+          { key: x.text, className: "omr-notice", role: "status" },
+          h("span", null, x.text),
+          x.action && h("button", { onClick: () => go(x.go) }, x.action),
+        ),
+      ),
+    h(
+      "div",
+      { id: "omr-panel", role: "tabpanel", "aria-labelledby": "omr-tab-" + a.tab },
+      a.tab !== "settings"
+        ? reading()
+        : settings
+          ? h(Settings, { data: settings, reload: loadSettings })
+          : settingsError
+            ? failure(settingsError)
+            : skeleton,
+    ),
+  );
+}
 
 export default {id:'omr-decide',name:'OMR',register(ctx) {
   rest=ctx.rest;
   registerLabel(ctx);
   const style=document.createElement('style'); style.dataset.plugin='omr-decide';
-  style.textContent=".omr-root {\n  --omr-text: var(--ui-text-primary, var(--midground, var(--foreground)));\n  --omr-soft: var(--ui-text-secondary, var(--color-text-secondary, var(--color-muted-foreground, var(--omr-text))));\n  --omr-bg: var(--portal-page-background, var(--background));\n  --omr-card: var(--ui-bg-card, var(--color-card, var(--background)));\n  --omr-line: var(--ui-stroke-secondary, var(--color-border, color-mix(in srgb, var(--midground-base, var(--foreground)) 15%, transparent)));\n  --omr-accent: var(--dt-primary-solid, var(--ui-accent, var(--color-primary, var(--omr-text))));\n  --omr-hover: color-mix(in srgb, var(--omr-text) 6%, transparent);\n  --omr-picked: color-mix(in srgb, var(--omr-accent) 12%, transparent);\n  container: omr / inline-size;\n  min-height: 100%;\n  padding: 20px clamp(14px, 3vw, 40px) 60px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  font: inherit;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.45;\n}\n.omr-root * { box-sizing: border-box; min-width: 0; }\n.omr-root h1 { margin: 0; font-size: 26px; line-height: 1.2; }\n.omr-root h2 { margin: 0 0 12px; font-size: 16px; }\n.omr-root h3 { margin: 0 0 8px; font-size: 14px; }\n.omr-root p { margin: 6px 0; }\n.omr-root small { color: var(--omr-soft); font-size: 12px; font-weight: 400; }\n.omr-root button, .omr-root select, .omr-root input { color: inherit; font: inherit; }\n.omr-root button, .omr-root select, .omr-root input:not([type=radio]) {\n  min-height: 44px; padding: 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-card);\n}\n.omr-root select, .omr-root input:not([type=radio]) { width: 100%; padding-inline: 10px; }\n.omr-root select option { background: var(--omr-card); color: var(--omr-text); }\n.omr-root button { cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }\n.omr-root button:hover:not(:disabled) { background-image: linear-gradient(var(--omr-hover), var(--omr-hover)); }\n.omr-root button:disabled { opacity: .55; cursor: default; }\n.omr-root :focus-visible { outline: 2px solid var(--omr-accent); outline-offset: 2px; }\n.omr-root label { display: flex; flex-direction: column; gap: 4px; }\n.omr-muted { color: var(--omr-soft); }\n.omr-sr-only { position: absolute; display: block; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }\n\n/* Header, tabs, filters */\n.omr-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }\n.omr-header p { color: var(--omr-soft); }\n.omr-controls, .omr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }\n.omr-segments { display: inline-flex; max-width: 100%; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-card); }\n.omr-root .omr-segments button, .omr-segments label span { display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 7px; background-color: transparent; cursor: pointer; }\n.omr-root .omr-segments button[aria-pressed=true], .omr-segments input:checked + span { background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }\n.omr-segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }\n.omr-segments input:focus-visible + span { outline: 2px solid var(--omr-accent); outline-offset: 2px; }\n.omr-dot { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 8px; border: 2px solid var(--omr-accent); border-radius: 50%; background: var(--omr-accent); }\n.omr-dot-off { border-color: var(--omr-text); background: transparent; }\n.omr-tabs { display: flex; gap: 4px; margin: 12px 0 16px; border-bottom: 1px solid var(--omr-line); }\n.omr-root .omr-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background-color: transparent; }\n.omr-root .omr-tabs button[aria-selected=true] { border-color: var(--omr-accent); font-weight: 700; }\n.omr-root .omr-filter-toggle { display: none; }\n.omr-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }\n.omr-filters label { color: var(--omr-soft); font-size: 13px; }\n.omr-filters select { color: var(--omr-text); font-size: 14px; }\n.omr-chips:not(:empty) { margin-top: 10px; }\n.omr-notice { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; background: var(--omr-card); }\n.omr-notice > span { padding: 6px 0; }\n.omr-reading { transition: opacity .15s ease; }\n.omr-dim { opacity: .55; }\n.omr-skeleton div { height: 90px; margin: 12px 0; border-radius: 10px; background: var(--omr-line); }\n\n/* Boxes and rows */\n.omr-box { margin: 12px 0 0; padding: 16px 18px; border: 1px solid var(--omr-line); border-radius: 10px; background: var(--omr-card); overflow-wrap: anywhere; }\n.omr-box > .omr-table + button { margin-top: 12px; }\n.omr-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }\n.omr-grid-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n.omr-grid .omr-box { margin: 0; }\n.omr-side { display: flex; flex-direction: column; gap: 12px; }\n.omr-side > :last-child { flex: 1; }\n.omr-root .omr-row { border: 0; border-radius: 6px; background-color: transparent; text-align: left; }\n.omr-root .omr-row[aria-pressed=true] { background: var(--omr-picked); }\n.omr-progress { display: block; height: 6px; border-radius: 3px; background: var(--omr-hover); overflow: hidden; }\n.omr-progress i { display: block; height: 100%; border-radius: 3px; background: var(--omr-accent); }\n\n/* Key figures */\n.omr-figures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }\n.omr-root .omr-figure { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 2px; padding: 12px; text-align: left; }\n.omr-figure span { color: var(--omr-soft); font-size: 13px; }\n.omr-figure strong { font-size: 22px; line-height: 1.3; white-space: nowrap; }\n.omr-figure strong.omr-unmeasured { font-size: 16px; font-weight: 500; line-height: 1.8; }\n.omr-root .omr-figure[aria-pressed=true] { border-color: var(--omr-accent); box-shadow: inset 0 0 0 1px var(--omr-accent); }\n\n/* Charts: tones come from the theme only, told apart by lightness and pattern */\n.omr-series-0 { background: var(--omr-accent); }\n.omr-series-1 { background: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card)); }\n.omr-series-2 { background: repeating-linear-gradient(45deg, var(--omr-accent) 0 2px, var(--omr-card) 2px 5px); box-shadow: inset 0 0 0 1px var(--omr-accent); }\n.omr-series-3 { background: color-mix(in srgb, var(--omr-text) 16%, var(--omr-card)); box-shadow: inset 0 0 0 1px var(--omr-soft); }\n.omr-series-4 { background: repeating-linear-gradient(0deg, var(--omr-text) 0 1px, var(--omr-card) 1px 4px); box-shadow: inset 0 0 0 1px var(--omr-text); }\n.omr-reference { border: 1.5px solid var(--omr-text); background: transparent; }\n.omr-hatch { background: repeating-linear-gradient(45deg, var(--omr-line) 0 1px, transparent 1px 7px); }\n.omr-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; font-size: 13px; }\n.omr-legend span { display: flex; align-items: center; gap: 6px; }\n.omr-legend i { flex: none; width: 12px; height: 12px; border-radius: 2px; }\n.omr-legend i.omr-swatch-line { height: 4px; }\n.omr-chart { position: relative; height: 210px; margin: 0 0 30px 58px; border-radius: 4px; }\n.omr-tick { position: absolute; right: 0; left: 0; height: 0; border-top: 1px solid var(--omr-line); }\n.omr-tick span { position: absolute; top: -9px; right: 100%; padding-right: 8px; color: var(--omr-soft); font-size: 12px; line-height: 18px; white-space: nowrap; }\n.omr-plot { position: absolute; inset: 0; display: flex; }\n.omr-gap { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; }\n.omr-gap span { padding: 4px 8px; background: var(--omr-card); color: var(--omr-soft); font-size: 12px; text-align: center; overflow-wrap: normal; }\n.omr-columns { position: relative; display: flex; flex: 1; }\n.omr-columns svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }\n.omr-columns line { stroke-width: 2; }\n.omr-line-0 { stroke: var(--omr-accent); }\n.omr-line-1 { stroke: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card)); }\n.omr-column { position: relative; flex: 1; height: 100%; cursor: pointer; }\n.omr-column-active { background: var(--omr-hover); }\n.omr-stack, .omr-overlay, .omr-bar-missing { position: absolute; inset: 0; width: min(70%, 90px); margin: 0 auto; }\n.omr-stack { display: flex; flex-direction: column-reverse; }\n.omr-bar { display: block; flex: none; }\n.omr-overlay .omr-bar { position: absolute; bottom: 0; left: 0; width: 100%; }\n.omr-overlay .omr-series-0 { left: 15%; width: 70%; }\n.omr-point { position: absolute; left: 50%; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; }\n.omr-root .omr-column small { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; }\n.omr-tooltip { position: absolute; z-index: 3; top: 0; left: clamp(0px, calc(var(--omr-x) - 125px), calc(100% - 250px)); width: 250px; padding: 10px 12px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); background-clip: padding-box; box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); font-size: 13px; pointer-events: none; }\n.omr-tooltip div { display: flex; justify-content: space-between; gap: 12px; }\n.omr-tooltip b { white-space: nowrap; }\n.omr-duration { display: grid; grid-template-columns: 130px minmax(0, 1fr) 50px; align-items: center; gap: 12px; min-height: 26px; font-size: 13px; }\n.omr-duration b { text-align: right; }\n.omr-root .omr-errors .omr-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 170px; align-items: center; gap: 12px; width: 100%; padding: 8px; border-top: 1px solid var(--omr-line); border-radius: 0; }\n.omr-errors small { display: block; }\n.omr-errors .omr-row > b { text-align: right; }\n\n/* Breakdowns */\n.omr-model { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(40px, 1fr) 96px 76px 84px 56px; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 8px; }\n.omr-model + .omr-model { border-top: 1px solid var(--omr-line); }\n.omr-root .omr-model.omr-row { border-top: 1px solid var(--omr-line); border-radius: 0; padding: 6px 8px; }\n.omr-model > :nth-child(n+3) { text-align: right; white-space: nowrap; }\n.omr-model-head { min-height: 28px; color: var(--omr-soft); font-size: 12px; }\n.omr-model-name small { display: block; }\n.omr-cost-missing { grid-column: 4 / -1; color: var(--omr-soft); font-size: 13px; }\n.omr-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; width: 100%; padding: 6px 8px 8px; }\n.omr-root .omr-share { padding: 6px 8px 8px; }\n.omr-share b { font-weight: 500; }\n.omr-share .omr-progress { grid-column: 1 / -1; }\n.omr-service { display: flex; align-items: baseline; gap: 4px; padding: 7px 0; }\n.omr-service + .omr-service { border-top: 1px solid var(--omr-line); }\n.omr-service > :nth-child(2) { flex: 1; }\n.omr-service small { display: block; }\n.omr-calculation summary { display: list-item; padding: 8px 0; min-height: 44px; line-height: 28px; cursor: pointer; }\n.omr-calculation { padding-block: 4px; }\n\n/* Decisions */\n.omr-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }\n.omr-table th { color: var(--omr-soft); font-size: 12px; font-weight: 500; }\n.omr-table td, .omr-table th { padding: 6px 8px; border-bottom: 1px solid var(--omr-line); text-align: left; vertical-align: middle; }\n.omr-table th:nth-child(1) { width: 98px; }\n.omr-table th:nth-child(2) { width: 25%; }\n.omr-table th:nth-child(4) { width: 100px; }\n.omr-table th:nth-child(5), .omr-table th:nth-child(6) { width: 84px; }\n.omr-table th:nth-child(7) { width: 78px; }\n.omr-table th:nth-child(8) { width: 56px; }\n.omr-table small { display: block; }\n.omr-decision-error td[data-label=Statut] { font-weight: 700; }\n.omr-decision-error > :first-child { box-shadow: inset 3px 0 0 var(--omr-text); }\n.omr-detail td { background: var(--omr-hover); }\n.omr-root .omr-chevron { width: 44px; padding: 0; border-color: transparent; background-color: transparent; font-size: 20px; }\n.omr-chevron span { display: inline-block; transition: transform .15s ease; }\n.omr-chevron[aria-expanded=true] span { transform: rotate(90deg); }\n\n/* The host sidebar takes part of the window: react to the page's own width. */\n@container omr (max-width: 1000px) {\n  .omr-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }\n  .omr-grid:not(.omr-grid-half) { grid-template-columns: minmax(0, 1fr); }\n  .omr-side { flex-direction: row; }\n  .omr-side > * { flex: 1; }\n}\n@container omr (max-width: 640px) {\n  .omr-tabs button { flex: 1 1 auto; padding-inline: 6px; }\n  .omr-root .omr-segments button { padding-inline: 11px; }\n  .omr-controls { gap: 4px 8px; }\n  .omr-root .omr-filter-toggle { display: block; }\n  .omr-filters { display: none; }\n  .omr-filters-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }\n  .omr-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .omr-box { padding: 14px; }\n  .omr-side { flex-direction: column; }\n  .omr-grid-half { grid-template-columns: minmax(0, 1fr); }\n  .omr-chart { margin-left: 50px; }\n  .omr-wide-only { display: none; }\n  .omr-tooltip { width: 210px; left: clamp(-50px, calc(var(--omr-x) - 105px), calc(100% - 210px)); }\n  .omr-duration { grid-template-columns: 112px minmax(0, 1fr) 40px; }\n  .omr-root .omr-errors .omr-row { grid-template-columns: minmax(0, 1fr) auto; }\n  .omr-errors .omr-row > small { grid-column: 1 / -1; }\n  .omr-model-head { display: none; }\n  .omr-model, .omr-root .omr-model.omr-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 10px 4px; }\n  .omr-model > :nth-child(n+4) { font-size: 13px; text-align: left; }\n  .omr-model > [data-label]::before { content: attr(data-label); display: block; color: var(--omr-soft); font-size: 11px; }\n  .omr-model-name { grid-column: 1 / 3; }\n  .omr-model > .omr-progress { grid-column: 1 / -1; grid-row: 2; }\n  .omr-model > :nth-child(3) { grid-row: 1; grid-column: 3; }\n  .omr-cost-missing { grid-column: 1 / -1; }\n  .omr-table, .omr-table tbody, .omr-table tr, .omr-table td { display: block; }\n  .omr-table thead { display: none; }\n  .omr-table td { padding: 0; border: 0; }\n  .omr-table tr:not(.omr-detail) { position: relative; display: flex; flex-wrap: wrap; gap: 1px 10px; padding: 10px 46px 10px 8px; border-top: 1px solid var(--omr-line); }\n  .omr-table td:nth-child(1) { order: 1; color: var(--omr-soft); }\n  .omr-table td:nth-child(7) { order: 2; }\n  .omr-table td:nth-child(2) { order: 3; flex: 1 0 100%; font-size: 14px; font-weight: 600; }\n  .omr-table td:nth-child(3) { order: 4; flex: 1 0 100%; }\n  .omr-table td:nth-child(4) { order: 5; }\n  .omr-table td:nth-child(5) { order: 6; }\n  .omr-table td:nth-child(6) { order: 7; }\n  .omr-table td:nth-child(5) span::after { content: \" tokens\"; }\n  .omr-table td:nth-child(6) span::before { content: \"co\u00fbt \"; color: var(--omr-soft); }\n  .omr-table small { display: inline; margin-left: 6px; }\n  .omr-table td:nth-child(8) { position: absolute; top: calc(50% - 22px); right: 0; }\n  .omr-decision-error > :first-child { box-shadow: none; }\n  .omr-table .omr-decision-error { box-shadow: inset 3px 0 0 var(--omr-text); }\n  .omr-table .omr-detail td { padding: 8px; color: inherit; font-size: 13px; font-weight: 400; }\n}\n\n/* Settings */\n.omr-set { display: grid; gap: 12px; }\n.omr-set .omr-box { margin: 0; }\n.omr-root .omr-set-subtitle { max-width: 75ch; margin: -6px 0 14px; }\n.omr-set-muted { color: var(--omr-soft); font-size: 13px; }\n.omr-set-block, .omr-set-editor, .omr-set-fieldset { margin: 18px 0; }\n.omr-set-block:first-of-type { margin-top: 0; }\n.omr-set-custom { display: flex; align-items: center; padding: 8px 14px; border-radius: 7px; background: var(--omr-picked); box-shadow: inset 0 0 0 1.5px var(--omr-accent); font-weight: 600; }\n.omr-root .omr-set-switch { display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; font-weight: 600; text-align: left; }\n.omr-set-track { display: inline-flex; flex: none; width: 44px; height: 26px; padding: 3px; border-radius: 20px; background: var(--omr-soft); }\n.omr-set-track span { width: 20px; height: 20px; border-radius: 50%; background: var(--omr-bg); transition: transform .15s ease; }\n.omr-set-switch[aria-checked=true] .omr-set-track { background: var(--omr-accent); }\n.omr-set-switch[aria-checked=true] .omr-set-track span { transform: translateX(18px); }\n.omr-set-levels { margin: 18px 0; border-block: 1px solid var(--omr-line); }\n.omr-set-level { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr); align-items: center; gap: 16px; padding: 12px 0; }\n.omr-set-level + .omr-set-level { border-top: 1px solid var(--omr-line); }\n.omr-set-level-engine { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }\n.omr-set-level-title { display: flex; flex-direction: column; gap: 1px; }\n.omr-set-share small { display: block; }\n.omr-set-read { display: flex; flex-direction: column; gap: 4px; }\n.omr-set-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; }\n.omr-set-color-0 { background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card)); }\n.omr-set-color-1 { background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card)); }\n.omr-set-color-2 { background: var(--omr-text); }\n.omr-set-chart-wrap { padding: 8px 22px 0; }\n.omr-set-chart { position: relative; display: flex; align-items: flex-end; height: 130px; border-bottom: 1px solid var(--omr-soft); }\n.omr-set-bin { display: flex; flex: 1; padding-right: 2px; }\n.omr-set-bin span { flex-basis: 0; }\n.omr-set-handle { position: absolute; z-index: 1; top: -8px; bottom: -6px; display: flex; justify-content: center; width: 44px; transform: translateX(-50%); cursor: ew-resize; touch-action: none; }\n.omr-set-handle span { position: relative; width: 2px; background: var(--omr-text); }\n.omr-set-handle span::before { content: \"\"; position: absolute; top: 0; left: -8px; width: 18px; height: 18px; border: 2px solid var(--omr-card); border-radius: 50%; background: var(--omr-text); box-shadow: 0 0 0 1px var(--omr-text); }\n.omr-set-axis { display: flex; justify-content: space-between; padding-top: 6px; color: var(--omr-soft); font-size: 12px; }\n.omr-set-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }\n.omr-set-number { flex: 0 1 220px; }\n.omr-set-fieldset { padding: 0; border: 0; }\n.omr-root .omr-set-radio { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }\n.omr-set-radio input { width: 20px; height: 20px; accent-color: var(--omr-accent); }\n.omr-set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }\n.omr-root .omr-set-primary:not(:disabled) { border-color: var(--omr-text); background-color: var(--omr-text); color: var(--omr-card); font-weight: 600; }\n.omr-set-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 10px; border-left: 4px solid var(--omr-text); font-weight: 600; }\n.omr-set-pending { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--omr-line); border-left: 4px solid var(--omr-accent); border-radius: 8px; }\n.omr-set-toast { position: sticky; z-index: 5; top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); }\n@container omr (max-width: 640px) {\n  .omr-set-level, .omr-set-level-engine { grid-template-columns: minmax(0, 1fr); gap: 10px; }\n  .omr-set-number { flex: 1 1 130px; }\n}\n.omr-scope { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }\n.omr-scope h2, .omr-scope h3 { margin: 0; }\n.omr-scope:has(> h2) { margin-bottom: 12px; }\n.omr-scope:has(> h3) { margin-bottom: 8px; }\n.omr-set-section > * + .omr-scope { margin-top: 18px; }\n.omr-scope + .omr-set-levels { margin-top: 0; }\n.omr-root button.omr-scope-button { flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; margin: -10px 0; padding: 0; border: 0; background: transparent; color: var(--omr-soft); display: inline-flex; align-items: center; justify-content: center; }\n.omr-root button.omr-scope-button:hover, .omr-root button.omr-scope-button[aria-expanded=true] { color: var(--omr-accent); background: transparent; }\n.omr-scope-button span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 700; }\n.omr-scope-tooltip { position: absolute; z-index: 4; top: 100%; left: 0; width: min(440px, 100%); max-height: min(80vh, 600px); overflow: auto; padding: 14px; border: 1px solid var(--omr-line); border-radius: 8px; background: var(--omr-bg); color: var(--omr-text); box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; }\n.omr-scope-tooltip[hidden] { display: none; }\n.omr-scope-tooltip.omr-scope-above { top: auto; bottom: 100%; }\n.omr-scope-tooltip dl, .omr-scope-tooltip dd { margin: 0; }\n.omr-scope-tooltip dl { display: grid; gap: 8px; }\n.omr-scope-tooltip dt { font-weight: 700; }\n.omr-set-block > input { display: block; max-width: 520px; }\n.omr-set-block > .omr-set-muted { display: block; }\n";
+  style.textContent=".omr-root {\n  --omr-text: var(--ui-text-primary, var(--midground, var(--foreground)));\n  --omr-soft: var(\n    --ui-text-secondary,\n    var(--color-text-secondary, var(--color-muted-foreground, var(--omr-text)))\n  );\n  --omr-bg: var(--portal-page-background, var(--background));\n  --omr-card: var(--ui-bg-card, var(--color-card, var(--background)));\n  --omr-line: var(\n    --ui-stroke-secondary,\n    var(\n      --color-border,\n      color-mix(in srgb, var(--midground-base, var(--foreground)) 15%, transparent)\n    )\n  );\n  --omr-accent: var(--dt-primary-solid, var(--ui-accent, var(--color-primary, var(--omr-text))));\n  --omr-hover: color-mix(in srgb, var(--omr-text) 6%, transparent);\n  --omr-picked: color-mix(in srgb, var(--omr-accent) 12%, transparent);\n  container: omr / inline-size;\n  min-height: 100%;\n  padding: 20px clamp(14px, 3vw, 40px) 60px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  font: inherit;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.45;\n}\n.omr-root * {\n  box-sizing: border-box;\n  min-width: 0;\n}\n.omr-root h1 {\n  margin: 0;\n  font-size: 26px;\n  line-height: 1.2;\n}\n.omr-root h2 {\n  margin: 0 0 12px;\n  font-size: 16px;\n}\n.omr-root h3 {\n  margin: 0 0 8px;\n  font-size: 14px;\n}\n.omr-root p {\n  margin: 6px 0;\n}\n.omr-root small {\n  color: var(--omr-soft);\n  font-size: 12px;\n  font-weight: 400;\n}\n.omr-root button,\n.omr-root select,\n.omr-root input {\n  color: inherit;\n  font: inherit;\n}\n.omr-root button,\n.omr-root select,\n.omr-root input:not([type=\"radio\"]) {\n  min-height: 44px;\n  padding: 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-root select,\n.omr-root input:not([type=\"radio\"]) {\n  width: 100%;\n  padding-inline: 10px;\n}\n.omr-root select option {\n  background: var(--omr-card);\n  color: var(--omr-text);\n}\n.omr-root button {\n  cursor: pointer;\n  transition:\n    background-color 0.15s ease,\n    border-color 0.15s ease;\n}\n.omr-root button:hover:not(:disabled) {\n  background-image: linear-gradient(var(--omr-hover), var(--omr-hover));\n}\n.omr-root button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.omr-root :focus-visible {\n  outline: 2px solid var(--omr-accent);\n  outline-offset: 2px;\n}\n.omr-root label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.omr-muted {\n  color: var(--omr-soft);\n}\n.omr-sr-only {\n  position: absolute;\n  display: block;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n}\n\n/* Header, tabs, filters */\n.omr-header {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px 24px;\n}\n.omr-header p {\n  color: var(--omr-soft);\n}\n.omr-controls,\n.omr-chips {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n}\n.omr-segments {\n  display: inline-flex;\n  max-width: 100%;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-root .omr-segments button,\n.omr-segments label span {\n  display: flex;\n  align-items: center;\n  min-height: 44px;\n  padding: 8px 14px;\n  border: 0;\n  border-radius: 7px;\n  background-color: transparent;\n  cursor: pointer;\n}\n.omr-root .omr-segments button[aria-pressed=\"true\"],\n.omr-segments input:checked + span {\n  background: var(--omr-picked);\n  box-shadow: inset 0 0 0 1.5px var(--omr-accent);\n  font-weight: 600;\n}\n.omr-segments input {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  opacity: 0;\n}\n.omr-segments input:focus-visible + span {\n  outline: 2px solid var(--omr-accent);\n  outline-offset: 2px;\n}\n.omr-dot {\n  display: inline-block;\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-right: 8px;\n  border: 2px solid var(--omr-accent);\n  border-radius: 50%;\n  background: var(--omr-accent);\n}\n.omr-dot-off {\n  border-color: var(--omr-text);\n  background: transparent;\n}\n.omr-tabs {\n  display: flex;\n  gap: 4px;\n  margin: 12px 0 16px;\n  border-bottom: 1px solid var(--omr-line);\n}\n.omr-root .omr-tabs button {\n  border: 0;\n  border-bottom: 3px solid transparent;\n  border-radius: 0;\n  background-color: transparent;\n}\n.omr-root .omr-tabs button[aria-selected=\"true\"] {\n  border-color: var(--omr-accent);\n  font-weight: 700;\n}\n.omr-root .omr-filter-toggle {\n  display: none;\n}\n.omr-filters {\n  display: grid;\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: 10px;\n}\n.omr-filters label {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-filters select {\n  color: var(--omr-text);\n  font-size: 14px;\n}\n.omr-chips:not(:empty) {\n  margin-top: 10px;\n}\n.omr-notice {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px 16px;\n  margin: 0 0 12px;\n  padding: 8px 8px 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-left: 4px solid var(--omr-accent);\n  border-radius: 8px;\n  background: var(--omr-card);\n}\n.omr-notice > span {\n  padding: 6px 0;\n}\n.omr-reading {\n  transition: opacity 0.15s ease;\n}\n.omr-dim {\n  opacity: 0.55;\n}\n.omr-skeleton div {\n  height: 90px;\n  margin: 12px 0;\n  border-radius: 10px;\n  background: var(--omr-line);\n}\n\n/* Boxes and rows */\n.omr-box {\n  margin: 12px 0 0;\n  padding: 16px 18px;\n  border: 1px solid var(--omr-line);\n  border-radius: 10px;\n  background: var(--omr-card);\n  overflow-wrap: anywhere;\n}\n.omr-box > .omr-table + button {\n  margin-top: 12px;\n}\n.omr-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);\n  gap: 12px;\n  margin-top: 12px;\n}\n.omr-grid-half {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.omr-grid .omr-box {\n  margin: 0;\n}\n.omr-side {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.omr-side > :last-child {\n  flex: 1;\n}\n.omr-root .omr-row {\n  border: 0;\n  border-radius: 6px;\n  background-color: transparent;\n  text-align: left;\n}\n.omr-root .omr-row[aria-pressed=\"true\"] {\n  background: var(--omr-picked);\n}\n.omr-progress {\n  display: block;\n  height: 6px;\n  border-radius: 3px;\n  background: var(--omr-hover);\n  overflow: hidden;\n}\n.omr-progress i {\n  display: block;\n  height: 100%;\n  border-radius: 3px;\n  background: var(--omr-accent);\n}\n\n/* Key figures */\n.omr-figures {\n  display: grid;\n  grid-template-columns: repeat(6, minmax(0, 1fr));\n  gap: 8px;\n  margin-top: 14px;\n}\n.omr-root .omr-figure {\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  align-items: flex-start;\n  gap: 2px;\n  padding: 12px;\n  text-align: left;\n}\n.omr-figure span {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-figure strong {\n  font-size: 22px;\n  line-height: 1.3;\n  white-space: nowrap;\n}\n.omr-figure strong.omr-unmeasured {\n  font-size: 16px;\n  font-weight: 500;\n  line-height: 1.8;\n}\n.omr-root .omr-figure[aria-pressed=\"true\"] {\n  border-color: var(--omr-accent);\n  box-shadow: inset 0 0 0 1px var(--omr-accent);\n}\n\n/* Charts: tones come from the theme only, told apart by lightness and pattern */\n.omr-series-0 {\n  background: var(--omr-accent);\n}\n.omr-series-1 {\n  background: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card));\n}\n.omr-series-2 {\n  background: repeating-linear-gradient(45deg, var(--omr-accent) 0 2px, var(--omr-card) 2px 5px);\n  box-shadow: inset 0 0 0 1px var(--omr-accent);\n}\n.omr-series-3 {\n  background: color-mix(in srgb, var(--omr-text) 16%, var(--omr-card));\n  box-shadow: inset 0 0 0 1px var(--omr-soft);\n}\n.omr-series-4 {\n  background: repeating-linear-gradient(0deg, var(--omr-text) 0 1px, var(--omr-card) 1px 4px);\n  box-shadow: inset 0 0 0 1px var(--omr-text);\n}\n.omr-reference {\n  border: 1.5px solid var(--omr-text);\n  background: transparent;\n}\n.omr-hatch {\n  background: repeating-linear-gradient(45deg, var(--omr-line) 0 1px, transparent 1px 7px);\n}\n.omr-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 16px;\n  margin-bottom: 14px;\n  font-size: 13px;\n}\n.omr-legend span {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.omr-legend i {\n  flex: none;\n  width: 12px;\n  height: 12px;\n  border-radius: 2px;\n}\n.omr-legend i.omr-swatch-line {\n  height: 4px;\n}\n.omr-chart {\n  position: relative;\n  height: 210px;\n  margin: 0 0 30px 58px;\n  border-radius: 4px;\n}\n.omr-tick {\n  position: absolute;\n  right: 0;\n  left: 0;\n  height: 0;\n  border-top: 1px solid var(--omr-line);\n}\n.omr-tick span {\n  position: absolute;\n  top: -9px;\n  right: 100%;\n  padding-right: 8px;\n  color: var(--omr-soft);\n  font-size: 12px;\n  line-height: 18px;\n  white-space: nowrap;\n}\n.omr-plot {\n  position: absolute;\n  inset: 0;\n  display: flex;\n}\n.omr-gap {\n  display: flex;\n  flex: 0 0 auto;\n  justify-content: center;\n  align-items: center;\n}\n.omr-gap span {\n  padding: 4px 8px;\n  background: var(--omr-card);\n  color: var(--omr-soft);\n  font-size: 12px;\n  text-align: center;\n  overflow-wrap: normal;\n}\n.omr-columns {\n  position: relative;\n  display: flex;\n  flex: 1;\n}\n.omr-columns svg {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  pointer-events: none;\n}\n.omr-columns line {\n  stroke-width: 2;\n}\n.omr-line-0 {\n  stroke: var(--omr-accent);\n}\n.omr-line-1 {\n  stroke: color-mix(in srgb, var(--omr-text) 50%, var(--omr-card));\n}\n.omr-column {\n  position: relative;\n  flex: 1;\n  height: 100%;\n  cursor: pointer;\n}\n.omr-column-active {\n  background: var(--omr-hover);\n}\n.omr-stack,\n.omr-overlay,\n.omr-bar-missing {\n  position: absolute;\n  inset: 0;\n  width: min(70%, 90px);\n  margin: 0 auto;\n}\n.omr-stack {\n  display: flex;\n  flex-direction: column-reverse;\n}\n.omr-bar {\n  display: block;\n  flex: none;\n}\n.omr-overlay .omr-bar {\n  position: absolute;\n  bottom: 0;\n  left: 0;\n  width: 100%;\n}\n.omr-overlay .omr-series-0 {\n  left: 15%;\n  width: 70%;\n}\n.omr-point {\n  position: absolute;\n  left: 50%;\n  width: 9px;\n  height: 9px;\n  margin: 0 0 -4.5px -4.5px;\n  border-radius: 50%;\n}\n.omr-root .omr-column small {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 50%;\n  transform: translateX(-50%);\n  white-space: nowrap;\n}\n.omr-tooltip {\n  position: absolute;\n  z-index: 3;\n  top: 0;\n  left: clamp(0px, calc(var(--omr-x) - 125px), calc(100% - 250px));\n  width: 250px;\n  padding: 10px 12px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  background-clip: padding-box;\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n  font-size: 13px;\n  pointer-events: none;\n}\n.omr-tooltip div {\n  display: flex;\n  justify-content: space-between;\n  gap: 12px;\n}\n.omr-tooltip b {\n  white-space: nowrap;\n}\n.omr-duration {\n  display: grid;\n  grid-template-columns: 130px minmax(0, 1fr) 50px;\n  align-items: center;\n  gap: 12px;\n  min-height: 26px;\n  font-size: 13px;\n}\n.omr-duration b {\n  text-align: right;\n}\n.omr-root .omr-errors .omr-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 60px 170px;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 8px;\n  border-top: 1px solid var(--omr-line);\n  border-radius: 0;\n}\n.omr-errors small {\n  display: block;\n}\n.omr-errors .omr-row > b {\n  text-align: right;\n}\n\n/* Breakdowns */\n.omr-model {\n  display: grid;\n  grid-template-columns: minmax(0, 1.9fr) minmax(40px, 1fr) 96px 76px 84px 56px;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 44px;\n  padding: 6px 8px;\n}\n.omr-model + .omr-model {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-root .omr-model.omr-row {\n  border-top: 1px solid var(--omr-line);\n  border-radius: 0;\n  padding: 6px 8px;\n}\n.omr-model > :nth-child(n + 3) {\n  text-align: right;\n  white-space: nowrap;\n}\n.omr-model-head {\n  min-height: 28px;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-model-name small {\n  display: block;\n}\n.omr-cost-missing {\n  grid-column: 4 / -1;\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-share {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 4px 12px;\n  width: 100%;\n  padding: 6px 8px 8px;\n}\n.omr-root .omr-share {\n  padding: 6px 8px 8px;\n}\n.omr-share b {\n  font-weight: 500;\n}\n.omr-share .omr-progress {\n  grid-column: 1 / -1;\n}\n.omr-service {\n  display: flex;\n  align-items: baseline;\n  gap: 4px;\n  padding: 7px 0;\n}\n.omr-service + .omr-service {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-service > :nth-child(2) {\n  flex: 1;\n}\n.omr-service small {\n  display: block;\n}\n.omr-calculation summary {\n  display: list-item;\n  padding: 8px 0;\n  min-height: 44px;\n  line-height: 28px;\n  cursor: pointer;\n}\n.omr-calculation {\n  padding-block: 4px;\n}\n\n/* Decisions */\n.omr-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 13px;\n  table-layout: fixed;\n}\n.omr-table th {\n  color: var(--omr-soft);\n  font-size: 12px;\n  font-weight: 500;\n}\n.omr-table td,\n.omr-table th {\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--omr-line);\n  text-align: left;\n  vertical-align: middle;\n}\n.omr-table th:nth-child(1) {\n  width: 98px;\n}\n.omr-table th:nth-child(2) {\n  width: 25%;\n}\n.omr-table th:nth-child(4) {\n  width: 100px;\n}\n.omr-table th:nth-child(5),\n.omr-table th:nth-child(6) {\n  width: 84px;\n}\n.omr-table th:nth-child(7) {\n  width: 78px;\n}\n.omr-table th:nth-child(8) {\n  width: 56px;\n}\n.omr-table small {\n  display: block;\n}\n.omr-decision-error td[data-label=\"Statut\"] {\n  font-weight: 700;\n}\n.omr-decision-error > :first-child {\n  box-shadow: inset 3px 0 0 var(--omr-text);\n}\n.omr-detail td {\n  background: var(--omr-hover);\n}\n.omr-root .omr-chevron {\n  width: 44px;\n  padding: 0;\n  border-color: transparent;\n  background-color: transparent;\n  font-size: 20px;\n}\n.omr-chevron span {\n  display: inline-block;\n  transition: transform 0.15s ease;\n}\n.omr-chevron[aria-expanded=\"true\"] span {\n  transform: rotate(90deg);\n}\n\n/* The host sidebar takes part of the window: react to the page's own width. */\n@container omr (max-width: 1000px) {\n  .omr-figures {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n  }\n  .omr-grid:not(.omr-grid-half) {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .omr-side {\n    flex-direction: row;\n  }\n  .omr-side > * {\n    flex: 1;\n  }\n}\n@container omr (max-width: 640px) {\n  .omr-tabs button {\n    flex: 1 1 auto;\n    padding-inline: 6px;\n  }\n  .omr-root .omr-segments button {\n    padding-inline: 11px;\n  }\n  .omr-controls {\n    gap: 4px 8px;\n  }\n  .omr-root .omr-filter-toggle {\n    display: block;\n  }\n  .omr-filters {\n    display: none;\n  }\n  .omr-filters-open {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    margin-top: 10px;\n  }\n  .omr-figures {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .omr-box {\n    padding: 14px;\n  }\n  .omr-side {\n    flex-direction: column;\n  }\n  .omr-grid-half {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .omr-chart {\n    margin-left: 50px;\n  }\n  .omr-wide-only {\n    display: none;\n  }\n  .omr-tooltip {\n    width: 210px;\n    left: clamp(-50px, calc(var(--omr-x) - 105px), calc(100% - 210px));\n  }\n  .omr-duration {\n    grid-template-columns: 112px minmax(0, 1fr) 40px;\n  }\n  .omr-root .omr-errors .omr-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n  }\n  .omr-errors .omr-row > small {\n    grid-column: 1 / -1;\n  }\n  .omr-model-head {\n    display: none;\n  }\n  .omr-model,\n  .omr-root .omr-model.omr-row {\n    grid-template-columns: repeat(3, minmax(0, 1fr));\n    gap: 4px 8px;\n    padding: 10px 4px;\n  }\n  .omr-model > :nth-child(n + 4) {\n    font-size: 13px;\n    text-align: left;\n  }\n  .omr-model > [data-label]::before {\n    content: attr(data-label);\n    display: block;\n    color: var(--omr-soft);\n    font-size: 11px;\n  }\n  .omr-model-name {\n    grid-column: 1 / 3;\n  }\n  .omr-model > .omr-progress {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n  .omr-model > :nth-child(3) {\n    grid-row: 1;\n    grid-column: 3;\n  }\n  .omr-cost-missing {\n    grid-column: 1 / -1;\n  }\n  .omr-table,\n  .omr-table tbody,\n  .omr-table tr,\n  .omr-table td {\n    display: block;\n  }\n  .omr-table thead {\n    display: none;\n  }\n  .omr-table td {\n    padding: 0;\n    border: 0;\n  }\n  .omr-table tr:not(.omr-detail) {\n    position: relative;\n    display: flex;\n    flex-wrap: wrap;\n    gap: 1px 10px;\n    padding: 10px 46px 10px 8px;\n    border-top: 1px solid var(--omr-line);\n  }\n  .omr-table td:nth-child(1) {\n    order: 1;\n    color: var(--omr-soft);\n  }\n  .omr-table td:nth-child(7) {\n    order: 2;\n  }\n  .omr-table td:nth-child(2) {\n    order: 3;\n    flex: 1 0 100%;\n    font-size: 14px;\n    font-weight: 600;\n  }\n  .omr-table td:nth-child(3) {\n    order: 4;\n    flex: 1 0 100%;\n  }\n  .omr-table td:nth-child(4) {\n    order: 5;\n  }\n  .omr-table td:nth-child(5) {\n    order: 6;\n  }\n  .omr-table td:nth-child(6) {\n    order: 7;\n  }\n  .omr-table td:nth-child(5) span::after {\n    content: \" tokens\";\n  }\n  .omr-table td:nth-child(6) span::before {\n    content: \"co\u00fbt \";\n    color: var(--omr-soft);\n  }\n  .omr-table small {\n    display: inline;\n    margin-left: 6px;\n  }\n  .omr-table td:nth-child(8) {\n    position: absolute;\n    top: calc(50% - 22px);\n    right: 0;\n  }\n  .omr-decision-error > :first-child {\n    box-shadow: none;\n  }\n  .omr-table .omr-decision-error {\n    box-shadow: inset 3px 0 0 var(--omr-text);\n  }\n  .omr-table .omr-detail td {\n    padding: 8px;\n    color: inherit;\n    font-size: 13px;\n    font-weight: 400;\n  }\n}\n/* Settings */\n.omr-set {\n  display: grid;\n  gap: 12px;\n}\n.omr-set .omr-box {\n  margin: 0;\n}\n.omr-root .omr-set-subtitle {\n  max-width: 75ch;\n  margin: -6px 0 14px;\n}\n.omr-set-muted {\n  color: var(--omr-soft);\n  font-size: 13px;\n}\n.omr-set-block,\n.omr-set-editor,\n.omr-set-fieldset {\n  margin: 18px 0;\n}\n.omr-set-block:first-of-type {\n  margin-top: 0;\n}\n.omr-set-custom {\n  display: flex;\n  align-items: center;\n  padding: 8px 14px;\n  border-radius: 7px;\n  background: var(--omr-picked);\n  box-shadow: inset 0 0 0 1.5px var(--omr-accent);\n  font-weight: 600;\n}\n.omr-root .omr-set-switch {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 4px 0;\n  border: 0;\n  background: transparent;\n  font-weight: 600;\n  text-align: left;\n}\n.omr-set-track {\n  display: inline-flex;\n  flex: none;\n  width: 44px;\n  height: 26px;\n  padding: 3px;\n  border-radius: 20px;\n  background: var(--omr-soft);\n}\n.omr-set-track span {\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  background: var(--omr-bg);\n  transition: transform 0.15s ease;\n}\n.omr-set-switch[aria-checked=\"true\"] .omr-set-track {\n  background: var(--omr-accent);\n}\n.omr-set-switch[aria-checked=\"true\"] .omr-set-track span {\n  transform: translateX(18px);\n}\n.omr-set-levels {\n  margin: 18px 0;\n  border-block: 1px solid var(--omr-line);\n}\n.omr-set-level {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr);\n  align-items: center;\n  gap: 16px;\n  padding: 12px 0;\n}\n.omr-set-level + .omr-set-level {\n  border-top: 1px solid var(--omr-line);\n}\n.omr-set-level-engine {\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);\n}\n.omr-set-level-title {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n.omr-set-share small {\n  display: block;\n}\n.omr-set-read {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.omr-set-swatch {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  margin-right: 8px;\n  border-radius: 2px;\n}\n.omr-set-color-0 {\n  background: color-mix(in srgb, var(--omr-text) 28%, var(--omr-card));\n}\n.omr-set-color-1 {\n  background: color-mix(in srgb, var(--omr-accent) 62%, var(--omr-card));\n}\n.omr-set-color-2 {\n  background: var(--omr-text);\n}\n.omr-set-chart-wrap {\n  padding: 8px 22px 0;\n}\n.omr-set-chart {\n  position: relative;\n  display: flex;\n  align-items: flex-end;\n  height: 130px;\n  border-bottom: 1px solid var(--omr-soft);\n}\n.omr-set-bin {\n  display: flex;\n  flex: 1;\n  padding-right: 2px;\n}\n.omr-set-bin span {\n  flex-basis: 0;\n}\n.omr-set-handle {\n  position: absolute;\n  z-index: 1;\n  top: -8px;\n  bottom: -6px;\n  display: flex;\n  justify-content: center;\n  width: 44px;\n  transform: translateX(-50%);\n  cursor: ew-resize;\n  touch-action: none;\n}\n.omr-set-handle span {\n  position: relative;\n  width: 2px;\n  background: var(--omr-text);\n}\n.omr-set-handle span::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  left: -8px;\n  width: 18px;\n  height: 18px;\n  border: 2px solid var(--omr-card);\n  border-radius: 50%;\n  background: var(--omr-text);\n  box-shadow: 0 0 0 1px var(--omr-text);\n}\n.omr-set-axis {\n  display: flex;\n  justify-content: space-between;\n  padding-top: 6px;\n  color: var(--omr-soft);\n  font-size: 12px;\n}\n.omr-set-inputs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 12px;\n  margin-top: 12px;\n}\n.omr-set-number {\n  flex: 0 1 220px;\n}\n.omr-set-fieldset {\n  padding: 0;\n  border: 0;\n}\n.omr-root .omr-set-radio {\n  flex-direction: row;\n  align-items: center;\n  gap: 10px;\n  min-height: 44px;\n}\n.omr-set-radio input {\n  width: 20px;\n  height: 20px;\n  accent-color: var(--omr-accent);\n}\n.omr-set-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin-top: 16px;\n}\n.omr-root .omr-set-primary:not(:disabled) {\n  border-color: var(--omr-text);\n  background-color: var(--omr-text);\n  color: var(--omr-card);\n  font-weight: 600;\n}\n.omr-set-error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  padding: 4px 10px;\n  border-left: 4px solid var(--omr-text);\n  font-weight: 600;\n}\n.omr-set-pending {\n  margin: 12px 0;\n  padding: 10px 14px;\n  border: 1px solid var(--omr-line);\n  border-left: 4px solid var(--omr-accent);\n  border-radius: 8px;\n}\n.omr-set-toast {\n  position: sticky;\n  z-index: 5;\n  top: 8px;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 12px;\n  padding: 8px 8px 8px 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n}\n@container omr (max-width: 640px) {\n  .omr-set-level,\n  .omr-set-level-engine {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 10px;\n  }\n  .omr-set-number {\n    flex: 1 1 130px;\n  }\n}\n.omr-scope {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n.omr-scope h2,\n.omr-scope h3 {\n  margin: 0;\n}\n.omr-scope:has(> h2) {\n  margin-bottom: 12px;\n}\n.omr-scope:has(> h3) {\n  margin-bottom: 8px;\n}\n.omr-set-section > * + .omr-scope {\n  margin-top: 18px;\n}\n.omr-scope + .omr-set-levels {\n  margin-top: 0;\n}\n.omr-root button.omr-scope-button {\n  flex: 0 0 44px;\n  width: 44px;\n  height: 44px;\n  min-width: 44px;\n  margin: -10px 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--omr-soft);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.omr-root button.omr-scope-button:hover,\n.omr-root button.omr-scope-button[aria-expanded=\"true\"] {\n  color: var(--omr-accent);\n  background: transparent;\n}\n.omr-scope-button span {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  border: 1.5px solid currentColor;\n  border-radius: 50%;\n  font-size: 12px;\n  font-weight: 700;\n}\n.omr-scope-tooltip {\n  position: absolute;\n  z-index: 4;\n  top: 100%;\n  left: 0;\n  width: min(440px, 100%);\n  max-height: min(80vh, 600px);\n  overflow: auto;\n  padding: 14px;\n  border: 1px solid var(--omr-line);\n  border-radius: 8px;\n  background: var(--omr-bg);\n  color: var(--omr-text);\n  box-shadow: 0 6px 24px color-mix(in srgb, var(--omr-text) 22%, transparent);\n  font-size: 13px;\n  font-weight: 400;\n  line-height: 1.45;\n  text-align: left;\n}\n.omr-scope-tooltip[hidden] {\n  display: none;\n}\n.omr-scope-tooltip.omr-scope-above {\n  top: auto;\n  bottom: 100%;\n}\n.omr-scope-tooltip dl,\n.omr-scope-tooltip dd {\n  margin: 0;\n}\n.omr-scope-tooltip dl {\n  display: grid;\n  gap: 8px;\n}\n.omr-scope-tooltip dt {\n  font-weight: 700;\n}\n.omr-set-block > input {\n  display: block;\n  max-width: 520px;\n}\n.omr-set-block > .omr-set-muted {\n  display: block;\n}\n";
   document.head.appendChild(style);
   ctx.onDispose(()=>style.remove());
   ctx.registerMany([{id:'page',area:ROUTES_AREA,title:'OMR',data:{path:'/omr'},render:()=>h(Page)}, {id:'nav',area:SIDEBAR_NAV_AREA,order:41,data:{codicon:'pulse',label:'OMR',path:'/omr'}}]);

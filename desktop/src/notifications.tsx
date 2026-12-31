@@ -20,11 +20,7 @@ type Notice = {
   tone: Tone;
   action?: NoticeAction;
 };
-type Notify = (
-  message: string,
-  tone?: Tone,
-  action?: NoticeAction,
-) => () => void;
+type Notify = (message: string, tone?: Tone, action?: NoticeAction) => () => void;
 const Notifications = createContext<Notify>(() => {
   throw new Error("NotificationsProvider is required");
 });
@@ -41,9 +37,7 @@ export function useErrorToast(message: string | undefined) {
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<Notice[]>([]);
-  const [compact, setCompact] = useState(
-    () => window.matchMedia("(max-height: 599px)").matches,
-  );
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-height: 599px)").matches);
   useEffect(() => {
     const query = window.matchMedia("(max-height: 599px)");
     const update = () => setCompact(query.matches);
@@ -56,8 +50,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!message) return () => {};
     const notice = { id: ++nextId.current, message, tone, action };
     setQueue((current) => [...current, notice]);
-    return () =>
-      setQueue((items) => items.filter((item) => item.id !== notice.id));
+    return () => setQueue((items) => items.filter((item) => item.id !== notice.id));
   }, []);
   // New notices are visible immediately, even behind earlier errors. Overflow
   // is retained and gets its full duration when it returns to the visible set.
@@ -65,26 +58,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     <Notifications.Provider value={notify}>
       {children}
       {queue.length > 0 && (
-        <Toast.Provider
-          label="Notification"
-          duration={6000}
-          swipeDirection="right"
-        >
+        <Toast.Provider label="Notification" duration={6000} swipeDirection="right">
           {queue.slice(-visibleCount).map((current, index) => (
             <Toast.Root
               key={current.id}
               className={`alert toast ${current.tone}`}
               style={{ pointerEvents: "auto" }}
               type={current.tone === "error" ? "foreground" : "background"}
-              duration={
-                current.action ? 8000 : current.tone === "error" ? 10000 : 6000
-              }
+              duration={current.action ? 8000 : current.tone === "error" ? 10000 : 6000}
               open
               onOpenChange={(open) => {
-                if (!open)
-                  setQueue((items) =>
-                    items.filter((item) => item.id !== current.id),
-                  );
+                if (!open) setQueue((items) => items.filter((item) => item.id !== current.id));
               }}
             >
               {current.tone === "error" ? (
@@ -93,9 +77,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
                 <CheckCircle2 size={18} aria-hidden="true" />
               )}
               <div className="toast-content">
-                <Toast.Description className="toast-message">
-                  {current.message}
-                </Toast.Description>
+                <Toast.Description className="toast-message">{current.message}</Toast.Description>
                 {index === visibleCount - 1 && queue.length > visibleCount && (
                   <small>
                     {plural(
@@ -118,9 +100,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
               <Toast.Close
                 className="toast-close"
                 aria-label={
-                  current.tone === "error"
-                    ? "Masquer l’erreur"
-                    : "Masquer la notification"
+                  current.tone === "error" ? "Masquer l’erreur" : "Masquer la notification"
                 }
               >
                 <X size={16} aria-hidden="true" />

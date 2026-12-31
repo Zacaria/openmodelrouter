@@ -62,10 +62,7 @@ def generation_result(result, protocol, model, diagnostic):
         if protocol == "chat":
             choice = result["choices"][0]
             message = choice["message"]
-            if (
-                not isinstance(message, dict)
-                or message.get("role", "assistant") != "assistant"
-            ):
+            if not isinstance(message, dict) or message.get("role", "assistant") != "assistant":
                 return "generation_failed"
             finish = choice.get("finish_reason")
             if result.get("error") is not None:
@@ -130,12 +127,7 @@ def generation_result(result, protocol, model, diagnostic):
                 return "generation_refused"
             if reason == "max_output_tokens":
                 return "generation_budget_exhausted"
-            if (
-                status != "completed"
-                or partial
-                or details is not None
-                or result.get("error") is not None
-            ):
+            if status != "completed" or partial or details is not None or result.get("error") is not None:
                 return "generation_incomplete"
         return "generation_verified" if useful else "generation_empty"
     except (KeyError, IndexError, TypeError, AttributeError):
@@ -163,7 +155,14 @@ def default_config():
 
 
 def fill_defaults(config):
-    for key in ("reasoning_effort", "tool_delegation", "conversation_messages", "new_task_threshold", "effort_tier", "cascade_accept"):
+    for key in (
+        "reasoning_effort",
+        "tool_delegation",
+        "conversation_messages",
+        "new_task_threshold",
+        "effort_tier",
+        "cascade_accept",
+    ):
         config.setdefault(key, default_config()[key])
     return config
 
@@ -187,24 +186,26 @@ def validate_config(config: dict[str, Any]):
         require(config["context_tokens"] < config["total_tokens"])
         require(
             config["max_messages"] is None
-            or (
-                type(config["max_messages"]) is int
-                and 1 <= config["max_messages"] <= 100
-            )
+            or (type(config["max_messages"]) is int and 1 <= config["max_messages"] <= 100)
         )
-        require(type(config["new_task_threshold"]) in (int, float) and math.isfinite(config["new_task_threshold"]) and 0 <= config["new_task_threshold"] <= 1)
+        require(
+            type(config["new_task_threshold"]) in (int, float)
+            and math.isfinite(config["new_task_threshold"])
+            and 0 <= config["new_task_threshold"] <= 1
+        )
         require(type(config["reevaluate"]) is bool)
         require(config["reasoning_effort"] in ("harness", "decider"))
         require(config["effort_tier"] is None or config["effort_tier"] in desktop_fusion.TIERS)
-        require(config["tool_delegation"] is None or (type(config["tool_delegation"]) is int and config["tool_delegation"] in (1, 2)))
+        require(
+            config["tool_delegation"] is None
+            or (type(config["tool_delegation"]) is int and config["tool_delegation"] in (1, 2))
+        )
         require(
             type(config["switch_margin"]) in (int, float)
             and math.isfinite(config["switch_margin"])
             and 0 <= config["switch_margin"] <= 1
         )
-        require(
-            type(config["connections"]) is list and len(config["connections"]) <= 32
-        )
+        require(type(config["connections"]) is list and len(config["connections"]) <= 32)
         ids, model_ids = set(), set()
         for c in config["connections"]:
             require(
@@ -219,11 +220,7 @@ def validate_config(config: dict[str, Any]):
             portal = c.get("subscription") == "nous"
             require(
                 "subscription" not in c
-                or (
-                    codex
-                    and c.get("transport") == "pi-ai"
-                    and c["url"] == "https://chatgpt.com/backend-api/codex"
-                )
+                or (codex and c.get("transport") == "pi-ai" and c["url"] == "https://chatgpt.com/backend-api/codex")
                 or (
                     portal
                     and c.get("transport") == "http"
@@ -233,11 +230,7 @@ def validate_config(config: dict[str, Any]):
             )
             require(str(uuid.UUID(c["id"])) == c["id"] and c["id"] not in ids)
             ids.add(c["id"])
-            require(
-                type(c["name"]) is str
-                and 0 < len(c["name"]) <= 64
-                and not any(ord(x) < 32 for x in c["name"])
-            )
+            require(type(c["name"]) is str and 0 < len(c["name"]) <= 64 and not any(ord(x) < 32 for x in c["name"]))
             raw_url = c["url"]
             require(
                 type(raw_url) is str
@@ -250,10 +243,7 @@ def validate_config(config: dict[str, Any]):
                 )
             )
             url = urlsplit(raw_url)
-            require(
-                url.hostname
-                and not any((url.username, url.password, url.query, url.fragment))
-            )
+            require(url.hostname and not any((url.username, url.password, url.query, url.fragment)))
             host = url.hostname or ""
             if ":" not in host:
                 labels = host.split(".")
@@ -261,11 +251,7 @@ def validate_config(config: dict[str, Any]):
                 if all(label.isdecimal() for label in labels):
                     ipaddress.IPv4Address(host)
             require(
-                (
-                    url.path == "/v1"
-                    or (c.get("transport") == "pi-ai" and url.path == "/api/v1")
-                    or codex
-                )
+                (url.path == "/v1" or (c.get("transport") == "pi-ai" and url.path == "/api/v1") or codex)
                 and url.port != 0
             )
             require(url.scheme in ("http", "https"))
@@ -287,10 +273,7 @@ def validate_config(config: dict[str, Any]):
                 )
                 require(str(uuid.UUID(m["id"])) == m["id"] and m["id"] not in model_ids)
                 model_ids.add(m["id"])
-                require(
-                    type(m["upstream"]) is str
-                    and re.fullmatch(r"[A-Za-z0-9_./:@+~-]{1,256}", m["upstream"])
-                )
+                require(type(m["upstream"]) is str and re.fullmatch(r"[A-Za-z0-9_./:@+~-]{1,256}", m["upstream"]))
                 require(
                     type(m["protocols"]) is list
                     and m["protocols"]
@@ -301,12 +284,7 @@ def validate_config(config: dict[str, Any]):
                 require(m.get("quality_mode", "manual") in ("manual", "benchmark"))
                 require(
                     type(m["quality"]) is int
-                    and m["quality"]
-                    in (
-                        (0, 1, 2, 3)
-                        if m.get("quality_mode") == "benchmark"
-                        else (1, 2, 3)
-                    )
+                    and m["quality"] in ((0, 1, 2, 3) if m.get("quality_mode") == "benchmark" else (1, 2, 3))
                 )
                 require(
                     "benchmark_model" not in m
@@ -331,66 +309,34 @@ def validate_config(config: dict[str, Any]):
                 for key in ("input_price", "output_price"):
                     require(
                         m[key] is None
-                        or (
-                            type(m[key]) in (float, int)
-                            and math.isfinite(m[key])
-                            and 0 <= m[key] <= 10000
-                        )
+                        or (type(m[key]) in (float, int) and math.isfinite(m[key]) and 0 <= m[key] <= 10000)
                     )
         require(len(model_ids) <= MAX_MODELS)
-        require(
-            len(json.dumps(config, ensure_ascii=False, allow_nan=False).encode("utf-8"))
-            <= MAX_CONFIG_BYTES
-        )
+        require(len(json.dumps(config, ensure_ascii=False, allow_nan=False).encode("utf-8")) <= MAX_CONFIG_BYTES)
         require(config["baseline"] is None or config["baseline"] in model_ids)
         decider = config["decider"]
         if decider is not None:
             if decider.get("mode") == "managed":
                 require(set(decider) == {"mode", "model", "consent"})
-                require(
-                    decider["model"] == desktop_managed.CHECKPOINT
-                    and type(decider["consent"]) is bool
-                )
+                require(decider["model"] == desktop_managed.CHECKPOINT and type(decider["consent"]) is bool)
                 return
-            require(
-                not set(decider)
-                - {"connection", "model", "consent", "mode", "protocol", "conversation"}
-            )
+            require(not set(decider) - {"connection", "model", "consent", "mode", "protocol", "conversation"})
             require("conversation" not in decider or type(decider["conversation"]) is bool)
             require(decider["connection"] in ids and type(decider["consent"]) is bool)
-            require(
-                any(
-                    c["id"] == decider["connection"] and not c.get("subscription")
-                    for c in config["connections"]
-                )
-            )
+            require(any(c["id"] == decider["connection"] and not c.get("subscription") for c in config["connections"]))
             require(decider.get("mode", "server") in ("byok", "server"))
-            require(
-                decider.get("protocol", "chat-json")
-                in ("chat-json", "jev", "imajev", "ollama-systemone")
-            )
+            require(decider.get("protocol", "chat-json") in ("chat-json", "jev", "imajev", "ollama-systemone"))
             if "imajev" in str(decider["model"]).lower():
                 require(decider.get("protocol") == "imajev")
-            if (
-                str(decider["model"]).startswith("jev-")
-                or decider.get("protocol") == "jev"
-            ):
-                require(
-                    decider.get("protocol") == "jev"
-                    and decider["model"] == "jev-1.13.0"
-                )
-            require(
-                type(decider["model"]) is str
-                and re.fullmatch(r"[A-Za-z0-9_./:@+~-]{1,256}", decider["model"])
-            )
+            if str(decider["model"]).startswith("jev-") or decider.get("protocol") == "jev":
+                require(decider.get("protocol") == "jev" and decider["model"] == "jev-1.13.0")
+            require(type(decider["model"]) is str and re.fullmatch(r"[A-Za-z0-9_./:@+~-]{1,256}", decider["model"]))
     except (ValueError, TypeError, KeyError, AttributeError):
         raise ValueError("invalid_config") from None
 
 
 def encoded_size(value):
-    return len(
-        json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    )
+    return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
 def classify_payload(context, model):
@@ -414,8 +360,9 @@ IMAGE_TYPES = frozenset(("image", "image_url", "input_image"))
 
 def contains_image(value):
     if isinstance(value, dict):
-        return (value.get("type") in IMAGE_TYPES or "image_url" in value
-                or any(contains_image(v) for v in value.values()))
+        return (
+            value.get("type") in IMAGE_TYPES or "image_url" in value or any(contains_image(v) for v in value.values())
+        )
     if isinstance(value, list):
         return any(contains_image(v) for v in value)
     return False
@@ -433,18 +380,17 @@ def redact_images(value):
 
 def clip_context(value, cap):
     if isinstance(value, str):
-        if value.startswith('data:'):
-            return '[image]'
+        if value.startswith("data:"):
+            return "[image]"
         if len(value) > cap:
             kept = max(0, cap - 3)
             half = kept // 2
-            return value[:half] + '\n…\n' + (value[-(kept - half):] if kept - half else '')
+            return value[:half] + "\n…\n" + (value[-(kept - half) :] if kept - half else "")
         return value
     if isinstance(value, list):
         return [clip_context(item, cap) for item in value]
     if isinstance(value, dict):
-        return {key: item if key in ('role', 'type') else clip_context(item, cap)
-                for key, item in value.items()}
+        return {key: item if key in ("role", "type") else clip_context(item, cap) for key, item in value.items()}
     return value
 
 
@@ -452,19 +398,13 @@ def decision_context(data, config, candidates):
     messages = data.get("messages", data.get("input"))
     if isinstance(messages, str):
         messages = [{"role": "user", "content": messages}]
-    if (
-        not isinstance(messages, list)
-        or not messages
-        or any(not isinstance(m, dict) for m in messages)
-    ):
+    if not isinstance(messages, list) or not messages or any(not isinstance(m, dict) for m in messages):
         raise ValueError("unsupported_decision_context")
     # Whole user turns are atomic: never split a tool call/result pair.
     turns = []
     for message in messages:
         tool_result = isinstance(message.get("content"), list) and any(
-            p.get("type") == "tool_result"
-            for p in message["content"]
-            if isinstance(p, dict)
+            p.get("type") == "tool_result" for p in message["content"] if isinstance(p, dict)
         )
         if message.get("role") == "user" and not tool_result:
             turns.append([])
@@ -472,13 +412,14 @@ def decision_context(data, config, candidates):
             turns[-1].append(message)
     if not turns:
         raise ValueError("current_turn_required")
+
     def fits(proposal):
         envelope = {"messages": proposal, "candidates": candidates}
         return (
             encoded_size(proposal) <= config["context_tokens"]
-            and encoded_size(classify_payload(
-                envelope, (config.get("decider") or {}).get("model", "unconfigured")
-            )) + 128 <= config["total_tokens"]
+            and encoded_size(classify_payload(envelope, (config.get("decider") or {}).get("model", "unconfigured")))
+            + 128
+            <= config["total_tokens"]
             and (config["max_messages"] is None or len(proposal) <= config["max_messages"])
         )
 
@@ -512,9 +453,7 @@ def decision_context(data, config, candidates):
         "clipped": clipped,
         "conversation_estimated_tokens": encoded_size(selected),
         "total_estimated_tokens": encoded_size(
-            classify_payload(
-                envelope, (config.get("decider") or {}).get("model", "unconfigured")
-            )
+            classify_payload(envelope, (config.get("decider") or {}).get("model", "unconfigured"))
         )
         + 128,
         "estimator": "utf8-byte-upper-bound",
@@ -524,18 +463,14 @@ def decision_context(data, config, candidates):
 def estimate_cost(model, input_tokens, output_tokens):
     if model["input_price"] is None or model["output_price"] is None:
         return None
-    return (
-        input_tokens * model["input_price"] + output_tokens * model["output_price"]
-    ) / 1_000_000
+    return (input_tokens * model["input_price"] + output_tokens * model["output_price"]) / 1_000_000
 
 
 def requested_effort(data, protocol):
     if protocol == "chat":
         effort = data.get("reasoning_effort")
     else:
-        block = data.get(
-            "reasoning" if protocol == "responses" else "output_config", {}
-        )
+        block = data.get("reasoning" if protocol == "responses" else "output_config", {})
         if not isinstance(block, dict):
             raise ValueError("invalid_effort")
         effort = block.get("effort")
@@ -562,10 +497,7 @@ def tool_continuation(data):
             continue
         if (
             message.get("role") == "tool"
-            or (
-                message.get("role") == "assistant"
-                and bool(message.get("tool_calls") or message.get("function_call"))
-            )
+            or (message.get("role") == "assistant" and bool(message.get("tool_calls") or message.get("function_call")))
             or message.get("type") in ("function_call", "function_call_output")
             or (
                 isinstance(message.get("content"), list)
@@ -592,8 +524,13 @@ def tool_failed(data):
     def failed(output):
         if not isinstance(output, str):
             if isinstance(output, list):
-                output = "".join(part.get("text", "") for part in output
-                                 if isinstance(part, dict) and part.get("type") in ("text", "output_text", "input_text") and isinstance(part.get("text"), str))
+                output = "".join(
+                    part.get("text", "")
+                    for part in output
+                    if isinstance(part, dict)
+                    and part.get("type") in ("text", "output_text", "input_text")
+                    and isinstance(part.get("text"), str)
+                )
             else:
                 return False
         text = output[:1000]
@@ -631,7 +568,11 @@ def tool_failed(data):
         if kind in ("function_call", "custom_tool_call") and item.get("call_id") in ids:
             continue
         if role == "assistant":
-            calls = item.get("tool_calls") or ([p for p in content if isinstance(p, dict) and p.get("type") == "tool_use"] if isinstance(content, list) else [])
+            calls = item.get("tool_calls") or (
+                [p for p in content if isinstance(p, dict) and p.get("type") == "tool_use"]
+                if isinstance(content, list)
+                else []
+            )
             if calls and all(isinstance(call, dict) and call.get("id") in ids for call in calls):
                 continue
         break
@@ -655,9 +596,7 @@ def decider_identity(config):
     if decider:
         if decider.get("mode") == "managed":
             return {"mode": "managed", "model": decider["model"]}
-        connection = next(
-            c for c in config["connections"] if c["id"] == decider["connection"]
-        )
+        connection = next(c for c in config["connections"] if c["id"] == decider["connection"])
         return {
             "connection": connection["id"],
             "url": connection["url"],
@@ -676,9 +615,7 @@ def restorable_config(config):
 
 def atomic_json_bytes(path, data, before_replace=None):
     """Private same-directory replacement; never truncate a user-edited file."""
-    fd, name = tempfile.mkstemp(
-        prefix=path.name + ".", suffix=".pending", dir=path.parent
-    )
+    fd, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".pending", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(data)
@@ -718,16 +655,22 @@ class Runtime:
                 continue
             session, profile = entry.get("session"), entry.get("profile")
             route, effort, level, at = (entry.get(k) for k in ("route", "effort", "level", "at"))
-            if (not isinstance(session, str) or len(session) != 64
+            if (
+                not isinstance(session, str)
+                or len(session) != 64
                 or any(c not in "0123456789abcdef" for c in session)
-                or not isinstance(profile, str) or profile not in PROFILES
-                or not isinstance(route, list) or len(route) != 7
+                or not isinstance(profile, str)
+                or profile not in PROFILES
+                or not isinstance(route, list)
+                or len(route) != 7
                 or any(not isinstance(route[i], str) for i in (0, 1, 2, 3, 4, 6))
                 or (route[5] is not None and not isinstance(route[5], str))
                 or (effort is not None and not isinstance(effort, str))
                 or (level is not None and (type(level) is not int or level not in (1, 2, 3)))
                 or type(at) not in (int, float)
-                or not now - 7 * 86400 < at <= now or not math.isfinite(at)):
+                or not now - 7 * 86400 < at <= now
+                or not math.isfinite(at)
+            ):
                 continue
             valid.append((at, session, profile, route, effort, level))
         valid.sort(key=lambda item: item[0], reverse=True)
@@ -739,8 +682,9 @@ class Runtime:
         return sessions
 
     def save_sessions(self):
-        entries = [dict(session=session, profile=profile, **entry)
-                   for (session, profile), entry in self.sessions.items()]
+        entries = [
+            dict(session=session, profile=profile, **entry) for (session, profile), entry in self.sessions.items()
+        ]
         try:
             atomic_json_bytes(self.directory / "sessions.json", json.dumps(entries).encode())
         except OSError:
@@ -752,11 +696,7 @@ class Runtime:
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.benchmark_data = desktop_benchmarks.refresh(self.directory, None)
         self.key = gateway_key
-        ca = (
-            Path(sys._MEIPASS) / "certifi" / "cacert.pem"
-            if getattr(sys, "frozen", False)
-            else None
-        )
+        ca = Path(sys._MEIPASS) / "certifi" / "cacert.pem" if getattr(sys, "frozen", False) else None
         self.tls_context = ssl.create_default_context(cafile=str(ca) if ca else None)
         self.lock = threading.RLock()
         self.prices = desktop_prices.PriceCache(self)
@@ -792,8 +732,7 @@ class Runtime:
             validate_config(self.config)
             if self.config["decider"]:
                 self.config["decider"]["consent"] = bool(
-                    self.config["decider"]["consent"]
-                    and saved.get("consent_for") == decider_identity(self.config)
+                    self.config["decider"]["consent"] and saved.get("consent_for") == decider_identity(self.config)
                 )
             self.revision = saved["revision"]
             self.history = saved["history"]
@@ -813,25 +752,13 @@ class Runtime:
             )
             require(
                 isinstance(self.connection_destinations, dict)
-                and all(
-                    isinstance(k, str) and isinstance(v, str)
-                    for k, v in self.connection_destinations.items()
-                )
-                and all(
-                    self.connection_destinations.get(c["id"]) == c["url"]
-                    for c in self.config["connections"]
-                )
+                and all(isinstance(k, str) and isinstance(v, str) for k, v in self.connection_destinations.items())
+                and all(self.connection_destinations.get(c["id"]) == c["url"] for c in self.config["connections"])
             )
         receipts = self.directory / "receipts.jsonl"
         if receipts.exists():
-            self.rows = [
-                json.loads(line)
-                for line in receipts.read_text().splitlines()[-10000:]
-                if line.strip()
-            ]
-            self.rows = [
-                row for row in self.rows if row["timestamp"] >= time.time() - 30 * 86400
-            ]
+            self.rows = [json.loads(line) for line in receipts.read_text().splitlines()[-10000:] if line.strip()]
+            self.rows = [row for row in self.rows if row["timestamp"] >= time.time() - 30 * 86400]
 
         from desktop_native import NativeController
 
@@ -842,9 +769,7 @@ class Runtime:
                 data = self.config_bytes(self.config)
                 atomic_json_bytes(self.config_path, data)
                 digest = file_digest(data)
-                self.write_private_config(
-                    self.config, self.revision, self.history, digest
-                )
+                self.write_private_config(self.config, self.revision, self.history, digest)
                 self.config_file_digest = digest
             elif self.config_file_digest != file_digest(self.read_config_file()):
                 self.reload_config(self.revision)
@@ -854,12 +779,9 @@ class Runtime:
 
     @staticmethod
     def config_bytes(config):
-        data = (
-            json.dumps(
-                restorable_config(config), ensure_ascii=False, indent=2, allow_nan=False
-            )
-            + "\n"
-        ).encode("utf-8")
+        data = (json.dumps(restorable_config(config), ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode(
+            "utf-8"
+        )
         require(len(data) <= MAX_CONFIG_BYTES)
         return data
 
@@ -869,9 +791,7 @@ class Runtime:
                 raise OSError("symlink")
             fd = os.open(
                 self.config_path,
-                os.O_RDONLY
-                | getattr(os, "O_NOFOLLOW", 0)
-                | getattr(os, "O_NONBLOCK", 0),
+                os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0),
             )
             with os.fdopen(fd, "rb") as stream:
                 import stat
@@ -902,9 +822,7 @@ class Runtime:
             data = self.read_config_file()
             digest = file_digest(data)
             try:
-                config = json.loads(
-                    data.decode("utf-8"), object_pairs_hook=unique_object
-                )
+                config = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
                 if isinstance(config, dict):
                     fill_defaults(config)
                 validate_config(config)
@@ -917,21 +835,13 @@ class Runtime:
 
     def save_config(self, config, revision, consent_for=None):
         with self.lock:
-            return self._save_config(
-                config, revision, consent_for, self.config_file_digest
-            )
+            return self._save_config(config, revision, consent_for, self.config_file_digest)
 
     def write_private_config(self, config, revision, history, digest):
-        destinations = self.connection_destinations | {
-            c["id"]: c["url"] for c in config["connections"]
-        }
+        destinations = self.connection_destinations | {c["id"]: c["url"] for c in config["connections"]}
         private = {
             "config": config,
-            "consent_for": (
-                decider_identity(config)
-                if config["decider"] and config["decider"]["consent"]
-                else None
-            ),
+            "consent_for": (decider_identity(config) if config["decider"] and config["decider"]["consent"] else None),
             "revision": revision,
             "history": history,
             "file_digest": digest,
@@ -952,16 +862,12 @@ class Runtime:
         if not unchanged:
             raise ValueError("configuration_conflict")
 
-    def _save_config(
-        self, config, revision, consent_for, expected_digest, source_bytes=None
-    ):
+    def _save_config(self, config, revision, consent_for, expected_digest, source_bytes=None):
         with self.lock:
             if revision != self.revision:
                 raise ValueError("configuration_conflict")
             validate_config(config)
-            previous_models = {
-                m["id"]: m for c in self.config["connections"] for m in c["models"]
-            }
+            previous_models = {m["id"]: m for c in self.config["connections"] for m in c["models"]}
             for connection in config["connections"]:
                 for model in connection["models"]:
                     previous = previous_models.get(model["id"])
@@ -972,10 +878,7 @@ class Runtime:
                         and previous.get("benchmark_model") == model["benchmark_model"]
                     ):
                         raise ValueError("invalid_config")
-            before_destinations = {
-                c["id"]: (c["url"], c.get("transport", "http"))
-                for c in self.config["connections"]
-            }
+            before_destinations = {c["id"]: (c["url"], c.get("transport", "http")) for c in self.config["connections"]}
             for connection in config["connections"]:
                 identity = connection["id"]
                 if (
@@ -984,8 +887,7 @@ class Runtime:
                 ) or (
                     source_bytes is not None
                     and identity in before_destinations
-                    and before_destinations[identity]
-                    != (connection["url"], connection.get("transport", "http"))
+                    and before_destinations[identity] != (connection["url"], connection.get("transport", "http"))
                 ):
                     if source_bytes is not None:
                         self.config_file_failure = expected_digest
@@ -994,14 +896,9 @@ class Runtime:
             if updated["decider"]:
                 target = decider_identity(updated)
                 existing = self.config["decider"]
-                preserve = bool(
-                    existing
-                    and existing["consent"]
-                    and decider_identity(self.config) == target
-                )
+                preserve = bool(existing and existing["consent"] and decider_identity(self.config) == target)
                 updated["decider"]["consent"] = bool(
-                    updated["decider"]["consent"]
-                    and (preserve or consent_for == target)
+                    updated["decider"]["consent"] and (preserve or consent_for == target)
                 )
             history = (
                 self.history
@@ -1012,9 +909,7 @@ class Runtime:
                     }
                 ]
             )[-10:]
-            public_bytes = (
-                source_bytes if source_bytes is not None else self.config_bytes(updated)
-            )
+            public_bytes = source_bytes if source_bytes is not None else self.config_bytes(updated)
             self.assert_file_digest(expected_digest)
             if source_bytes is None:
                 atomic_json_bytes(
@@ -1032,30 +927,21 @@ class Runtime:
                 for m in c["models"]
             }
             after = {
-                m["id"]: (c["url"], c.get("transport", "http"), m)
-                for c in updated["connections"]
-                for m in c["models"]
+                m["id"]: (c["url"], c.get("transport", "http"), m) for c in updated["connections"] for m in c["models"]
             }
             self.model_states = {
-                id_: state
-                for id_, state in self.model_states.items()
-                if id_ in after and before.get(id_) == after[id_]
+                id_: state for id_, state in self.model_states.items() if id_ in after and before.get(id_) == after[id_]
             }
             self.connection_states = {
                 id_: state
                 for id_, state in self.connection_states.items()
                 if any(
                     c["id"] == id_
-                    and any(
-                        old["id"] == id_ and old["url"] == c["url"]
-                        for old in self.config["connections"]
-                    )
+                    and any(old["id"] == id_ and old["url"] == c["url"] for old in self.config["connections"])
                     for c in updated["connections"]
                 )
             }
-            codex_ids = {
-                c["id"] for c in updated["connections"] if c.get("subscription") == "codex"
-            }
+            codex_ids = {c["id"] for c in updated["connections"] if c.get("subscription") == "codex"}
             for connection in self.config["connections"]:
                 if connection.get("subscription") == "codex" and connection["id"] not in codex_ids:
                     self.subscription_refresh.invalidate(connection["id"])
@@ -1075,8 +961,11 @@ class Runtime:
                     weight = self.fusion_policy["tiers"][tier]["cost_weight"]
                     cuts = [cut * weight for cut in self.fusion_policy["decider_cut"]]
             tier = self.config.get("effort_tier")
-            levels = ([desktop_fusion.quality_for(self.fusion_policy, tier, None, level)[0]
-                       for level in (1, 2, 3)] if tier else [1, 2, 3])
+            levels = (
+                [desktop_fusion.quality_for(self.fusion_policy, tier, None, level)[0] for level in (1, 2, 3)]
+                if tier
+                else [1, 2, 3]
+            )
             return {
                 "routing": {
                     "score_cuts": cuts,
@@ -1150,11 +1039,7 @@ class Runtime:
         with self.lock:
             config = self.config
             requested_model = data.get("model")
-            profile = (
-                requested_model.removeprefix("omr/")
-                if isinstance(requested_model, str)
-                else None
-            )
+            profile = requested_model.removeprefix("omr/") if isinstance(requested_model, str) else None
             row.update(
                 mode="automatic" if profile in PROFILES else "direct",
                 profile=profile if profile in PROFILES else None,
@@ -1168,9 +1053,7 @@ class Runtime:
             row["effort_requested"] = requested
             routes = self.routes()
             has_image = contains_image(data.get("messages", data.get("input", [])))
-            match = next(
-                ((c, m) for id_, c, m in routes if id_ == requested_model), None
-            )
+            match = next(((c, m) for id_, c, m in routes if id_ == requested_model), None)
             if profile in PROFILES:
                 tool_cycle = tool_continuation(data)
                 routes = [
@@ -1185,13 +1068,7 @@ class Runtime:
                 key = (hashlib.sha256(session.encode()).hexdigest(), profile) if session else None
                 previous = self.sessions.get(key) if session else None
                 current = next(
-                    (
-                        (c, m)
-                        for _, c, m in routes
-                        if previous
-                        and route_identity(c, m, protocol)
-                        == previous["route"]
-                    ),
+                    ((c, m) for _, c, m in routes if previous and route_identity(c, m, protocol) == previous["route"]),
                     None,
                 )
                 pinned = tool_cycle or (previous and not config["reevaluate"])
@@ -1204,9 +1081,7 @@ class Runtime:
                 delegated = False
                 if pinned:
                     match = current
-                    row["reason"] = (
-                        "tool_continuity" if tool_cycle else "reevaluation_disabled"
-                    )
+                    row["reason"] = "tool_continuity" if tool_cycle else "reevaluation_disabled"
                     level = config["tool_delegation"]
                     if tool_cycle and current and level is not None and current[1]["quality"] > level:
                         if tool_failed(data):
@@ -1215,27 +1090,38 @@ class Runtime:
                             eligible = [(c, m) for _, c, m in routes if level <= m["quality"] < current[1]["quality"]]
                             if eligible:
                                 tokens = encoded_size(data)
+
                                 def delegate_key(pair):
                                     cost = estimate_cost(pair[1], tokens, config["expected_output"])
-                                    return (cost is None, cost if cost is not None else 0, pair[1]["quality"], pair[1]["id"])
+                                    return (
+                                        cost is None,
+                                        cost if cost is not None else 0,
+                                        pair[1]["quality"],
+                                        pair[1]["id"],
+                                    )
+
                                 match = min(eligible, key=delegate_key)
                                 delegated = True
                                 row["reason"] = "tool_delegation"
                 else:
                     started = time.monotonic()
-                    if self.classifier is None and (
-                        config["decider"] is None or not config["decider"]["consent"]
-                    ):
+                    if self.classifier is None and (config["decider"] is None or not config["decider"]["consent"]):
                         raise ValueError("decider_not_configured")
-                    candidates = [
-                        {"id": m["id"], "quality": m["quality"]} for _, _, m in routes
-                    ]
+                    candidates = [{"id": m["id"], "quality": m["quality"]} for _, _, m in routes]
                     source_messages = data.get("messages", data.get("input"))
-                    users = [m for m in source_messages if isinstance(m, dict) and m.get("role") == "user"] if isinstance(source_messages, list) else []
+                    users = (
+                        [m for m in source_messages if isinstance(m, dict) and m.get("role") == "user"]
+                        if isinstance(source_messages, list)
+                        else []
+                    )
                     latest_image = bool(users and contains_image(users[-1].get("content")))
                     decider = config.get("decider") or {}
                     allow_previous = decider.get("protocol") != "jev" or decider.get("conversation") is True
-                    image_text = desktop_managed.prompt_text({"messages": users if allow_previous else users[-1:]}) if latest_image else None
+                    image_text = (
+                        desktop_managed.prompt_text({"messages": users if allow_previous else users[-1:]})
+                        if latest_image
+                        else None
+                    )
                     decision_data = redact_images(data) if has_image else data
                     if latest_image and image_text is not None:
                         # Send only the evaluable text, never an image or its URL to a decider.
@@ -1243,7 +1129,9 @@ class Runtime:
                     context, info = decision_context(decision_data, config, candidates)
                     decider = config.get("decider") or {}
                     allow_earlier = decider.get("protocol") != "jev" or decider.get("conversation") is True
-                    context["earlier"] = desktop_managed.earlier_messages(data, config["conversation_messages"]) if allow_earlier else []
+                    context["earlier"] = (
+                        desktop_managed.earlier_messages(data, config["conversation_messages"]) if allow_earlier else []
+                    )
                     row["context"] = info
                     try:
                         result = (
@@ -1251,24 +1139,19 @@ class Runtime:
                             if latest_image and image_text is None
                             else self.classifier(context, candidates, stopped, deadline)
                             if self.classifier
-                            else self.http_classify(
-                                context, config, stopped, deadline, row
-                            )
+                            else self.http_classify(context, config, stopped, deadline, row)
                         )
                     finally:
                         row["decision_ms"] = (time.monotonic() - started) * 1000
                     row["decision_usage"] = {
                         k: v
                         for k, v in result.get("usage", {}).items()
-                        if k in ("input_tokens", "output_tokens")
-                        and type(v) is int
-                        and 0 <= v <= 10**9
+                        if k in ("input_tokens", "output_tokens") and type(v) is int and 0 <= v <= 10**9
                     }
                     if (
                         type(result.get("required_quality")) is not int
                         or result["required_quality"] not in (1, 2, 3)
-                        or result.get("reason")
-                        not in ("task_requirement", "reasoning", "coding", "simple")
+                        or result.get("reason") not in ("task_requirement", "reasoning", "coding", "simple")
                     ):
                         raise ValueError("invalid_decision")
                     if config["reasoning_effort"] == "decider" and "effort" in result:
@@ -1292,7 +1175,13 @@ class Runtime:
                         if type(new_task) not in (int, float) or not math.isfinite(new_task) or not 0 <= new_task <= 1:
                             raise ValueError("invalid_decision")
                         row["new_task"] = new_task
-                    floor_held = bool(config["conversation_messages"] and previous and previous.get("level") is not None and previous["level"] > effective and not (new_task is not None and new_task >= config["new_task_threshold"]))
+                    floor_held = bool(
+                        config["conversation_messages"]
+                        and previous
+                        and previous.get("level") is not None
+                        and previous["level"] > effective
+                        and not (new_task is not None and new_task >= config["new_task_threshold"])
+                    )
                     if floor_held:
                         effective = previous["level"]
                     row["conversation_level"] = effective
@@ -1312,11 +1201,7 @@ class Runtime:
                         eligible,
                         key=lambda pair: (
                             cost(pair) is None,
-                            (
-                                cost(pair)
-                                if cost(pair) is not None
-                                else pair[1]["quality"]
-                            ),
+                            (cost(pair) if cost(pair) is not None else pair[1]["quality"]),
                             pair[1]["id"],
                         ),
                     )
@@ -1349,11 +1234,16 @@ class Runtime:
                         raise ValueError("session_capacity")
                     assert match is not None
                     entry = {
-                        "route": route_identity(*(current if delegated else match), protocol), "effort": decided, "level": effective
+                        "route": route_identity(*(current if delegated else match), protocol),
+                        "effort": decided,
+                        "level": effective,
                     }
                     now = time.time()
-                    if (not previous or any(previous.get(k) != v for k, v in entry.items())
-                            or now - previous["at"] > 3600):
+                    if (
+                        not previous
+                        or any(previous.get(k) != v for k, v in entry.items())
+                        or now - previous["at"] > 3600
+                    ):
                         entry["at"] = now
                         self.sessions[key] = entry
                         self.save_sessions()
@@ -1406,12 +1296,8 @@ class Runtime:
                 ),
                 None,
             )
-            row["baseline"] = (
-                dict(baseline, revision=self.revision) if baseline else None
-            )
-            secret = self.connection_secret(
-                c, refresh=refresh, stopped=stopped, deadline=deadline
-            )
+            row["baseline"] = dict(baseline, revision=self.revision) if baseline else None
+            secret = self.connection_secret(c, refresh=refresh, stopped=stopped, deadline=deadline)
             if row["config_revision"] != self.revision:
                 raise ValueError("configuration_conflict")
             return m["id"], {
@@ -1498,9 +1384,7 @@ class Runtime:
         }
         return str(error) if str(error) in safe else "request_failed"
 
-    def connection_secret(
-        self, connection, *, refresh=False, stopped=None, deadline=None
-    ):
+    def connection_secret(self, connection, *, refresh=False, stopped=None, deadline=None):
         value = self.secrets.get(connection["id"])
         if connection.get("subscription") == "nous":
             if self.portal is None:
@@ -1543,11 +1427,7 @@ class Runtime:
             max_timeout,
             max(0.001, (deadline or time.monotonic() + max_timeout) - time.monotonic()),
         )
-        cls = (
-            http.client.HTTPSConnection
-            if url.scheme == "https"
-            else http.client.HTTPConnection
-        )
+        cls = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
         client = cls(
             url.hostname,
             url.port,
@@ -1559,9 +1439,7 @@ class Runtime:
         def watch():
             end = time.monotonic() + timeout
             while not done.wait(0.025):
-                if (
-                    stopped is not None and stopped.is_set()
-                ) or time.monotonic() >= end:
+                if (stopped is not None and stopped.is_set()) or time.monotonic() >= end:
                     if client.sock:
                         try:
                             client.sock.shutdown(2)
@@ -1588,16 +1466,9 @@ class Runtime:
                 headers,
             )
             response = client.getresponse()
-            if (
-                response.status != 200
-                or response.getheader("Content-Encoding", "identity") != "identity"
-            ):
+            if response.status != 200 or response.getheader("Content-Encoding", "identity") != "identity":
                 raise ValueError("upstream_unavailable")
-            limit = (
-                MAX_CATALOGUE_BYTES
-                if method == "GET" and path == "/models"
-                else 1_000_000
-            )
+            limit = MAX_CATALOGUE_BYTES if method == "GET" and path == "/models" else 1_000_000
             data = response.read(limit + 1)
             if len(data) > limit:
                 raise ValueError("upstream_unavailable")
@@ -1618,9 +1489,7 @@ class Runtime:
             raise ValueError("decider_not_configured")
         if decider.get("mode") == "managed":
             return self.managed.classify(context, [], stopped, deadline)
-        connection = next(
-            c for c in config["connections"] if c["id"] == decider["connection"]
-        )
+        connection = next(c for c in config["connections"] if c["id"] == decider["connection"])
         if decider.get("protocol") in ("imajev", "ollama-systemone", "jev"):
             ask_new_task = decider["protocol"] == "jev" and bool(context.get("earlier"))
             payload = systemone_payload(
@@ -1638,11 +1507,7 @@ class Runtime:
                 deadline,
                 max_timeout={"imajev": 30, "jev": 15}.get(decider["protocol"], 60),
             )
-            decoder = (
-                decode_imajev
-                if decider["protocol"] == "imajev"
-                else decode_ollama_systemone
-            )
+            decoder = decode_imajev if decider["protocol"] == "imajev" else decode_ollama_systemone
             if decider["protocol"] == "imajev":
                 return decoder(response, decider["model"])
             return decoder(response, decider["model"], new_task=ask_new_task)
@@ -1660,9 +1525,7 @@ class Runtime:
             client = PiConnection(route, "chat", stopped, deadline)
             try:
                 client.connect()
-                client.request(
-                    "POST", "/chat/completions", json.dumps(payload).encode(), {}
-                )
+                client.request("POST", "/chat/completions", json.dumps(payload).encode(), {})
                 response = client.getresponse()
                 if response.status != 200:
                     raise ValueError("invalid_decision")
@@ -1675,9 +1538,7 @@ class Runtime:
             finally:
                 client.close()
         else:
-            response = self.api(
-                connection, "POST", "/chat/completions", payload, stopped, deadline
-            )
+            response = self.api(connection, "POST", "/chat/completions", payload, stopped, deadline)
         usage = response.get("usage", {})
         row["decision_usage"] = {
             target: usage[source]
@@ -1688,9 +1549,7 @@ class Runtime:
             if type(usage.get(source)) is int and 0 <= usage[source] <= 10**9
         }
         row["decision_model_requested"] = decider["model"]
-        row["decision_model_observed"] = (
-            decider["model"] if response.get("model") == decider["model"] else None
-        )
+        row["decision_model_observed"] = decider["model"] if response.get("model") == decider["model"] else None
         try:
             result = json.loads(response["choices"][0]["message"]["content"])
             if type(result) is not dict:
@@ -1724,11 +1583,7 @@ class Runtime:
         }
         try:
             result = self.http_classify(
-                {
-                    "messages": [
-                        {"role": "user", "content": "What is the capital of France?"}
-                    ]
-                },
+                {"messages": [{"role": "user", "content": "What is the capital of France?"}]},
                 config,
                 threading.Event(),
                 start + 20,
@@ -1737,8 +1592,7 @@ class Runtime:
             if (
                 type(result.get("required_quality")) is not int
                 or result["required_quality"] not in (1, 2, 3)
-                or result.get("reason")
-                not in ("task_requirement", "reasoning", "coding", "simple")
+                or result.get("reason") not in ("task_requirement", "reasoning", "coding", "simple")
             ):
                 raise ValueError("invalid_decision")
             row.update(
@@ -1749,9 +1603,7 @@ class Runtime:
             row["decision_usage"] = {
                 k: v
                 for k, v in result.get("usage", {}).items()
-                if k in ("input_tokens", "output_tokens")
-                and type(v) is int
-                and 0 <= v <= 10**9
+                if k in ("input_tokens", "output_tokens") and type(v) is int and 0 <= v <= 10**9
             }
             return row
         except Exception as error:  # noqa: BLE001 - sanitize all provider errors at the boundary
@@ -1779,12 +1631,8 @@ class Runtime:
                     secret = self.secrets.get(c["id"])
                     access(secret)
                     credentials = validate_credentials(json.loads(secret))
-                    catalogue = run_private(
-                        {"action": "codex_catalogue", "credentials": credentials}
-                    )
-                    response = {
-                        "data": [{"id": model} for model in catalogue["models"]]
-                    }
+                    catalogue = run_private({"action": "codex_catalogue", "credentials": credentials})
+                    response = {"data": [{"id": model} for model in catalogue["models"]]}
                 else:
                     response = self.api(c, "GET", "/models")
                 require(isinstance(response.get("data"), list))
@@ -1804,16 +1652,12 @@ class Runtime:
                     "at": time.time(),
                 }
                 for m in c["models"]:
-                    self.model_states.setdefault(m["id"], {}).update(
-                        discovered=m["upstream"] in names
-                    )
+                    self.model_states.setdefault(m["id"], {}).update(discovered=m["upstream"] in names)
                 return names
             except (ValueError, KeyError, TypeError) as error:
                 self.connection_states[id_] = {"discovery": "failed", "at": time.time()}
                 raise ValueError(
-                    "catalogue_too_large"
-                    if str(error) == "catalogue_too_large"
-                    else "upstream_unavailable"
+                    "catalogue_too_large" if str(error) == "catalogue_too_large" else "upstream_unavailable"
                 ) from None
 
     def verify_generation(self, direct, consent):
@@ -1828,9 +1672,7 @@ class Runtime:
             if protocol not in m["protocols"]:
                 raise ValueError("incompatible_protocol")
         # Use the actual gateway so tests share auth, effort, observation and receipts.
-        client = http.client.HTTPConnection(
-            "127.0.0.1", self.port, timeout=GENERATION_TIMEOUT_SECONDS
-        )
+        client = http.client.HTTPConnection("127.0.0.1", self.port, timeout=GENERATION_TIMEOUT_SECONDS)
         diagnostic = {
             "code": "generation_failed",
             "protocol": protocol,
@@ -1849,7 +1691,9 @@ class Runtime:
                 reason = (
                     "generation_cancelled"
                     if self.stopping
-                    else "generation_timeout" if time.monotonic() >= deadline else None
+                    else "generation_timeout"
+                    if time.monotonic() >= deadline
+                    else None
                 )
                 if reason:
                     stop_reason.append(reason)
@@ -1898,9 +1742,7 @@ class Runtime:
             else:
                 body = response.read(1_000_001)
                 if len(body) <= 1_000_000:
-                    diagnostic["code"] = generation_result(
-                        json.loads(body), protocol, m["upstream"], diagnostic
-                    )
+                    diagnostic["code"] = generation_result(json.loads(body), protocol, m["upstream"], diagnostic)
         except TimeoutError:
             diagnostic["code"] = "generation_timeout"
         except (OSError, http.client.HTTPException):
@@ -1915,9 +1757,7 @@ class Runtime:
             watcher.join(0.1)
             if stop_reason:
                 diagnostic["code"] = stop_reason[0]
-            state = (
-                "verified" if diagnostic["code"] == "generation_verified" else "failed"
-            )
+            state = "verified" if diagnostic["code"] == "generation_verified" else "failed"
             with self.lock:
                 self.model_states.setdefault(m["id"], {}).update(
                     generation=state,
@@ -1939,16 +1779,12 @@ class Runtime:
             if clean.get("session"):
                 import hashlib
 
-                clean["session"] = hashlib.sha256(
-                    clean["session"].encode()
-                ).hexdigest()[:16]
+                clean["session"] = hashlib.sha256(clean["session"].encode()).hexdigest()[:16]
             usage = clean.get("usage", {})
             incoming = usage.get("input_tokens", usage.get("prompt_tokens"))
             outgoing = usage.get("output_tokens", usage.get("completion_tokens"))
             if incoming is not None and clean.get("protocol") == "anthropic":
-                incoming += usage.get("cache_read_input_tokens", 0) + usage.get(
-                    "cache_creation_input_tokens", 0
-                )
+                incoming += usage.get("cache_read_input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
             clean["observed_input_tokens"], clean["observed_output_tokens"] = (
                 incoming,
                 outgoing,
@@ -1966,19 +1802,13 @@ class Runtime:
                     "kind": "same_volume_list_price_estimate_not_bill",
                     "cache_discount": "unknown",
                 }
-            self.rows = [
-                r for r in self.rows if r["timestamp"] >= time.time() - 30 * 86400
-            ][-9999:] + [clean]
+            self.rows = [r for r in self.rows if r["timestamp"] >= time.time() - 30 * 86400][-9999:] + [clean]
             path = self.directory / "receipts.jsonl"
             temporary = path.with_suffix(".pending")
             try:
                 fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
                 with os.fdopen(fd, "w") as out:
-                    out.write(
-                        "".join(
-                            json.dumps(r, allow_nan=False) + "\n" for r in self.rows
-                        )
-                    )
+                    out.write("".join(json.dumps(r, allow_nan=False) + "\n" for r in self.rows))
                     out.flush()
                     os.fsync(out.fileno())
                 os.replace(temporary, path)
@@ -1990,29 +1820,15 @@ class Runtime:
         rows = [r for r in self.rows if r["timestamp"] >= time.time() - 30 * 86400]
         frequencies = {}
         for row in rows:
-            if (
-                row.get("mode") == "direct"
-                and row.get("route")
-                and row.get("status") == "completed"
-            ):
+            if row.get("mode") == "direct" and row.get("route") and row.get("status") == "completed":
                 frequencies[row["route"]] = frequencies.get(row["route"], 0) + 1
         return {
-            "observed_input_tokens": sum(
-                r.get("observed_input_tokens") or 0 for r in rows
-            ),
-            "observed_output_tokens": sum(
-                r.get("observed_output_tokens") or 0 for r in rows
-            ),
-            "decision_input_tokens": sum(
-                r.get("decision_usage", {}).get("input_tokens", 0) for r in rows
-            ),
-            "decision_output_tokens": sum(
-                r.get("decision_usage", {}).get("output_tokens", 0) for r in rows
-            ),
+            "observed_input_tokens": sum(r.get("observed_input_tokens") or 0 for r in rows),
+            "observed_output_tokens": sum(r.get("observed_output_tokens") or 0 for r in rows),
+            "decision_input_tokens": sum(r.get("decision_usage", {}).get("input_tokens", 0) for r in rows),
+            "decision_output_tokens": sum(r.get("decision_usage", {}).get("output_tokens", 0) for r in rows),
             "unmeasured_requests": sum(
-                r.get("observed_input_tokens") is None
-                or r.get("observed_output_tokens") is None
-                for r in rows
+                r.get("observed_input_tokens") is None or r.get("observed_output_tokens") is None for r in rows
             ),
             "direct_frequencies_30d": frequencies,
             "requests": len(rows),

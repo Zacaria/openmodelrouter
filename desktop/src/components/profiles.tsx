@@ -23,24 +23,19 @@ export function Profiles({
   dirty: boolean;
   edit: (config: Config) => void;
   grant: (grant: Grant) => void;
-  act: <T>(
-    action: () => Promise<T>,
-    success?: string,
-  ) => Promise<T | undefined>;
+  act: <T>(action: () => Promise<T>, success?: string) => Promise<T | undefined>;
   restore: (config: Config) => void;
 }) {
   const [showAllVersions, setShowAllVersions] = useState(false);
-  const models = state.config.connections.flatMap((c) =>
-    c.models.map((m) => ({ c, m })),
-  );
+  const models = state.config.connections.flatMap((c) => c.models.map((m) => ({ c, m })));
   const suggestedBaseline = Object.entries(state.summary.direct_frequencies_30d)
     .filter(([id]) => models.some(({ m }) => m.id === id && m.enabled))
     .sort((a, b) => b[1] - a[1])[0]?.[0];
   return (
     <>
       <p className="intro">
-        Le décideur classe la tâche. Votre politique choisit parmi les modèles
-        compatibles et autorisés.
+        Le décideur classe la tâche. Votre politique choisit parmi les modèles compatibles et
+        autorisés.
       </p>
       <div className="profiles" data-tour="profiles">
         {Object.entries(profileNames).map(([id, title], i) => (
@@ -66,9 +61,7 @@ export function Profiles({
               }
             </p>
             <Badge tone={draft.decider?.consent ? "good" : "warn"}>
-              {draft.decider?.consent
-                ? "Décideur configuré"
-                : "Bloqué sans décideur consenti"}
+              {draft.decider?.consent ? "Décideur configuré" : "Bloqué sans décideur consenti"}
             </Badge>
           </Card>
         ))}
@@ -91,8 +84,8 @@ export function Profiles({
           onCheckedChange={(reevaluate) => edit({ ...draft, reevaluate })}
         />
         <p className="muted">
-          Sans réévaluation, le premier modèle reste associé à la session et au
-          profil. Un cycle d’outils ne change pas de modèle.
+          Sans réévaluation, le premier modèle reste associé à la session et au profil. Un cycle
+          d’outils ne change pas de modèle.
         </p>
         <Field label="Économie minimale pour changer de modèle (%)">
           <Input
@@ -232,24 +225,21 @@ export function Profiles({
             </Field>
           </div>
           <p className="muted">
-            Les tailles sont estimées, pas comptées exactement. Les groupes
-            d’outils restent entiers ; une demande courante trop grande est
-            refusée.
+            Les tailles sont estimées, pas comptées exactement. Les groupes d’outils restent entiers
+            ; une demande courante trop grande est refusée.
           </p>
         </details>
       </Card>
       <Card>
         <h2>Référence de coût</h2>
         <p>
-          Comparaison au même volume de tokens : ce n’est pas une facture. Sans
-          tarifs, elle reste non mesurée.
+          Comparaison au même volume de tokens : ce n’est pas une facture. Sans tarifs, elle reste
+          non mesurée.
         </p>
         <Field label="Modèle de référence">
           <Select
             value={draft.baseline ?? ""}
-            onValueChange={(value) =>
-              edit({ ...draft, baseline: value || null })
-            }
+            onValueChange={(value) => edit({ ...draft, baseline: value || null })}
             options={[
               { value: "", label: "Aucune référence" },
               ...models.map(({ c, m }) => ({
@@ -273,16 +263,13 @@ export function Profiles({
             .sort((a, b) => b[1] - a[1])
             .map(([id, count]) => (
               <p key={id}>
-                <code>
-                  {models.find(({ m }) => m.id === id)?.m.upstream ?? id}
-                </code>{" "}
-                · {count} choix {count > 1 ? "directs" : "direct"}
+                <code>{models.find(({ m }) => m.id === id)?.m.upstream ?? id}</code> · {count} choix{" "}
+                {count > 1 ? "directs" : "direct"}
               </p>
             ))
         ) : (
           <p className="muted">
-            Aucun historique admissible. Les profils automatiques n’inventent
-            pas vos préférences.
+            Aucun historique admissible. Les profils automatiques n’inventent pas vos préférences.
           </p>
         )}
       </Card>
@@ -303,12 +290,8 @@ export function Profiles({
               const changes = [
                 [
                   "fournisseurs",
-                  previous.connections.map(
-                    ({ models: _models, ...connection }) => connection,
-                  ),
-                  current.connections.map(
-                    ({ models: _models, ...connection }) => connection,
-                  ),
+                  previous.connections.map(({ models: _models, ...connection }) => connection),
+                  current.connections.map(({ models: _models, ...connection }) => connection),
                 ],
                 [
                   "modèles",
@@ -333,10 +316,7 @@ export function Profiles({
                   ),
                 ],
               ]
-                .filter(
-                  ([, left, right]) =>
-                    JSON.stringify(left) !== JSON.stringify(right),
-                )
+                .filter(([, left, right]) => JSON.stringify(left) !== JSON.stringify(right))
                 .map(([label]) => label);
               const enabled = previous.connections
                 .flatMap((connection) => connection.models)
@@ -344,8 +324,7 @@ export function Profiles({
               return (
                 <div className="revision-row" key={item.revision}>
                   <span>
-                    Version {item.revision} ·{" "}
-                    {plural(previous.connections.length, "fournisseur")} ·{" "}
+                    Version {item.revision} · {plural(previous.connections.length, "fournisseur")} ·{" "}
                     {plural(enabled, "modèle activé", "modèles activés")} ·{" "}
                     {changes.length
                       ? `Différences : ${changes.join(", ")}`

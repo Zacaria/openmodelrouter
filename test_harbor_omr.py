@@ -18,8 +18,12 @@ class Judge(unittest.TestCase):
         self.assertEqual(row["candidates"], [2])
 
     def test_refused_request_fails_even_when_task_solved(self):
-        row = harbor_omr.judge("x", "economy", [("economy", "fix-git", 1.0, None)],
-                               [receipt(), receipt("invalid_request", None, "unsupported_pi_ai_option")])
+        row = harbor_omr.judge(
+            "x",
+            "economy",
+            [("economy", "fix-git", 1.0, None)],
+            [receipt(), receipt("invalid_request", None, "unsupported_pi_ai_option")],
+        )
         self.assertEqual(row["verdict"], "fail")
         self.assertIn("unsupported_pi_ai_option x1", row["reason"])
 

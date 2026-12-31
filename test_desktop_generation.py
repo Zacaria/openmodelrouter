@@ -47,9 +47,7 @@ class GenerationTest(unittest.TestCase):
                 if test.budget_sensitive:
                     budget = data.get("max_tokens", data.get("max_output_tokens"))
                     if budget <= 16:
-                        result = test.answer(
-                            "responses" if "input" in data else "chat", ""
-                        )
+                        result = test.answer("responses" if "input" in data else "chat", "")
                         result["usage"] = {"prompt_tokens": 20, "completion_tokens": 16}
                         if "choices" in result:
                             result["choices"][0]["finish_reason"] = "length"
@@ -156,31 +154,43 @@ class GenerationTest(unittest.TestCase):
         self.assertEqual(state["generation_diagnostic"]["code"], code)
         self.assertEqual(self.runtime.safe_error(error.exception), code)
         self.assertNotIn(CANARY, json.dumps(self.runtime.snapshot()))
-        self.assertNotIn(
-            CANARY, Path(self.directory.name, "receipts.jsonl").read_text()
-        )
+        self.assertNotIn(CANARY, Path(self.directory.name, "receipts.jsonl").read_text())
         return state["generation_diagnostic"]
 
     def test_desktop_gateway_headers_with_harness_effort(self):
         import http.client
-        self.configure('chat')
+
+        self.configure("chat")
         config = copy.deepcopy(self.runtime.config)
-        config['connections'][0]['models'][0]['effort'] = None
+        config["connections"][0]["models"][0]["effort"] = None
         self.runtime.save_config(config, self.runtime.revision)
-        client = http.client.HTTPConnection('127.0.0.1', self.gateway.server_port, timeout=3)
-        client.request('POST', '/v1/chat/completions', json.dumps({'model': self.direct, 'messages': [{'role': 'user', 'content': 'private-prompt'}], 'reasoning_effort': 'high'}), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + 'k' * 48})
+        client = http.client.HTTPConnection("127.0.0.1", self.gateway.server_port, timeout=3)
+        client.request(
+            "POST",
+            "/v1/chat/completions",
+            json.dumps(
+                {
+                    "model": self.direct,
+                    "messages": [{"role": "user", "content": "private-prompt"}],
+                    "reasoning_effort": "high",
+                }
+            ),
+            {"Content-Type": "application/json", "Authorization": "Bearer " + "k" * 48},
+        )
         response = client.getresponse()
         self.assertEqual(response.status, 200)
-        self.assertEqual(response.getheader('X-OMR-Model'), 'nvidia%2Fnemotron-3.5-super-vl%3Afree')
-        self.assertEqual(response.getheader('X-OMR-Effort'), 'high')
-        request_id = response.getheader('X-OMR-Request')
-        response.read(); client.close(); self.wait_receipts()
+        self.assertEqual(response.getheader("X-OMR-Model"), "nvidia%2Fnemotron-3.5-super-vl%3Afree")
+        self.assertEqual(response.getheader("X-OMR-Effort"), "high")
+        request_id = response.getheader("X-OMR-Request")
+        response.read()
+        client.close()
+        self.wait_receipts()
         row = self.runtime.rows[-1]
-        self.assertEqual(row['request_id'], request_id)
-        self.assertEqual(row['effort_transmitted'], 'high')
-        self.assertEqual(row['model_observed'], MODEL)
-        self.assertNotIn('private-prompt', Path(self.directory.name, 'receipts.jsonl').read_text())
-        self.assertNotIn(CANARY, Path(self.directory.name, 'receipts.jsonl').read_text())
+        self.assertEqual(row["request_id"], request_id)
+        self.assertEqual(row["effort_transmitted"], "high")
+        self.assertEqual(row["model_observed"], MODEL)
+        self.assertNotIn("private-prompt", Path(self.directory.name, "receipts.jsonl").read_text())
+        self.assertNotIn(CANARY, Path(self.directory.name, "receipts.jsonl").read_text())
 
     def test_reasoning_budget_regression_via_gateway_both_protocols(self):
         self.budget_sensitive = True
@@ -193,18 +203,13 @@ class GenerationTest(unittest.TestCase):
                 path, headers, sent = self.calls[-1]
                 self.assertEqual(
                     path,
-                    "/v1/"
-                    + ("responses" if protocol == "responses" else "chat/completions"),
+                    "/v1/" + ("responses" if protocol == "responses" else "chat/completions"),
                 )
                 self.assertEqual(headers["Authorization"], "Bearer " + CANARY)
                 self.assertEqual(sent["model"], MODEL)
+                self.assertEqual(sent.get("max_tokens", sent.get("max_output_tokens")), 1024)
                 self.assertEqual(
-                    sent.get("max_tokens", sent.get("max_output_tokens")), 1024
-                )
-                self.assertEqual(
-                    sent.get(
-                        "reasoning_effort", sent.get("reasoning", {}).get("effort")
-                    ),
+                    sent.get("reasoning_effort", sent.get("reasoning", {}).get("effort")),
                     "low",
                 )
                 self.assertEqual(self.runtime.rows[-1]["decision_ms"], 0)
@@ -221,14 +226,13 @@ class GenerationTest(unittest.TestCase):
             with self.subTest(protocol=protocol):
                 config = default_config()
                 c = connection(MODEL)
-                c.update(url="https://chatgpt.com/backend-api/codex",
-                         transport="pi-ai", subscription="codex")
+                c.update(url="https://chatgpt.com/backend-api/codex", transport="pi-ai", subscription="codex")
                 c["models"][0]["protocols"] = [protocol]
                 config["connections"] = [c]
                 self.runtime.save_config(config, self.runtime.revision)
                 self.runtime.secrets[c["id"]] = json.dumps(CREDENTIALS)
                 self.model_id = c["models"][0]["id"]
-                self.direct = f'direct/{c["id"]}/{self.model_id}'
+                self.direct = f"direct/{c['id']}/{self.model_id}"
                 self.result = self.answer(protocol)
                 body = io.BytesIO(json.dumps(self.result).encode())
                 response = Mock(status=200, length=0)
@@ -238,9 +242,12 @@ class GenerationTest(unittest.TestCase):
                 response.read1.side_effect = body.read
                 adapter = Mock(sock=None, metadata={"model": MODEL, "status": 200})
                 adapter.getresponse.return_value = response
-                with patch("desktop_pi.PiConnection", return_value=adapter) as sdk, patch(
-                    "http.client.HTTPSConnection",
-                    side_effect=AssertionError("No provider network in offline test"),
+                with (
+                    patch("desktop_pi.PiConnection", return_value=adapter) as sdk,
+                    patch(
+                        "http.client.HTTPSConnection",
+                        side_effect=AssertionError("No provider network in offline test"),
+                    ),
                 ):
                     self.runtime.verify_generation(self.direct, True)
                 self.wait_receipts()
@@ -250,8 +257,9 @@ class GenerationTest(unittest.TestCase):
                 self.assertEqual(route["subscription"], "codex")
                 self.assertEqual(route["_secret"], CREDENTIALS["access"])
                 self.assertEqual(forwarded_protocol, protocol)
-                self.assertEqual(adapter.request.call_args.args[1],
-                                 "/v1/chat/completions" if protocol == "chat" else "/v1/responses")
+                self.assertEqual(
+                    adapter.request.call_args.args[1], "/v1/chat/completions" if protocol == "chat" else "/v1/responses"
+                )
                 self.assertEqual(self.state()["generation"], "verified")
                 self.assertEqual(self.runtime.rows[-1]["status"], "completed")
                 self.assertNotIn("private-", Path(self.directory.name, "receipts.jsonl").read_text())
@@ -296,9 +304,7 @@ class GenerationTest(unittest.TestCase):
 
     def test_completed_response_with_incomplete_reasoning_is_not_verified(self):
         self.configure("responses")
-        self.result["output"].insert(
-            0, {"type": "reasoning", "status": "incomplete", "summary": CANARY}
-        )
+        self.result["output"].insert(0, {"type": "reasoning", "status": "incomplete", "summary": CANARY})
         self.check_failure("generation_incomplete")
         self.result["output"][0]["status"] = "completed"
         self.result["incomplete_details"] = None
@@ -315,18 +321,14 @@ class GenerationTest(unittest.TestCase):
             if protocol == "chat":
                 self.result["choices"][0]["message"]["refusal"] = CANARY
             else:
-                self.result["output"][0]["content"] = [
-                    {"type": "refusal", "refusal": CANARY}
-                ]
+                self.result["output"][0]["content"] = [{"type": "refusal", "refusal": CANARY}]
             self.check_failure("generation_refused")
             for status in (400, 401, 402, 403, 429, 500, 503):
                 with self.subTest(protocol=protocol, status=status):
                     self.status = status
                     self.result = {"error": {"message": CANARY}}
                     diagnostic = self.check_failure(
-                        "generation_upstream_rejected"
-                        if status < 500
-                        else "generation_unavailable"
+                        "generation_upstream_rejected" if status < 500 else "generation_unavailable"
                     )
                     self.assertEqual(diagnostic["gateway_http_status"], status)
 
@@ -397,9 +399,7 @@ class GenerationTest(unittest.TestCase):
 
     def test_ipc_error_and_snapshot_expose_only_safe_diagnostic(self):
         self.configure("responses")
-        self.result.update(
-            status="incomplete", incomplete_details={"reason": "max_output_tokens"}
-        )
+        self.result.update(status="incomplete", incomplete_details={"reason": "max_output_tokens"})
         self.result["output"] = [{"type": "reasoning", "summary": CANARY}]
         requests = [
             {"command": "init", "key": "k" * 48},
@@ -418,15 +418,14 @@ class GenerationTest(unittest.TestCase):
             env={**os.environ, "OMR_PRICE_REFRESH": "off"},
             text=True,
             capture_output=True,
-            timeout=5, check=False,
+            timeout=5,
+            check=False,
         )
         self.assertEqual(process.returncode, 0, process.stderr)
         replies = [json.loads(line) for line in process.stdout.splitlines()]
         self.assertEqual(len(replies), 4)
         self.assertEqual(replies[1], {"error": "generation_budget_exhausted"})
-        diagnostic = replies[2]["ok"]["model_states"][self.model_id][
-            "generation_diagnostic"
-        ]
+        diagnostic = replies[2]["ok"]["model_states"][self.model_id]["generation_diagnostic"]
         self.assertEqual(diagnostic["code"], "generation_budget_exhausted")
         self.assertEqual(diagnostic["incomplete_reason"], "max_output_tokens")
         self.assertNotIn(CANARY, process.stdout + process.stderr)

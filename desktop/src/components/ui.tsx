@@ -29,8 +29,7 @@ export function Button({
   size,
   asChild = false,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Component = asChild ? Slot.Root : "button";
   return (
     <Component
@@ -76,9 +75,7 @@ export function Select({
   const encode = (item: string) => `value:${item}`;
   return (
     <>
-      {name && (
-        <input type="hidden" name={name} value={value} disabled={disabled} />
-      )}
+      {name && <input type="hidden" name={name} value={value} disabled={disabled} />}
       <PrimitiveSelect.Root
         value={encode(value)}
         onValueChange={(next) => onValueChange(next.slice("value:".length))}
@@ -111,15 +108,10 @@ export function Select({
                   value={encode(item.value)}
                   disabled={item.disabled}
                 >
-                  <PrimitiveSelect.ItemIndicator
-                    className="select-check"
-                    aria-hidden
-                  >
+                  <PrimitiveSelect.ItemIndicator className="select-check" aria-hidden>
                     ✓
                   </PrimitiveSelect.ItemIndicator>
-                  <PrimitiveSelect.ItemText>
-                    {item.label}
-                  </PrimitiveSelect.ItemText>
+                  <PrimitiveSelect.ItemText>{item.label}</PrimitiveSelect.ItemText>
                 </PrimitiveSelect.Item>
               ))}
             </PrimitiveSelect.Viewport>
@@ -130,17 +122,9 @@ export function Select({
   );
 }
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return (
-    <section data-slot="card" className={cn("card", className)} {...props} />
-  );
+  return <section data-slot="card" className={cn("card", className)} {...props} />;
 }
-export function Badge({
-  children,
-  tone = "",
-}: {
-  children: React.ReactNode;
-  tone?: string;
-}) {
+export function Badge({ children, tone = "" }: { children: React.ReactNode; tone?: string }) {
   return <span className={cn("badge", tone)}>{children}</span>;
 }
 export function Switch({
@@ -200,12 +184,8 @@ export function Modal({
             }
           }}
         >
-          <PrimitiveDialog.Title className="dialog-title">
-            {title}
-          </PrimitiveDialog.Title>
-          <PrimitiveDialog.Description className="muted">
-            {description}
-          </PrimitiveDialog.Description>
+          <PrimitiveDialog.Title className="dialog-title">{title}</PrimitiveDialog.Title>
+          <PrimitiveDialog.Description className="muted">{description}</PrimitiveDialog.Description>
           {children}
           <PrimitiveDialog.Close asChild>
             <Button variant="ghost" className="close" aria-label="Fermer">
@@ -236,13 +216,9 @@ export function Field({
       </label>
     );
   }
-  const control = React.isValidElement<{ "aria-describedby"?: string }>(
-    children,
-  )
+  const control = React.isValidElement<{ "aria-describedby"?: string }>(children)
     ? React.cloneElement(children, {
-        "aria-describedby": [children.props["aria-describedby"], hintId]
-          .filter(Boolean)
-          .join(" "),
+        "aria-describedby": [children.props["aria-describedby"], hintId].filter(Boolean).join(" "),
       })
     : children;
   return (

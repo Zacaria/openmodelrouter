@@ -12,7 +12,7 @@ Les boutons, champs, listes et cases à cocher utilisent les tokens clair/sombre
     { value: "http", label: "HTTP" },
     { value: "pi-ai", label: "pi-ai" },
   ]}
-/>
+/>;
 ```
 
 `value` est une chaîne contrôlée, y compris `""` (par exemple « Aucune référence »). `options` est un tableau readonly de `{ value: string; label: string; disabled?: boolean }`. Les valeurs sont uniques. `id`, `name`, `disabled`, `className`, `aria-label`, `aria-labelledby` et `aria-describedby` sont facultatifs. `name` conserve la valeur applicative dans les données du formulaire, sans exposer l’encodage interne Radix. Le composant ne soumet pas le formulaire à l’ouverture.

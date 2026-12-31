@@ -28,9 +28,7 @@ BUN = BRIDGE_ROOT / "node_modules/bun/bin/bun.exe"
 def bridge_env(directory, **extra):
     """Isolated Bun env; Windows Bun needs SystemRoot for any socket."""
     env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
-    env.update(
-        HOME=directory, TMPDIR=directory, PATH="", NO_PROXY="*", no_proxy="*"
-    )
+    env.update(HOME=directory, TMPDIR=directory, PATH="", NO_PROXY="*", no_proxy="*")
     env.update(extra)
     return env
 
@@ -63,9 +61,7 @@ class PiAiTest(unittest.TestCase):
                     return
                 if owner.behavior == "redirect":
                     self.send_response(307)
-                    self.send_header(
-                        "Location", f"http://127.0.0.1:{self.server.server_port}/stolen"
-                    )
+                    self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/stolen")
                     self.end_headers()
                     return
                 if owner.behavior == "slow_first":
@@ -75,20 +71,25 @@ class PiAiTest(unittest.TestCase):
                     return
                 # Direct non-streaming HTTP requests receive JSON, unlike the
                 # pi-ai bridge's SSE provider fixtures.
-                if (owner.conn["transport"] == "http" and not body.get("stream")
-                        and self.path == "/v1/responses"):
-                    payload = json.dumps({
-                        "id": "resp_synthetic",
-                        "object": "response",
-                        "status": "completed",
-                        "model": body["model"],
-                        "output": [{
-                            "type": "message", "id": "msg_synthetic",
-                            "status": "completed", "role": "assistant",
-                            "content": [{"type": "output_text", "text": "Synthetic reply", "annotations": []}],
-                        }],
-                        "usage": {"input_tokens": 7, "output_tokens": 3, "total_tokens": 10},
-                    }).encode()
+                if owner.conn["transport"] == "http" and not body.get("stream") and self.path == "/v1/responses":
+                    payload = json.dumps(
+                        {
+                            "id": "resp_synthetic",
+                            "object": "response",
+                            "status": "completed",
+                            "model": body["model"],
+                            "output": [
+                                {
+                                    "type": "message",
+                                    "id": "msg_synthetic",
+                                    "status": "completed",
+                                    "role": "assistant",
+                                    "content": [{"type": "output_text", "text": "Synthetic reply", "annotations": []}],
+                                }
+                            ],
+                            "usage": {"input_tokens": 7, "output_tokens": 3, "total_tokens": 10},
+                        }
+                    ).encode()
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(payload)))
@@ -101,9 +102,7 @@ class PiAiTest(unittest.TestCase):
 
                 def event(kind, **fields):
                     item = dict(type=kind, **fields)
-                    self.wfile.write(
-                        (f"event: {kind}\ndata: " + json.dumps(item) + "\n\n").encode()
-                    )
+                    self.wfile.write((f"event: {kind}\ndata: " + json.dumps(item) + "\n\n").encode())
                     self.wfile.flush()
 
                 if owner.native_events is not None:
@@ -129,9 +128,7 @@ class PiAiTest(unittest.TestCase):
                         {
                             "id": "chat_synthetic",
                             "model": body["model"],
-                            "choices": [
-                                {"index": 0, "delta": {}, "finish_reason": "stop"}
-                            ],
+                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
                             "usage": {
                                 "prompt_tokens": 7,
                                 "completion_tokens": 3,
@@ -139,9 +136,7 @@ class PiAiTest(unittest.TestCase):
                             },
                         },
                     ]:
-                        self.wfile.write(
-                            ("data: " + json.dumps(chunk) + "\n\n").encode()
-                        )
+                        self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
                         self.wfile.flush()
                         if owner.behavior == "hold_chat" and chunk["choices"][0]["delta"]:
                             owner.release.wait(5)
@@ -172,9 +167,12 @@ class PiAiTest(unittest.TestCase):
                     )
                     event("content_block_stop", index=0)
                     if owner.behavior == "contradictory":
-                        event("message_delta", message={"model": "different-model"},
-                              delta={"stop_reason": "end_turn", "stop_sequence": None},
-                              usage={"output_tokens": 3})
+                        event(
+                            "message_delta",
+                            message={"model": "different-model"},
+                            delta={"stop_reason": "end_turn", "stop_sequence": None},
+                            usage={"output_tokens": 3},
+                        )
                     else:
                         event(
                             "message_delta",
@@ -286,9 +284,7 @@ class PiAiTest(unittest.TestCase):
         self.runtime = Runtime(Path(self.directory.name), "k" * 48)
         self.config = default_config()
         self.conn = connection("synthetic-pi-model")
-        self.conn.update(
-            url=f"http://{PROVIDER_HOST}:{self.provider.server_port}/v1", transport="pi-ai"
-        )
+        self.conn.update(url=f"http://{PROVIDER_HOST}:{self.provider.server_port}/v1", transport="pi-ai")
         self.conn["models"][0]["protocols"] = ["responses"]
         self.config["connections"] = [self.conn]
 
@@ -319,9 +315,7 @@ class PiAiTest(unittest.TestCase):
         self.addCleanup(self.gateway.shutdown)
 
     def request(self, _path="/v1/responses", _client_timeout=10, **fields):
-        client = http.client.HTTPConnection(
-            "127.0.0.1", self.gateway.server_port, timeout=_client_timeout
-        )
+        client = http.client.HTTPConnection("127.0.0.1", self.gateway.server_port, timeout=_client_timeout)
         context = (
             {"input": "Synthetic task"}
             if _path == "/v1/responses"
@@ -419,26 +413,24 @@ class PiAiTest(unittest.TestCase):
     def test_openrouter_pin_survives_pi_ai_parser_on_v1_base(self):
         self.conn["models"][0]["protocols"] = ["chat"]
         self.start()
-        status, raw = self.request(
-            _path="/v1/chat/completions", provider=self.provider_pin()
-        )
+        status, raw = self.request(_path="/v1/chat/completions", provider=self.provider_pin())
         self.assertEqual(status, 200, raw)
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(json.loads(self.wires[-1])["provider"], self.provider_pin())
 
     def test_openrouter_path_and_provider_pin_reach_actual_wire_json_and_sse(self):
         self.conn["url"] = f"http://{PROVIDER_HOST}:{self.provider.server_port}/api/v1"
-        self.conn["models"][0].update(
-            protocols=["chat"], upstream="cohere/north-mini-code:free"
-        )
+        self.conn["models"][0].update(protocols=["chat"], upstream="cohere/north-mini-code:free")
         self.start()
         for streaming in (False, True):
             with self.subTest(streaming=streaming):
                 pin = self.provider_pin()
                 before = len(self.calls)
                 status, raw = self.request(
-                    _path="/v1/chat/completions", stream=streaming,
-                    max_tokens=24, provider=pin,
+                    _path="/v1/chat/completions",
+                    stream=streaming,
+                    max_tokens=24,
+                    provider=pin,
                     stream_options={"include_usage": True},
                 )
                 self.assertEqual(status, 200, raw)
@@ -469,11 +461,19 @@ class PiAiTest(unittest.TestCase):
         self.start()
         client = http.client.HTTPConnection("127.0.0.1", self.gateway.server_port, timeout=3)
         self.addCleanup(client.close)
-        client.request("POST", "/v1/chat/completions", json.dumps({
-            "model": f"direct/{self.conn['id']}/{self.conn['models'][0]['id']}",
-            "messages": [{"role": "user", "content": "Synthetic task"}],
-            "stream": True, "provider": self.provider_pin(),
-        }), {"Authorization": "Bearer " + self.runtime.key, "Content-Type": "application/json"})
+        client.request(
+            "POST",
+            "/v1/chat/completions",
+            json.dumps(
+                {
+                    "model": f"direct/{self.conn['id']}/{self.conn['models'][0]['id']}",
+                    "messages": [{"role": "user", "content": "Synthetic task"}],
+                    "stream": True,
+                    "provider": self.provider_pin(),
+                }
+            ),
+            {"Authorization": "Bearer " + self.runtime.key, "Content-Type": "application/json"},
+        )
         response = client.getresponse()
         self.assertEqual(response.status, 200)
         observed = bytearray()
@@ -491,25 +491,50 @@ class PiAiTest(unittest.TestCase):
         self.conn["models"][0]["protocols"] = ["chat", "responses", "anthropic"]
         self.start()
         pin = self.provider_pin()
-        variants = [None, False, "cohere", [], {},
+        variants = [
+            None,
+            False,
+            "cohere",
+            [],
+            {},
             {k: v for k, v in pin.items() if k != "only"},
             {k: v for k, v in pin.items() if k != "allow_fallbacks"},
             {k: v for k, v in pin.items() if k != "max_price"},
             {**pin, "order": ["cohere"]},
             {**pin, "data_collection": "deny"},
         ]
-        variants += [{**pin, "only": value} for value in (
-            [], ["cohere", "google"], "cohere", [""], [None], [1],
-            ["Cohere"], [" cohere"], ["cohere\n"], ["x" * 129],
-        )]
+        variants += [
+            {**pin, "only": value}
+            for value in (
+                [],
+                ["cohere", "google"],
+                "cohere",
+                [""],
+                [None],
+                [1],
+                ["Cohere"],
+                [" cohere"],
+                ["cohere\n"],
+                ["x" * 129],
+            )
+        ]
         variants += [{**pin, "allow_fallbacks": value} for value in (True, None, 0, "false")]
-        variants += [{**pin, "max_price": value} for value in (
-            None, 0, [], {}, {"prompt": 0}, {"completion": 0},
-            {"prompt": 0, "completion": 0, "request": 0},
-        )]
+        variants += [
+            {**pin, "max_price": value}
+            for value in (
+                None,
+                0,
+                [],
+                {},
+                {"prompt": 0},
+                {"completion": 0},
+                {"prompt": 0, "completion": 0, "request": 0},
+            )
+        ]
         for name in ("prompt", "completion"):
-            variants += [{**pin, "max_price": {**pin["max_price"], name: value}}
-                         for value in (None, False, "0", -1, 0.01)]
+            variants += [
+                {**pin, "max_price": {**pin["max_price"], name: value}} for value in (None, False, "0", -1, 0.01)
+            ]
         for value in variants:
             with self.subTest(provider=value):
                 self.assert_preflight_refused("/v1/chat/completions", provider=value)
@@ -598,11 +623,22 @@ class PiAiTest(unittest.TestCase):
             status = 400
             error_body = b'{"error":{"type":"unsupported_effort"}}'
             metadata = {}  # noqa: RUF012 - This fixture intentionally shares class data.
-            def __init__(self, *args, **kwargs): pass
-            def connect(self): pass
-            def request(self, *args): pass
-            def getresponse(self): return self
-            def close(self): pass
+
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def connect(self):
+                pass
+
+            def request(self, *args):
+                pass
+
+            def getresponse(self):
+                return self
+
+            def close(self):
+                pass
+
         self.start()
         with patch("desktop_pi.PiConnection", Refusal):
             status, raw = self.request(reasoning={"effort": "minimal"})
@@ -620,9 +656,16 @@ class PiAiTest(unittest.TestCase):
             ("00000000-0000-4000-8000-000000000003", "sol", 3, None, 3),
         ]:
             model = copy.deepcopy(first)
-            model.update(id=model_id, upstream=name, quality=quality, effort=effort, input_price=price, output_price=price)
+            model.update(
+                id=model_id, upstream=name, quality=quality, effort=effort, input_price=price, output_price=price
+            )
             self.conn["models"].append(model)
-        self.runtime.classifier = lambda *args: {"required_quality": 1, "reason": "simple", "effort": "minimal", "score": 0.05}
+        self.runtime.classifier = lambda *args: {
+            "required_quality": 1,
+            "reason": "simple",
+            "effort": "minimal",
+            "score": 0.05,
+        }
         self.start()
         for setting, expected in [("harness", "high"), ("decider", "minimal")]:
             if setting == "decider":
@@ -681,18 +724,10 @@ class PiAiTest(unittest.TestCase):
         self.assertIn(b"response.function_call_arguments.delta", raw)
         self.assertIn(b"response.completed", raw)
         frames = [
-            json.loads(line[6:])
-            for line in raw.splitlines()
-            if line.startswith(b"data: ") and line != b"data: [DONE]"
+            json.loads(line[6:]) for line in raw.splitlines() if line.startswith(b"data: ") and line != b"data: [DONE]"
         ]
-        completed = next(
-            frame["response"]
-            for frame in frames
-            if frame["type"] == "response.completed"
-        )
-        call = next(
-            item for item in completed["output"] if item["type"] == "function_call"
-        )
+        completed = next(frame["response"] for frame in frames if frame["type"] == "response.completed")
+        call = next(item for item in completed["output"] if item["type"] == "function_call")
         self.behavior = "text"
         status, raw = self.request(
             input=[
@@ -710,8 +745,7 @@ class PiAiTest(unittest.TestCase):
         sent = self.calls[-1][2]
         self.assertTrue(
             any(
-                item.get("type") == "function_call_output"
-                and item["output"] == "Synthetic result"
+                item.get("type") == "function_call_output" and item["output"] == "Synthetic result"
                 for item in sent["input"]
             )
         )
@@ -745,11 +779,7 @@ class PiAiTest(unittest.TestCase):
                 self.assertEqual(auth_headers["authorization"], "Bearer " + CANARY)
                 self.assertEqual(self.calls[-1][2]["model"], "synthetic-pi-model")
                 self.assertEqual(
-                    self.calls[-1][2][
-                        "max_tokens"
-                        if path.endswith("messages")
-                        else "max_completion_tokens"
-                    ],
+                    self.calls[-1][2]["max_tokens" if path.endswith("messages") else "max_completion_tokens"],
                     16,
                 )
                 self.assertEqual(self.runtime.rows[-1]["status"], "completed")
@@ -796,9 +826,7 @@ class PiAiTest(unittest.TestCase):
             return proc
 
         with patch.object(desktop_pi.subprocess, "Popen", side_effect=spawn):
-            client = http.client.HTTPConnection(
-                "127.0.0.1", self.gateway.server_port, timeout=5
-            )
+            client = http.client.HTTPConnection("127.0.0.1", self.gateway.server_port, timeout=5)
             payload = {
                 "model": f"direct/{self.conn['id']}/{self.conn['models'][0]['id']}",
                 "input": "Synthetic cancellation",
@@ -824,9 +852,7 @@ class PiAiTest(unittest.TestCase):
     def test_engine_stop_cancels_provider_before_acknowledgement(self):
         self.start()
         self.behavior = "stall"
-        client = http.client.HTTPConnection(
-            "127.0.0.1", self.gateway.server_port, timeout=5
-        )
+        client = http.client.HTTPConnection("127.0.0.1", self.gateway.server_port, timeout=5)
         client.request(
             "POST",
             "/v1/responses",
@@ -865,9 +891,13 @@ class PiAiTest(unittest.TestCase):
         root = Path(__file__).parent / "desktop/provider-runtime"
         bun = BUN
         self.assertTrue(bun.is_file(), "The pinned build-time Bun is required")
-        payload = base64.urlsafe_b64encode(
-            json.dumps({"https://api.openai.com/auth": {"chatgpt_account_id": "synthetic-account"}}).encode()
-        ).decode().rstrip("=")
+        payload = (
+            base64.urlsafe_b64encode(
+                json.dumps({"https://api.openai.com/auth": {"chatgpt_account_id": "synthetic-account"}}).encode()
+            )
+            .decode()
+            .rstrip("=")
+        )
         preload = Path(self.directory.name) / "closed-codex-fetch.ts"
         preload.write_text(
             "const nativeFetch=globalThis.fetch;\n"
@@ -893,10 +923,11 @@ class PiAiTest(unittest.TestCase):
             "_secret": "synthetic." + payload + ".synthetic",
         }
         for protocol in ("chat", "responses"):
-            with self.subTest(protocol=protocol), patch.object(
-                desktop_pi, "executable", return_value=root / "bridge.ts"
-            ), patch.object(desktop_pi.subprocess, "Popen", side_effect=launch), patch.dict(
-                os.environ, {"PI_REQUEST_COMPRESSION": "1"}
+            with (
+                self.subTest(protocol=protocol),
+                patch.object(desktop_pi, "executable", return_value=root / "bridge.ts"),
+                patch.object(desktop_pi.subprocess, "Popen", side_effect=launch),
+                patch.dict(os.environ, {"PI_REQUEST_COMPRESSION": "1"}),
             ):
                 body = {"model": "gpt-6.1-sol", "stream": True, "store": False}
                 body.update(
@@ -905,9 +936,7 @@ class PiAiTest(unittest.TestCase):
                     else {"input": "Synthetic task " * 1024}
                 )
                 before = len(self.calls)
-                connection = desktop_pi.PiConnection(
-                    route, protocol, threading.Event(), time.monotonic() + 20
-                )
+                connection = desktop_pi.PiConnection(route, protocol, threading.Event(), time.monotonic() + 20)
                 try:
                     connection.request("POST", "/unused", json.dumps(body), {})
                     response = connection.getresponse()
@@ -928,15 +957,13 @@ class PiAiTest(unittest.TestCase):
         root = Path(__file__).parent / "desktop/provider-runtime"
         bun = BUN
         self.assertTrue(bun.is_file(), "The pinned build-time Bun is required")
-        payload = base64.urlsafe_b64encode(
-            json.dumps(
-                {
-                    "https://api.openai.com/auth": {
-                        "chatgpt_account_id": "synthetic-account"
-                    }
-                }
-            ).encode()
-        ).decode().rstrip("=")
+        payload = (
+            base64.urlsafe_b64encode(
+                json.dumps({"https://api.openai.com/auth": {"chatgpt_account_id": "synthetic-account"}}).encode()
+            )
+            .decode()
+            .rstrip("=")
+        )
         token = "synthetic." + payload + ".synthetic"
         preload = Path(self.directory.name) / "synthetic-codex-fetch.ts"
         # Mock only the public network boundary, never the production URL guard.
@@ -955,9 +982,7 @@ class PiAiTest(unittest.TestCase):
             for store in (False, True, None, 0, 1, "false", [], {})
         ):
             with self.subTest(protocol=protocol, store=store):
-                body = {
-                    "model": "synthetic-pi-model", "stream": True, "store": store
-                }
+                body = {"model": "synthetic-pi-model", "stream": True, "store": store}
                 body.update(
                     {"input": "Synthetic task"}
                     if protocol == "responses"
@@ -979,13 +1004,12 @@ class PiAiTest(unittest.TestCase):
                     cwd=root,
                     capture_output=True,
                     text=True,
-                    timeout=20, check=False,
+                    timeout=20,
+                    check=False,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 packets = [json.loads(line) for line in result.stdout.splitlines()]
-                self.assertEqual(
-                    packets[0]["status"], 200 if store is False else 400, packets
-                )
+                self.assertEqual(packets[0]["status"], 200 if store is False else 400, packets)
                 if store is not False:
                     self.assertEqual(len(self.calls), before)
                     continue
@@ -994,17 +1018,19 @@ class PiAiTest(unittest.TestCase):
                 headers = {k.lower(): v for k, v in self.calls[-1][1].items()}
                 self.assertEqual(headers.get("authorization"), "Bearer " + token)
                 self.assertEqual(headers.get("chatgpt-account-id"), "synthetic-account")
-                wire = b"".join(
-                    base64.b64decode(p["chunk"]) for p in packets if "chunk" in p
-                )
+                wire = b"".join(base64.b64decode(p["chunk"]) for p in packets if "chunk" in p)
                 self.assertIn(b"Synthetic reply", wire)
 
     def run_native_codex(self, body, protocol="responses", subscription="codex", clamp_effort=False, session=None):
         root = Path(__file__).parent / "desktop/provider-runtime"
         bun = BUN
-        payload = base64.urlsafe_b64encode(
-            json.dumps({"https://api.openai.com/auth": {"chatgpt_account_id": "synthetic-account"}}).encode()
-        ).decode().rstrip("=")
+        payload = (
+            base64.urlsafe_b64encode(
+                json.dumps({"https://api.openai.com/auth": {"chatgpt_account_id": "synthetic-account"}}).encode()
+            )
+            .decode()
+            .rstrip("=")
+        )
         token = "synthetic." + payload + ".synthetic"
         preload = Path(self.directory.name) / "native-codex-fetch.ts"
         preload.write_text(
@@ -1027,7 +1053,11 @@ class PiAiTest(unittest.TestCase):
             [str(bun), "--preload", str(preload), str(root / "bridge.ts")],
             input=json.dumps(request),
             env=bridge_env(self.directory.name, PI_REQUEST_COMPRESSION="0"),
-            cwd=root, capture_output=True, text=True, timeout=30, check=False,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         packets = [json.loads(line) for line in result.stdout.splitlines()]
@@ -1042,7 +1072,11 @@ class PiAiTest(unittest.TestCase):
             "stream": True,
             "store": False,
             "input": [
-                {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Synthetic task " * 4096}]},
+                {
+                    "type": "message",
+                    "role": "user",
+                    "content": [{"type": "input_text", "text": "Synthetic task " * 4096}],
+                },
                 {"type": "reasoning", "id": "rs_synthetic", "summary": [], "encrypted_content": "synthetic-encrypted"},
                 {"type": "unknown_native_item", "payload": {"k": [1, 2]}},
             ],
@@ -1065,11 +1099,27 @@ class PiAiTest(unittest.TestCase):
 
     def test_codex_chat_image_tool_history_reaches_backend(self):
         url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
-        body = {"model": "gpt-6.1-sol", "messages": [
-            {"role": "user", "content": [{"type": "text", "text": "synthetic"}, {"type": "image_url", "image_url": {"url": url}}]},
-            {"role": "assistant", "content": None, "tool_calls": [{"id": "call_synthetic", "type": "function", "function": {"name": "lookup", "arguments": "{}"}}]},
-            {"role": "tool", "tool_call_id": "call_synthetic", "content": "synthetic result"},
-            {"role": "user", "content": "continue"}]}
+        body = {
+            "model": "gpt-6.1-sol",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "synthetic"},
+                        {"type": "image_url", "image_url": {"url": url}},
+                    ],
+                },
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {"id": "call_synthetic", "type": "function", "function": {"name": "lookup", "arguments": "{}"}}
+                    ],
+                },
+                {"role": "tool", "tool_call_id": "call_synthetic", "content": "synthetic result"},
+                {"role": "user", "content": "continue"},
+            ],
+        }
         _, packets, _ = self.run_native_codex(body, protocol="chat")
         self.assertEqual(packets[0]["status"], 200, packets)
         wire = json.dumps(self.calls[-1][2])
@@ -1078,7 +1128,15 @@ class PiAiTest(unittest.TestCase):
         self.assertIn("synthetic result", wire)
 
     def test_codex_native_refuses_remote_image_before_backend(self):
-        body = self.native_body(input=[{"type": "message", "role": "user", "content": [{"type": "input_image", "image_url": "https://example.com/image.png"}]}])
+        body = self.native_body(
+            input=[
+                {
+                    "type": "message",
+                    "role": "user",
+                    "content": [{"type": "input_image", "image_url": "https://example.com/image.png"}],
+                }
+            ]
+        )
         _, packets, _ = self.run_native_codex(body)
         self.assertEqual(packets[0]["status"], 400)
         self.assertEqual(self.calls, [])
@@ -1095,8 +1153,12 @@ class PiAiTest(unittest.TestCase):
             self.assertEqual(headers.get("session_id"), session)
             self.assertEqual(headers.get("conversation_id"), session)
         self.assertEqual(self.calls[-1][2]["prompt_cache_key"], "synthetic-cache")
-        anthropic = {"model": "gpt-6.1-sol", "stream": True, "max_tokens": 64,
-                     "messages": [{"role": "user", "content": "Synthetic task"}]}
+        anthropic = {
+            "model": "gpt-6.1-sol",
+            "stream": True,
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "Synthetic task"}],
+        }
         _, packets, _ = self.run_native_codex(anthropic, protocol="anthropic", session=session)
         self.assertEqual(packets[0]["status"], 200, packets)
         headers = {k.lower(): v for k, v in self.calls[-1][1].items()}
@@ -1173,7 +1235,13 @@ class PiAiTest(unittest.TestCase):
                 self.assertIn(b"Provider", wire)
 
     def test_codex_native_rejects_error_envelopes_before_emitting(self):
-        response = {"id": "resp_synthetic", "object": "response", "status": "in_progress", "model": "gpt-synthetic", "output": []}
+        response = {
+            "id": "resp_synthetic",
+            "object": "response",
+            "status": "in_progress",
+            "model": "gpt-synthetic",
+            "output": [],
+        }
         created = ("response.created", {"response": response})
         completed = ("response.completed", {"response": {**response, "status": "completed"}})
         bad_events = [
@@ -1183,7 +1251,16 @@ class PiAiTest(unittest.TestCase):
             ("response.native_extension", {"error": {"message": CANARY}}),
             ("response.output_item.added", {"item": {"type": "function_call", "error": {"message": CANARY}}}),
             ("response.failed", {"response": {**response, "error": {"message": CANARY}}}),
-            ("response.completed", {"response": {**response, "status": "completed", "output": [{"type": "function_call", "error": {"message": CANARY}}]}}),
+            (
+                "response.completed",
+                {
+                    "response": {
+                        **response,
+                        "status": "completed",
+                        "output": [{"type": "function_call", "error": {"message": CANARY}}],
+                    }
+                },
+            ),
             ("response.completed", {"response": {**response, "status": "in_progress"}}),
         ]
         for first in (True, False):
@@ -1197,9 +1274,28 @@ class PiAiTest(unittest.TestCase):
                     self.assertIn(b"Provider", wire)
 
     def test_codex_native_tools_and_encrypted_events_survive(self):
-        response = {"id": "resp_synthetic", "object": "response", "status": "in_progress", "model": "gpt-synthetic", "output": []}
-        tool = {"id": "fc_synthetic", "type": "function_call", "call_id": "call_synthetic", "name": "lookup", "namespace": "ns", "arguments": "{}", "encrypted_function_args": ["synthetic-encrypted"]}
-        reasoning = {"id": "rs_synthetic", "type": "reasoning", "summary": [], "encrypted_content": "synthetic-encrypted"}
+        response = {
+            "id": "resp_synthetic",
+            "object": "response",
+            "status": "in_progress",
+            "model": "gpt-synthetic",
+            "output": [],
+        }
+        tool = {
+            "id": "fc_synthetic",
+            "type": "function_call",
+            "call_id": "call_synthetic",
+            "name": "lookup",
+            "namespace": "ns",
+            "arguments": "{}",
+            "encrypted_function_args": ["synthetic-encrypted"],
+        }
+        reasoning = {
+            "id": "rs_synthetic",
+            "type": "reasoning",
+            "summary": [],
+            "encrypted_content": "synthetic-encrypted",
+        }
         self.native_events = [
             ("response.created", {"response": response}),
             ("response.output_item.added", {"output_index": 0, "item": reasoning}),
@@ -1219,7 +1315,17 @@ class PiAiTest(unittest.TestCase):
         cases = [
             ("responses", "codex", {"model": "m", "input": "x", "store": False, "stream": False, **extras}),
             ("responses", None, {"model": "m", "input": "x", "store": False, "stream": True, **extras}),
-            ("chat", "codex", {"model": "m", "messages": [{"role": "user", "content": "x"}], "store": False, "stream": True, **extras}),
+            (
+                "chat",
+                "codex",
+                {
+                    "model": "m",
+                    "messages": [{"role": "user", "content": "x"}],
+                    "store": False,
+                    "stream": True,
+                    **extras,
+                },
+            ),
         ]
         for protocol, subscription, body in cases:
             with self.subTest(protocol=protocol, subscription=subscription, stream=body["stream"]):
@@ -1252,18 +1358,13 @@ class PiAiTest(unittest.TestCase):
         before = len(self.calls)
         status, raw = self.request(_path=path, **fields)
         self.assertEqual(status, 400, raw)
-        self.assertEqual(
-            len(self.calls), before, "refusal must precede provider contact"
-        )
+        self.assertEqual(len(self.calls), before, "refusal must precede provider contact")
         self.assertNotIn(CANARY.encode(), raw)
 
     def test_responses_allowed_tools_cannot_weaken_required_allowlist(self):
         self.start()
         self.assert_preflight_refused(
-            tools=[
-                {"type": "function", "name": name, "parameters": {"type": "object"}}
-                for name in ("safe", "danger")
-            ],
+            tools=[{"type": "function", "name": name, "parameters": {"type": "object"}} for name in ("safe", "danger")],
             tool_choice={
                 "type": "allowed_tools",
                 "mode": "required",
@@ -1286,8 +1387,10 @@ class PiAiTest(unittest.TestCase):
         self.conn["models"][0]["protocols"] = ["chat"]
         self.start()
         schema = {"type": "object", "properties": {"optional": {"type": "string"}}}
+
         def tools(value):
             return [{"type": "function", "function": {"name": "safe", "strict": value, "parameters": schema}}]
+
         for value in (True, "false", None):
             with self.subTest(value=value):
                 self.assert_preflight_refused("/v1/chat/completions", tools=tools(value))
@@ -1301,16 +1404,29 @@ class PiAiTest(unittest.TestCase):
         cc = {"type": "ephemeral"}
         schema = {"type": "object", "properties": {}}
         return {
-            "model": "gpt-synthetic", "stream": True, "max_tokens": 32000,
+            "model": "gpt-synthetic",
+            "stream": True,
+            "max_tokens": 32000,
             "thinking": {"type": "adaptive", "display": "updates"},
             "context_management": {"edits": [{"type": "clear_thinking_20251015", "keep": "all"}]},
-            "output_config": {"effort": "high"}, "metadata": {"user_id": "synthetic-user"},
+            "output_config": {"effort": "high"},
+            "metadata": {"user_id": "synthetic-user"},
             "system": [{"type": "text", "text": "Synthetic instructions", "cache_control": cc}],
-            "messages": [{"role": "user", "content": [{"type": "text", "text": "Synthetic task"}]},
-                         {"role": "system", "content": [{"type": "text", "text": "Synthetic developer", "cache_control": cc}]}],
-            "tools": [{"name": name, "description": "Synthetic", "input_schema": schema}
-                      for name in ("first", "second")] +
-                     [{"name": "DeferredToolPlaceholder", "description": "never call this tool", "input_schema": schema, "defer_loading": True}],
+            "messages": [
+                {"role": "user", "content": [{"type": "text", "text": "Synthetic task"}]},
+                {"role": "system", "content": [{"type": "text", "text": "Synthetic developer", "cache_control": cc}]},
+            ],
+            "tools": [
+                {"name": name, "description": "Synthetic", "input_schema": schema} for name in ("first", "second")
+            ]
+            + [
+                {
+                    "name": "DeferredToolPlaceholder",
+                    "description": "never call this tool",
+                    "input_schema": schema,
+                    "defer_loading": True,
+                }
+            ],
         }
 
     def test_claude_code_codex_shape(self):
@@ -1322,6 +1438,7 @@ class PiAiTest(unittest.TestCase):
         self.assertEqual(sent["reasoning"]["effort"], "high")
         self.assertEqual({t["name"] for t in sent["tools"]}, {"first", "second"})
         self.assertTrue(any(item.get("role") == "developer" for item in sent["input"]))
+
         # SDK-generated client_metadata is distinct from incoming metadata.user_id.
         def keys(value):
             if isinstance(value, dict):
@@ -1329,6 +1446,7 @@ class PiAiTest(unittest.TestCase):
             if isinstance(value, list):
                 return set().union(*(keys(v) for v in value))
             return set()
+
         self.assertTrue({"user_id", "cache_control", "metadata"}.isdisjoint(keys(sent)))
         self.assertNotIn("synthetic-user", json.dumps(sent))
 
@@ -1337,17 +1455,27 @@ class PiAiTest(unittest.TestCase):
         item = {"type": "reasoning", "id": "rs_synthetic", "summary": [], "encrypted_content": "synthetic-encrypted"}
         body = self.claude_body()
         body["messages"] = body["messages"] + [
-            {"role": "assistant", "content": [
-                {"type": "thinking", "thinking": "Synthetic plan", "signature": json.dumps(item)},
-                {"type": "redacted_thinking", "data": "synthetic-redacted"},
-                {"type": "tool_use", "id": "toolu_1", "name": "first", "input": {}}]},
-            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "ok"}]}]
+            {
+                "role": "assistant",
+                "content": [
+                    {"type": "thinking", "thinking": "Synthetic plan", "signature": json.dumps(item)},
+                    {"type": "redacted_thinking", "data": "synthetic-redacted"},
+                    {"type": "tool_use", "id": "toolu_1", "name": "first", "input": {}},
+                ],
+            },
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "ok"}]},
+        ]
         _, packets, _ = self.run_native_codex(body, protocol="anthropic")
         self.assertEqual(packets[0]["status"], 200, packets)
         replayed = [i for i in self.calls[-1][2]["input"] if i.get("type") == "reasoning"]
-        self.assertEqual([i.get("encrypted_content") for i in replayed], ["synthetic-encrypted"], self.calls[-1][2]["input"])
-        for block in ({"type": "thinking", "thinking": 1}, {"type": "thinking", "thinking": "x", "extra": 1},
-                      {"type": "redacted_thinking"}):
+        self.assertEqual(
+            [i.get("encrypted_content") for i in replayed], ["synthetic-encrypted"], self.calls[-1][2]["input"]
+        )
+        for block in (
+            {"type": "thinking", "thinking": 1},
+            {"type": "thinking", "thinking": "x", "extra": 1},
+            {"type": "redacted_thinking"},
+        ):
             with self.subTest(block=block):
                 before = len(self.calls)
                 bad = {**body, "messages": body["messages"][:-2] + [{"role": "assistant", "content": [block]}]}
@@ -1367,7 +1495,20 @@ class PiAiTest(unittest.TestCase):
             {"system": [{"type": "text", "text": "x", "cache_control": {"type": "ephemeral", "ttl": "1h"}}]},
             {"tool_choice": {"type": "tool", "name": "DeferredToolPlaceholder"}},
             {"messages": [{"role": "system", "content": "x", "clear_at": 1}]},
-            {"messages": [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "x", "content": [{"type": "tool_reference", "tool_name": "x"}]}]}]},
+            {
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": "x",
+                                "content": [{"type": "tool_reference", "tool_name": "x"}],
+                            }
+                        ],
+                    }
+                ]
+            },
         ]
         for fields in cases:
             with self.subTest(fields=fields):
@@ -1377,14 +1518,18 @@ class PiAiTest(unittest.TestCase):
                 self.assertEqual(len(self.calls), before)
 
     def test_chat_reasoning_history_generic_and_codex(self):
-        messages = [{"role": "user", "content": "Synthetic task"},
-                    {"role": "assistant", "content": "Synthetic reply", "reasoning_content": "Synthetic reasoning"},
-                    {"role": "user", "content": "Continue"}]
+        messages = [
+            {"role": "user", "content": "Synthetic task"},
+            {"role": "assistant", "content": "Synthetic reply", "reasoning_content": "Synthetic reasoning"},
+            {"role": "user", "content": "Continue"},
+        ]
         self.conn["models"][0]["protocols"] = ["chat"]
         self.start()
         status, raw = self.request(_path="/v1/chat/completions", messages=messages)
         self.assertEqual(status, 200, raw)
-        self.assertEqual(self.calls[-1][2]["messages"][1].get("reasoning_content"), "Synthetic reasoning", self.calls[-1][2])
+        self.assertEqual(
+            self.calls[-1][2]["messages"][1].get("reasoning_content"), "Synthetic reasoning", self.calls[-1][2]
+        )
         _, packets, _ = self.run_native_codex({"model": "gpt-synthetic", "messages": messages}, protocol="chat")
         self.assertEqual(packets[0]["status"], 200, packets)
         for item in self.calls[-1][2]["input"]:
@@ -1393,8 +1538,16 @@ class PiAiTest(unittest.TestCase):
 
     def test_goose_strict_false_codex(self):
         schema = {"type": "object", "properties": {"optional": {"type": "string"}}}
-        body = {"model": "gpt-synthetic", "messages": [{"role": "user", "content": "x"}],
-                "tools": [{"type": "function", "function": {"name": "safe", "description": "Synthetic", "parameters": schema, "strict": False}}]}
+        body = {
+            "model": "gpt-synthetic",
+            "messages": [{"role": "user", "content": "x"}],
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {"name": "safe", "description": "Synthetic", "parameters": schema, "strict": False},
+                }
+            ],
+        }
         _, packets, _ = self.run_native_codex(body, protocol="chat")
         self.assertEqual(packets[0]["status"], 200, packets)
         tool = self.calls[-1][2]["tools"][0]
@@ -1408,9 +1561,7 @@ class PiAiTest(unittest.TestCase):
             _path="/v1/messages",
             max_tokens=16,
             system=[{"type": "text", "text": "Synthetic instructions"}],
-            tools=[
-                {"name": "safe", "input_schema": {"type": "object", "properties": {}}}
-            ],
+            tools=[{"name": "safe", "input_schema": {"type": "object", "properties": {}}}],
         )
         self.assertEqual(status, 200, raw)
         sent = self.calls[-1][2]
@@ -1423,11 +1574,7 @@ class PiAiTest(unittest.TestCase):
         for ttl in ("1h", "5m", None):
             cc = {"type": "ephemeral", **({"ttl": ttl} if ttl else {})}
             for fields in (
-                {
-                    "system": [
-                        {"type": "text", "text": "Synthetic", "cache_control": cc}
-                    ]
-                },
+                {"system": [{"type": "text", "text": "Synthetic", "cache_control": cc}]},
                 {
                     "messages": [
                         {
@@ -1473,15 +1620,21 @@ class PiAiTest(unittest.TestCase):
                 },
             ):
                 with self.subTest(ttl=ttl, envelope=next(iter(fields))):
-                    self.assert_preflight_refused(
-                        "/v1/messages", max_tokens=16, **fields
-                    )
+                    self.assert_preflight_refused("/v1/messages", max_tokens=16, **fields)
 
     def test_chat_image_data_url_reaches_real_adapter(self):
         self.conn["models"][0].update(image=True, protocols=["chat"])
         self.start()
         url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
-        messages = [{"role": "user", "content": [{"type": "text", "text": "synthetic image"}, {"type": "image_url", "image_url": {"url": url}}]}]
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "synthetic image"},
+                    {"type": "image_url", "image_url": {"url": url}},
+                ],
+            }
+        ]
         status, body = self.request("/v1/chat/completions", messages=messages)
         self.assertEqual(status, 200, body)
         self.assertEqual(self.calls[0][2]["messages"][0]["content"][1]["image_url"]["url"], url)
@@ -1491,7 +1644,17 @@ class PiAiTest(unittest.TestCase):
         self.conn["models"][0]["image"] = True
         self.start()
         url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lVQAAAAASUVORK5CYII="
-        status, body = self.request(input=[{"role": "user", "content": [{"type": "input_text", "text": "synthetic image"}, {"type": "input_image", "image_url": url}]}])
+        status, body = self.request(
+            input=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "input_text", "text": "synthetic image"},
+                        {"type": "input_image", "image_url": url},
+                    ],
+                }
+            ]
+        )
         self.assertEqual(status, 200, body)
         self.assertEqual(self.calls[0][2]["input"][0]["content"][1]["image_url"], url)
         self.assertNotIn(url, json.dumps(self.runtime.rows))
@@ -1499,9 +1662,17 @@ class PiAiTest(unittest.TestCase):
     def test_chat_image_rejects_remote_malformed_and_unsupported(self):
         self.conn["models"][0].update(image=True, protocols=["chat"])
         self.start()
-        for url in ("https://example.com/image.png", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,@@@", "data:image/png;base64,c3ludGhldGlj"):
+        for url in (
+            "https://example.com/image.png",
+            "data:image/svg+xml;base64,PHN2Zz4=",
+            "data:image/png;base64,@@@",
+            "data:image/png;base64,c3ludGhldGlj",
+        ):
             with self.subTest(url=url):
-                self.assert_preflight_refused("/v1/chat/completions", messages=[{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}}]}])
+                self.assert_preflight_refused(
+                    "/v1/chat/completions",
+                    messages=[{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}}]}],
+                )
 
     def test_declared_image_still_refused_by_pi_ai_preflight(self):
         # A declared model capability cannot override the transport's text-only guard.
@@ -1509,7 +1680,12 @@ class PiAiTest(unittest.TestCase):
         self.start()
         self.assert_preflight_refused(
             "/v1/responses",
-            input=[{"role": "user", "content": [{"type": "input_image", "image_url": "data:image/png;base64,c3ludGhldGlj"}]}],
+            input=[
+                {
+                    "role": "user",
+                    "content": [{"type": "input_image", "image_url": "data:image/png;base64,c3ludGhldGlj"}],
+                }
+            ],
         )
 
     def test_unqualified_content_tools_and_nested_controls_fail_before_network(self):
@@ -1523,9 +1699,7 @@ class PiAiTest(unittest.TestCase):
                     "messages": [
                         {
                             "role": "user",
-                            "content": [
-                                {"type": "image_url", "image_url": {"url": png}}
-                            ],
+                            "content": [{"type": "image_url", "image_url": {"url": png}}],
                         }
                     ]
                 },
@@ -1751,9 +1925,7 @@ class PiAiTest(unittest.TestCase):
                                 {
                                     "type": "tool_result",
                                     "tool_use_id": "call_synthetic",
-                                    "content": [
-                                        {"type": "text", "text": "Synthetic result"}
-                                    ],
+                                    "content": [{"type": "text", "text": "Synthetic result"}],
                                 }
                             ],
                         },
@@ -1792,23 +1964,15 @@ class PiAiTest(unittest.TestCase):
         self.start()
         for include in (True, False, None):
             with self.subTest(include=include):
-                fields = (
-                    {}
-                    if include is None
-                    else {"stream_options": {"include_usage": include}}
-                )
-                status, raw = self.request(
-                    _path="/v1/chat/completions", stream=True, **fields
-                )
+                fields = {} if include is None else {"stream_options": {"include_usage": include}}
+                status, raw = self.request(_path="/v1/chat/completions", stream=True, **fields)
                 self.assertEqual(status, 200, raw)
                 frames = [
                     json.loads(line[6:])
                     for line in raw.splitlines()
                     if line.startswith(b"data: ") and line != b"data: [DONE]"
                 ]
-                usage = [
-                    frame["usage"] for frame in frames if frame.get("usage") is not None
-                ]
+                usage = [frame["usage"] for frame in frames if frame.get("usage") is not None]
                 if include:
                     self.assertEqual(len(usage), 1, raw)
                     self.assertEqual(usage[0]["prompt_tokens"], 7)
@@ -1823,9 +1987,11 @@ class PiAiTest(unittest.TestCase):
         self.start(timeout=3)
         started = time.monotonic()
         select_route = self.runtime.select
+
         def delayed_selection(*args, **kwargs):
             time.sleep(1.5)
             return select_route(*args, **kwargs)
+
         with patch.object(self.runtime, "select", side_effect=delayed_selection):
             status, raw = self.request(stream=True)
         self.assertEqual(status, 200, raw)

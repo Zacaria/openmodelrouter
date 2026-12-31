@@ -59,10 +59,10 @@ def _decode_systemone(response, model, require_abstention, new_task=False):
             or answer["type"] != "choice"
             or (require_abstention and ("abstained" not in answer or "unknown_probability" not in answer))
             or ("abstained" in answer and answer["abstained"] is not False)
-            or ("unknown_probability" in answer and (
-                not probability(answer["unknown_probability"])
-                or answer["unknown_probability"] > 0.25
-            ))
+            or (
+                "unknown_probability" in answer
+                and (not probability(answer["unknown_probability"]) or answer["unknown_probability"] > 0.25)
+            )
             or not probability(answer["confidence"])
             or not isinstance(probabilities, dict)
             or set(probabilities) != {"1", "2", "3"}
@@ -83,9 +83,7 @@ def _decode_systemone(response, model, require_abstention, new_task=False):
             result["usage"] = {
                 k: v
                 for k, v in response["usage"].items()
-                if k in ("input_tokens", "output_tokens")
-                and type(v) is int
-                and 0 <= v <= 10**9
+                if k in ("input_tokens", "output_tokens") and type(v) is int and 0 <= v <= 10**9
             }
         return result
     except (KeyError, TypeError, ValueError, AttributeError):

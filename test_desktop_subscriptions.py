@@ -21,9 +21,7 @@ CREDENTIALS = {
 class Process:
     def __init__(self, frames):
         self.stdin = io.BytesIO()
-        self.stdout = io.BytesIO(
-            b"".join(json.dumps(f).encode() + b"\n" for f in frames)
-        )
+        self.stdout = io.BytesIO(b"".join(json.dumps(f).encode() + b"\n" for f in frames))
         self.killed = False
 
     def poll(self):
@@ -163,10 +161,7 @@ class Subscriptions(unittest.TestCase):
                 threads.append(retry)
                 retry.start()
                 deadline = time.monotonic() + 1
-                while (
-                    queue.requests["slow"]["waiters"] != 1
-                    and time.monotonic() < deadline
-                ):
+                while queue.requests["slow"]["waiters"] != 1 and time.monotonic() < deadline:
                     time.sleep(0.005)
                 self.assertEqual(queue.requests["slow"]["waiters"], 1)
                 release.set()
@@ -268,10 +263,13 @@ class Subscriptions(unittest.TestCase):
                 {"credentials": CREDENTIALS},
             ]
         )
-        with tempfile.TemporaryDirectory() as folder, patch.object(
-            subscriptions,
-            "spawn_adapter",
-            return_value=(tempfile.TemporaryDirectory(dir=folder), process),
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(
+                subscriptions,
+                "spawn_adapter",
+                return_value=(tempfile.TemporaryDirectory(dir=folder), process),
+            ),
         ):
             login = subscriptions.CodexLogin()
             login.start("connection")
@@ -322,9 +320,7 @@ class Subscriptions(unittest.TestCase):
             "spawn_adapter",
             return_value=(tempfile.TemporaryDirectory(), process),
         ):
-            self.assertEqual(
-                json.loads(subscriptions.refresh(json.dumps(CREDENTIALS))), CREDENTIALS
-            )
+            self.assertEqual(json.loads(subscriptions.refresh(json.dumps(CREDENTIALS))), CREDENTIALS)
         for value in [
             None,
             {"access": "a", "refresh": "r", "expires": 0},
@@ -379,21 +375,13 @@ class Routing(unittest.TestCase):
         class Headers(dict):
             def getall(self, name, default):
                 value = self.get(name)
-                return (
-                    default
-                    if value is None
-                    else (value if isinstance(value, list) else [value])
-                )
+                return default if value is None else (value if isinstance(value, list) else [value])
 
         key = "fixture-" + "x" * 48
         self.assertFalse(permit(Headers(), key))
         self.assertFalse(permit(Headers(Authorization="Bearer wrong"), key))
         self.assertFalse(permit(Headers(Authorization=["Bearer " + key] * 2), key))
-        self.assertFalse(
-            permit(
-                Headers(Authorization="Bearer " + key, Origin="http://evil.test"), key
-            )
-        )
+        self.assertFalse(permit(Headers(Authorization="Bearer " + key, Origin="http://evil.test"), key))
         self.assertTrue(permit(Headers(Authorization="Bearer " + key), key))
 
     def test_portal_instructions_are_visible_but_foreign_urls_are_never_released(self):
@@ -420,9 +408,7 @@ class Routing(unittest.TestCase):
                 "http://portal.nousresearch.com/device",
             ]:
                 with self.assertRaises(ValueError):
-                    connector.accept_frame(
-                        "login", {"auth": {"url": url, "code": "ABCD-EFGH"}}
-                    )
+                    connector.accept_frame("login", {"auth": {"url": url, "code": "ABCD-EFGH"}})
 
     def test_expired_gateway_selection_waits_for_native_commit_without_a_webview(self):
         from desktop_engine import Runtime, default_config
@@ -446,7 +432,7 @@ class Routing(unittest.TestCase):
                 result.append(
                     runtime.select(
                         {
-                            "model": f'direct/{c["id"]}/{c["models"][0]["id"]}',
+                            "model": f"direct/{c['id']}/{c['models'][0]['id']}",
                             "messages": [{"role": "user", "content": "fixture"}],
                         },
                         "chat",
@@ -469,9 +455,7 @@ class Routing(unittest.TestCase):
             self.assertTrue(thread.is_alive())
             # Models a native vault commit followed by the existing private secrets sync.
             with runtime.lock:
-                runtime.secrets[c["id"]] = json.dumps(
-                    {**CREDENTIALS, "access": "fresh-access"}
-                )
+                runtime.secrets[c["id"]] = json.dumps({**CREDENTIALS, "access": "fresh-access"})
             runtime.subscription_refresh.finish(c["id"], pending[0]["generation"])
             thread.join(1)
             self.assertFalse(thread.is_alive())
@@ -487,9 +471,7 @@ class Routing(unittest.TestCase):
             portal = PortalConnector(folder)
             portal.children["login"] = Mock(pid=12345)
             portal.children["login"].poll.return_value = 0
-            with patch("desktop_portal.os.killpg") as signal_group, patch(
-                "desktop_portal.kill_worker"
-            ) as kill:
+            with patch("desktop_portal.os.killpg") as signal_group, patch("desktop_portal.kill_worker") as kill:
                 portal.shutdown()
             signal_group.assert_not_called()
             kill.assert_not_called()
@@ -547,7 +529,7 @@ class Routing(unittest.TestCase):
             runtime = Runtime(Path(folder), "k" * 48)
             runtime.save_config(config, 0)
             runtime.secrets[c["id"]] = json.dumps(CREDENTIALS)
-            direct = f'direct/{c["id"]}/{c["models"][0]["id"]}'
+            direct = f"direct/{c['id']}/{c['models'][0]['id']}"
             _, route = runtime.select(
                 {"model": direct, "messages": [{"role": "user", "content": "hello"}]},
                 "chat",

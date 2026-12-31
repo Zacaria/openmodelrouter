@@ -31,13 +31,8 @@ def inventory(engine):
     return {
         "schema": 1,
         "engine_sha256": hashlib.file_digest(engine.open("rb"), "sha256").hexdigest(),
-        "packages": {
-            name: metadata.version(name)
-            for name in ("numpy", "tokenizers", "onnxruntime", "pyinstaller")
-        },
-        "runtime_build": json.loads(
-            archive.extract(normalized["desktop/provider-runtime/runtime-build.json"])
-        ),
+        "packages": {name: metadata.version(name) for name in ("numpy", "tokenizers", "onnxruntime", "pyinstaller")},
+        "runtime_build": json.loads(archive.extract(normalized["desktop/provider-runtime/runtime-build.json"])),
         "native_files": [
             {
                 "path": name.replace("\\", "/"),
@@ -48,9 +43,7 @@ def inventory(engine):
         "license_files": sorted(
             name.replace("\\", "/")
             for name in names
-            if "license" in name.lower()
-            or "copyright" in name.lower()
-            or "notice" in name.lower()
+            if "license" in name.lower() or "copyright" in name.lower() or "notice" in name.lower()
         ),
     }
 

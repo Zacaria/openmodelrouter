@@ -42,11 +42,7 @@ class DesktopLifecycleTest(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         with tempfile.TemporaryDirectory() as d:
             binary = os.environ.get("OMR_ENGINE_BIN")
-            args = (
-                [binary, d]
-                if binary
-                else [sys.executable, "-B", "desktop_sidecar.py", d]
-            )
+            args = [binary, d] if binary else [sys.executable, "-B", "desktop_sidecar.py", d]
             process = subprocess.Popen(
                 args,
                 env={**os.environ, "OMR_PRICE_REFRESH": "off"},
@@ -73,14 +69,10 @@ class DesktopLifecycleTest(unittest.TestCase):
                 config["connections"] = [c]
                 ipc({"command": "save_config", "config": config, "revision": 0})
                 direct = f"direct/{c['id']}/{c['models'][0]['id']}"
-                client = http.client.HTTPConnection(
-                    "127.0.0.1", state["port"], timeout=5
-                )
+                client = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=5)
                 payload = {
                     "model": direct,
-                    "messages": [
-                        {"role": "user", "content": "SYNTHETIC-PRIVATE-CANARY"}
-                    ],
+                    "messages": [{"role": "user", "content": "SYNTHETIC-PRIVATE-CANARY"}],
                     "stream": True,
                 }
                 client.request(
@@ -100,9 +92,7 @@ class DesktopLifecycleTest(unittest.TestCase):
                     "requests_active",
                 )
                 c["models"][0]["enabled"] = False
-                update = ipc(
-                    {"command": "save_config", "config": config, "revision": 1}
-                )["ok"]
+                update = ipc({"command": "save_config", "config": config, "revision": 1})["ok"]
                 self.assertEqual(update["port"], state["port"])
                 self.assertEqual(update["active"], 1)
                 client.close()
@@ -115,12 +105,8 @@ class DesktopLifecycleTest(unittest.TestCase):
                     time.sleep(0.02)
                 self.assertEqual(snapshot["active"], 0)
                 self.assertEqual(snapshot["receipts"][0]["status"], "cancelled")
-                self.assertNotIn(
-                    "SYNTHETIC-PRIVATE-CANARY", Path(d, "receipts.jsonl").read_text()
-                )
-                client = http.client.HTTPConnection(
-                    "127.0.0.1", state["port"], timeout=3
-                )
+                self.assertNotIn("SYNTHETIC-PRIVATE-CANARY", Path(d, "receipts.jsonl").read_text())
+                client = http.client.HTTPConnection("127.0.0.1", state["port"], timeout=3)
                 client.request(
                     "POST",
                     "/v1/chat/completions",

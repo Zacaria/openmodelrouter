@@ -23,9 +23,7 @@ HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()
 
 def request_json(url, payload=None, method=None):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url, data, {"Content-Type": "application/json"}, method=method
-    )
+    request = urllib.request.Request(url, data, {"Content-Type": "application/json"}, method=method)
     try:
         with HTTP.open(request, timeout=15) as response:
             return json.load(response)
@@ -67,17 +65,13 @@ class WebView:
                 "capabilities": {
                     "alwaysMatch": {
                         "browserName": "webview2",
-                        "ms:edgeOptions": {
-                            "debuggerAddress": f"127.0.0.1:{int(debug_port)}"
-                        },
+                        "ms:edgeOptions": {"debuggerAddress": f"127.0.0.1:{int(debug_port)}"},
                     }
                 }
             },
         )["value"]
         self.base += "/session/" + result["sessionId"]
-        self.command(
-            "/timeouts", {"implicit": 2000, "script": 10000, "pageLoad": 20000}
-        )
+        self.command("/timeouts", {"implicit": 2000, "script": 10000, "pageLoad": 20000})
 
     def command(self, path, payload=None, method=None):
         result = request_json(self.base + path, payload, method)
@@ -93,11 +87,7 @@ class WebView:
     def click(self, xpath):
         def enabled_element():
             element = self.find(xpath)
-            return (
-                element
-                if self.command("/element/" + element + "/enabled", method="GET")
-                else None
-            )
+            return element if self.command("/element/" + element + "/enabled", method="GET") else None
 
         element = wait_for(enabled_element, "control_still_disabled")
         self.command("/element/" + element + "/click", {})
@@ -109,9 +99,7 @@ class WebView:
         )
 
     def fill(self, label, value, scope=""):
-        element = self.find(
-            scope + f"//label[span[normalize-space(.)={literal(label)}]]//input"
-        )
+        element = self.find(scope + f"//label[span[normalize-space(.)={literal(label)}]]//input")
         self.command("/element/" + element + "/click", {})
         self.command("/element/" + element + "/value", {"text": "\ue009a\ue003"})
         self.command("/element/" + element + "/value", {"text": value})
@@ -135,9 +123,7 @@ class WebView:
         self.click(scope + f"//label[contains(.,{literal(label)})]//button")
 
     def text(self):
-        return self.command(
-            "/execute/sync", {"script": "return document.body.innerText", "args": []}
-        )
+        return self.command("/execute/sync", {"script": "return document.body.innerText", "args": []})
 
     def has(self, xpath):
         return bool(self.command("/elements", {"using": "xpath", "value": xpath}))

@@ -27,11 +27,7 @@ export function benchmarkMatch(model: Model, data?: Benchmarks) {
   const reference = model.benchmark_model || model.upstream;
   return data?.models.find((record) => record.slug === reference);
 }
-export function chooseQuality(
-  model: Model,
-  value: string,
-  record?: BenchmarkModel,
-): Model {
+export function chooseQuality(model: Model, value: string, record?: BenchmarkModel): Model {
   if (value === "benchmark")
     return {
       ...model,
@@ -49,8 +45,7 @@ export function applyBenchmarks(config: Config, data: Benchmarks): Config {
     ...c,
     models: c.models.map((m) => {
       if (m.quality_mode !== "benchmark") return m;
-      const quality =
-        records.get(m.benchmark_model || m.upstream)?.quality ?? 0;
+      const quality = records.get(m.benchmark_model || m.upstream)?.quality ?? 0;
       if (m.quality === quality) return m;
       changed = true;
       return { ...m, quality };

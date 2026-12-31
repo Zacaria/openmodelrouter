@@ -38,9 +38,7 @@ export function ModelPrice({
     .find((c) => c.id === connectionId)
     ?.models.find((m) => m.id === model.id);
   const price =
-    saved && saved.upstream === model.upstream
-      ? state.prices.models[model.id]
-      : undefined;
+    saved && saved.upstream === model.upstream ? state.prices.models[model.id] : undefined;
   const automatic = model.input_price === null && model.output_price === null;
   const displayed = automaticPrice(model, price);
   const available = price?.status === "ok";
@@ -63,19 +61,14 @@ export function ModelPrice({
   return (
     <>
       {(["input_price", "output_price"] as const).map((key, i) => (
-        <Field
-          key={key}
-          label={`${i === 0 ? "Entrée" : "Sortie"} · USD / M tokens`}
-        >
+        <Field key={key} label={`${i === 0 ? "Entrée" : "Sortie"} · USD / M tokens`}>
           <Input
             type="number"
             min="0"
             step="0.01"
             value={displayed[key] ?? ""}
             placeholder="Inconnu"
-            onChange={(e) =>
-              updateModel(editPrice(model, price, key, e.target.value))
-            }
+            onChange={(e) => updateModel(editPrice(model, price, key, e.target.value))}
           />
         </Field>
       ))}
@@ -88,13 +81,13 @@ export function ModelPrice({
               ) : available ? (
                 price.stale ? (
                   <>
-                    <Badge tone="warn">Prix ancien</Badge> Dernier prix connu,
-                    relevé sur Token Ledger le {source}.
+                    <Badge tone="warn">Prix ancien</Badge> Dernier prix connu, relevé sur Token
+                    Ledger le {source}.
                   </>
                 ) : (
                   <>
-                    Prix automatique, relevé sur Token Ledger le {source}.
-                    Actualisé une fois par jour.
+                    Prix automatique, relevé sur Token Ledger le {source}. Actualisé une fois par
+                    jour.
                   </>
                 )
               ) : price?.status === "pending" ? (
@@ -116,9 +109,7 @@ export function ModelPrice({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() =>
-                updateModel({ ...model, input_price: null, output_price: null })
-              }
+              onClick={() => updateModel({ ...model, input_price: null, output_price: null })}
             >
               Revenir au prix automatique ({price.input} $ / {price.output} $)
             </Button>
@@ -126,19 +117,13 @@ export function ModelPrice({
           <Button
             variant="secondary"
             size="sm"
-            disabled={
-              !model.upstream.trim() || loading || state.prices.refreshing
-            }
+            disabled={!model.upstream.trim() || loading || state.prices.refreshing}
             onClick={() => void run()}
           >
-            {loading || state.prices.refreshing
-              ? "Actualisation…"
-              : "Actualiser les prix"}
+            {loading || state.prices.refreshing ? "Actualisation…" : "Actualiser les prix"}
           </Button>
           {error !== undefined && <p role="alert">{errorMessage(error)}</p>}
-          <p className="muted">
-            Seul l’identifiant du modèle est envoyé à Token Ledger.
-          </p>
+          <p className="muted">Seul l’identifiant du modèle est envoyé à Token Ledger.</p>
         </div>
       )}
     </>

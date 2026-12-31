@@ -9,7 +9,7 @@
     }
   },
   "default_route": "local",
-  "decision": {"type": "fixed"},
+  "decision": { "type": "fixed" },
   "timeout_seconds": 120,
   "receipts": "omr-receipts.jsonl"
 }

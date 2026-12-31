@@ -52,9 +52,7 @@ class CodexContract(unittest.TestCase):
     def test_compact_requires_item_and_successful_matching_turn(self):
         r = RPC(
             [
-                event(
-                    "item/completed", thread="other", item={"type": "contextCompaction"}
-                ),
+                event("item/completed", thread="other", item={"type": "contextCompaction"}),
                 event("turn/started", turn={"id": "u"}),
                 item("contextCompaction"),
                 done(),
@@ -91,9 +89,7 @@ class CodexContract(unittest.TestCase):
             CodexStrategies(r).compact("t")
 
     def test_unrelated_turn_cannot_complete(self):
-        r = RPC(
-            [event("turn/completed", turn={"id": "old", "status": "completed"}), done()]
-        )
+        r = RPC([event("turn/completed", turn={"id": "old", "status": "completed"}), done()])
         self.assertEqual(CodexStrategies(r).turn("t", "synthetic")["turn_id"], "u")
         self.assertEqual(
             r.calls[0][1],
@@ -200,9 +196,7 @@ class CodexContract(unittest.TestCase):
         r = RPC([], {})
         result = CodexStrategies(r).cancel("t", "u")
         self.assertEqual(result["status"], "interrupt_requested")
-        self.assertEqual(
-            r.calls, [("turn/interrupt", {"threadId": "t", "turnId": "u"})]
-        )
+        self.assertEqual(r.calls, [("turn/interrupt", {"threadId": "t", "turnId": "u"})])
 
 
 if __name__ == "__main__":

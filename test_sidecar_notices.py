@@ -51,8 +51,7 @@ class NoticesTest(unittest.TestCase):
             root = Path(directory)
             files = {
                 "onnxruntime/LICENSE": b"full MIT grant\n",
-                "onnxruntime/ThirdPartyNotices.txt": b"complete third-party terms\n"
-                * 100,
+                "onnxruntime/ThirdPartyNotices.txt": b"complete third-party terms\n" * 100,
                 "onnxruntime-1.31.1.dist-info/licenses/NOTICE": b"another notice\n",
             }
             for name, raw in files.items():
@@ -69,17 +68,11 @@ class NoticesTest(unittest.TestCase):
                 def locate_file(self, name):
                     return root / name
 
-            with patch.object(
-                module.metadata, "distribution", return_value=Distribution()
-            ):
-                rows = module.collect_packages(
-                    root / "out", {"onnxruntime": "1.31.1"}, {}
-                )
+            with patch.object(module.metadata, "distribution", return_value=Distribution()):
+                rows = module.collect_packages(root / "out", {"onnxruntime": "1.31.1"}, {})
             self.assertEqual(len(rows), len(files))
             for row in rows:
-                self.assertEqual(
-                    (root / "out" / row["file"]).read_bytes(), files[row["source"]]
-                )
+                self.assertEqual((root / "out" / row["file"]).read_bytes(), files[row["source"]])
                 self.assertEqual(row["version"], "1.31.1")
                 self.assertEqual(row["bytes"], len(files[row["source"]]))
 
@@ -120,9 +113,7 @@ class NoticesTest(unittest.TestCase):
             library.write_bytes(b"native library bytes")
             (formula / "LICENSE.txt").write_bytes(b"complete Apache license")
             (formula / "AUTHORS.md").write_bytes(b"actual attribution")
-            rows = module.collect_macos_libraries(
-                [("libcrypto.3.dylib", str(library), "BINARY")], root / "out"
-            )
+            rows = module.collect_macos_libraries([("libcrypto.3.dylib", str(library), "BINARY")], root / "out")
             self.assertEqual(rows[0]["version"], "3.5.0")
             self.assertEqual(len(rows[0]["notices"]), 2)
             self.assertEqual(
@@ -167,22 +158,16 @@ class NoticesTest(unittest.TestCase):
             version = "0.23.3"
             files = []  # noqa: RUF012 - This fixture intentionally shares class data.
 
-        config = json.loads(
-            (ROOT / "desktop/licenses/sidecar-notices.lock.json").read_text()
-        )
+        config = json.loads((ROOT / "desktop/licenses/sidecar-notices.lock.json").read_text())
         with (
             tempfile.TemporaryDirectory() as directory,
             patch.object(module.metadata, "distribution", return_value=Distribution()),
         ):
-            rows = module.collect_packages(
-                Path(directory), {"tokenizers": "0.23.3"}, config
-            )
+            rows = module.collect_packages(Path(directory), {"tokenizers": "0.23.3"}, config)
             self.assertEqual(rows[0]["sha256"], config["tokenizers"]["sha256"])
             config["tokenizers"]["sha256"] = "0" * 64
             with self.assertRaisesRegex(ValueError, "integrity"):
-                module.collect_packages(
-                    Path(directory), {"tokenizers": "0.23.3"}, config
-                )
+                module.collect_packages(Path(directory), {"tokenizers": "0.23.3"}, config)
 
     def test_product_sources_agree_on_version(self):
         desktop = ROOT / "desktop"
@@ -196,9 +181,7 @@ class NoticesTest(unittest.TestCase):
         self.assertEqual(lock["version"], version)
         self.assertEqual(lock["packages"][""]["version"], version)
         self.assertEqual(
-            tomllib.loads((desktop / "src-tauri/Cargo.toml").read_text())["package"][
-                "version"
-            ],
+            tomllib.loads((desktop / "src-tauri/Cargo.toml").read_text())["package"]["version"],
             version,
         )
         cargo = tomllib.loads((desktop / "src-tauri/Cargo.lock").read_text())
@@ -206,6 +189,7 @@ class NoticesTest(unittest.TestCase):
             next(p for p in cargo["package"] if p["name"] == "omr-desktop")["version"],
             version,
         )
+
 
 if __name__ == "__main__":
     unittest.main()

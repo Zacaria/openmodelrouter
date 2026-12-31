@@ -68,11 +68,7 @@ class TextStream:
             require(
                 not self.done_marker
                 and (
-                    (
-                        self.protocol == "chat"
-                        and self.reason == "stop"
-                        and not self.terminal
-                    )
+                    (self.protocol == "chat" and self.reason == "stop" and not self.terminal)
                     or (self.protocol == "responses" and self.terminal)
                 ),
                 "chat_incomplete",
@@ -95,9 +91,7 @@ class TextStream:
             for choice in choices:
                 require(choice.get("index", 0) == 0, "chat_incomplete")
                 delta = choice.get("delta", {})
-                require(
-                    self.reason is None or not delta.get("content"), "chat_incomplete"
-                )
+                require(self.reason is None or not delta.get("content"), "chat_incomplete")
                 require(not delta.get("refusal"), "chat_refused")
                 require(
                     not delta.get("tool_calls") and not delta.get("function_call"),
@@ -118,25 +112,19 @@ class TextStream:
             if kind == "response.incomplete":
                 raise ValueError(
                     "chat_length"
-                    if value.get("response", {})
-                    .get("incomplete_details", {})
-                    .get("reason")
-                    == "max_output_tokens"
+                    if value.get("response", {}).get("incomplete_details", {}).get("reason") == "max_output_tokens"
                     else "chat_incomplete"
                 )
             item = value.get("item", {})
             require(item.get("type") != "function_call", "chat_tools")
             if kind == "response.output_item.done":
-                require(
-                    item.get("status", "completed") == "completed", "chat_incomplete"
-                )
+                require(item.get("status", "completed") == "completed", "chat_incomplete")
             if kind == "response.output_text.delta":
                 text = value.get("delta")
             if kind == "response.completed":
                 response = value.get("response", {})
                 require(
-                    response.get("status") == "completed"
-                    and response.get("incomplete_details") is None,
+                    response.get("status") == "completed" and response.get("incomplete_details") is None,
                     "chat_incomplete",
                 )
                 for output in response.get("output", []):
@@ -146,20 +134,14 @@ class TextStream:
                     )
                     require(output.get("type") != "function_call", "chat_tools")
                     require(
-                        not any(
-                            part.get("type") == "refusal"
-                            for part in output.get("content", [])
-                        ),
+                        not any(part.get("type") == "refusal" for part in output.get("content", [])),
                         "chat_refused",
                     )
                 self.terminal = True
         else:
             block = value.get("content_block", {})
             require(block.get("type") != "tool_use", "chat_tools")
-            if (
-                kind == "content_block_delta"
-                and value.get("delta", {}).get("type") == "text_delta"
-            ):
+            if kind == "content_block_delta" and value.get("delta", {}).get("type") == "text_delta":
                 text = value["delta"].get("text")
             if kind == "message_delta":
                 self.reason = value.get("delta", {}).get("stop_reason")
@@ -220,26 +202,15 @@ class ChatService:
         id_ = identifier(request.get("id"))
         with self.lock:
             if command == "chat_start":
-                require(
-                    set(request)
-                    == {"command", "id", "session", "model", "revision", "messages"}
-                )
+                require(set(request) == {"command", "id", "session", "model", "revision", "messages"})
                 identifier(request["session"])
                 require(self.job is None or self.job.done.is_set(), "chat_busy")
                 messages = request["messages"]
                 require(isinstance(messages, list) and 0 < len(messages) <= 64)
                 for index, message in enumerate(messages):
-                    require(
-                        isinstance(message, dict)
-                        and set(message) == {"role", "content"}
-                    )
-                    require(
-                        message["role"] == ("user" if index % 2 == 0 else "assistant")
-                    )
-                    require(
-                        isinstance(message["content"], str)
-                        and bool(message["content"].strip())
-                    )
+                    require(isinstance(message, dict) and set(message) == {"role", "content"})
+                    require(message["role"] == ("user" if index % 2 == 0 else "assistant"))
+                    require(isinstance(message["content"], str) and bool(message["content"].strip()))
                 require(len(messages) % 2 == 1)
                 require(
                     len(json.dumps(messages, ensure_ascii=False).encode()) <= MAX_INPUT,
@@ -248,38 +219,26 @@ class ChatService:
                 with self.runtime.lock:
                     require(not self.runtime.stopping, "engine_unavailable")
                     require(
-                        type(request["revision"]) is int
-                        and request["revision"] == self.runtime.revision,
+                        type(request["revision"]) is int and request["revision"] == self.runtime.revision,
                         "chat_route_changed",
                     )
                     require(isinstance(request["model"], str))
                     virtual = request["model"] in {f"omr/{p}" for p in PROFILES}
                     require(
-                        not virtual
-                        or bool((self.runtime.config["decider"] or {}).get("consent")),
+                        not virtual or bool((self.runtime.config["decider"] or {}).get("consent")),
                         "chat_route_changed",
                     )
-                    models = [
-                        m
-                        for route, _c, m in self.runtime.routes()
-                        if virtual or route == request["model"]
-                    ]
+                    models = [m for route, _c, m in self.runtime.routes() if virtual or route == request["model"]]
                     require(bool(models), "chat_route_changed")
                     protocol = next(
-                        (
-                            p
-                            for p in ("chat", "responses", "anthropic")
-                            if any(p in m["protocols"] for m in models)
-                        ),
+                        (p for p in ("chat", "responses", "anthropic") if any(p in m["protocols"] for m in models)),
                         None,
                     )
                     require(protocol is not None, "incompatible_protocol")
                     model = None if virtual else models[0]["upstream"]
                 job = Job(request)
                 self.job = job
-                job.thread = threading.Thread(
-                    target=self._run, args=(job, request, protocol, model), daemon=True
-                )
+                job.thread = threading.Thread(target=self._run, args=(job, request, protocol, model), daemon=True)
                 job.thread.start()
                 return True
             require(set(request) == {"command", "id"})
@@ -315,11 +274,7 @@ class ChatService:
         while time.monotonic() < deadline:
             with self.runtime.lock:
                 row = next(
-                    (
-                        r
-                        for r in reversed(self.runtime.rows)
-                        if r.get("request_id") == request_id
-                    ),
+                    (r for r in reversed(self.runtime.rows) if r.get("request_id") == request_id),
                     None,
                 )
                 if row:
@@ -339,9 +294,7 @@ class ChatService:
         return None
 
     def _run(self, job, request, protocol, model):
-        client = http.client.HTTPConnection(
-            "127.0.0.1", self.runtime.port, timeout=TIMEOUT
-        )
+        client = http.client.HTTPConnection("127.0.0.1", self.runtime.port, timeout=TIMEOUT)
         monitor_done = threading.Event()
 
         def watch():
@@ -372,9 +325,7 @@ class ChatService:
             }[protocol]
             if protocol == "responses":
                 payload.update(
-                    input=[
-                        {"role": m["role"], "content": m["content"]} for m in messages
-                    ],
+                    input=[{"role": m["role"], "content": m["content"]} for m in messages],
                     max_output_tokens=4096,
                 )
             else:
@@ -472,9 +423,7 @@ class ChatService:
                     error = "chat_identity"
                 elif receipt["status"] != "completed":
                     error = "chat_incomplete"
-            event: dict = (
-                {"type": "error", "code": error} if error else {"type": "finish"}
-            )
+            event: dict = {"type": "error", "code": error} if error else {"type": "finish"}
             event.update(receipt=receipt, http_status=status)
             with job.lock:
                 job.events.append(event)

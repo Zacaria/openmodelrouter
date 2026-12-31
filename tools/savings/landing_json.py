@@ -1,4 +1,5 @@
 """Generate the public, task-level Terminal-Bench results from the source run."""
+
 import json
 import sys
 from pathlib import Path
@@ -21,10 +22,7 @@ for name, model in (("sol", "gpt-6.1-sol"), ("omr", "omr/economy")):
         "model": model,
         "solved": results.measure(arm, "solved"),
         "usd": round(results.measure(arm, "usd"), 6),
-        "tasks": [
-            {key: task[key] for key in ("task", "solved", "usd")}
-            for task in arm
-        ],
+        "tasks": [{key: task[key] for key in ("task", "solved", "usd")} for task in arm],
     }
 (ROOT / "site/assets/savings/terminal-bench-2.0-2026-11-18.json").write_text(
     json.dumps(result, ensure_ascii=False, indent=2) + "\n"
