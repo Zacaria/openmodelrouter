@@ -1108,12 +1108,15 @@ class Runtime:
                     if self.classifier is None and (config["decider"] is None or not config["decider"]["consent"]):
                         raise ValueError("decider_not_configured")
                     candidates = [{"id": m["id"], "quality": m["quality"]} for _, _, m in routes]
-                    source_messages = data.get("messages", data.get("input"))
+                    decision_source = omr.decision_data(data, protocol)
+                    source_messages = decision_source.get("messages", decision_source.get("input"))
                     users = (
                         [m for m in source_messages if isinstance(m, dict) and m.get("role") == "user"]
                         if isinstance(source_messages, list)
                         else []
                     )
+                    if decision_source is not data and users and users[-1].get("content") in ("", []):
+                        raise ValueError("unsupported_decision_context")
                     latest_image = bool(users and contains_image(users[-1].get("content")))
                     decider = config.get("decider") or {}
                     allow_previous = decider.get("protocol") != "jev" or decider.get("conversation") is True
@@ -1122,7 +1125,7 @@ class Runtime:
                         if latest_image
                         else None
                     )
-                    decision_data = redact_images(data) if has_image else data
+                    decision_data = redact_images(decision_source) if has_image else decision_source
                     if latest_image and image_text is not None:
                         # Send only the evaluable text, never an image or its URL to a decider.
                         decision_data = {"messages": [{"role": "user", "content": image_text}]}
@@ -1130,7 +1133,9 @@ class Runtime:
                     decider = config.get("decider") or {}
                     allow_earlier = decider.get("protocol") != "jev" or decider.get("conversation") is True
                     context["earlier"] = (
-                        desktop_managed.earlier_messages(data, config["conversation_messages"]) if allow_earlier else []
+                        desktop_managed.earlier_messages(decision_source, config["conversation_messages"])
+                        if allow_earlier
+                        else []
                     )
                     row["context"] = info
                     try:

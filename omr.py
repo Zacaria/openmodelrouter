@@ -282,6 +282,85 @@ def trim_tool_outputs(data, threshold):
     return data, counts
 
 
+# Claude Code appends complete system-reminder blocks to user text. Match
+# standalone marker blocks, not inline references or incomplete/nested markup.
+_REMINDER_MARKERS = re.compile(
+    r"(?m)(?P<standalone_open>^[ \t]*<system-reminder>)|(?P<open><system-reminder>)"
+    r"|(?P<standalone_close></system-reminder>[ \t]*(?=\r?$))|(?P<close></system-reminder>)"
+)
+
+
+def without_system_reminders(text):
+    parts, end = [], 0
+    depth, start, eligible = 0, 0, False
+    for marker in _REMINDER_MARKERS.finditer(text):
+        if marker.lastgroup in ("standalone_open", "open"):
+            if depth:
+                eligible = False
+            else:
+                start = marker.start()
+                eligible = marker.lastgroup == "standalone_open"
+            depth += 1
+        elif not depth:
+            # Unbalanced markup: do not discard any potentially user-authored text.
+            return text
+        else:
+            if marker.lastgroup != "standalone_close":
+                eligible = False
+            depth -= 1
+            if depth == 0 and eligible:
+                parts.append(text[end:start])
+                end = marker.end()
+    if depth or not end:
+        return text
+    return ("".join(parts) + text[end:]).strip()
+
+
+def decision_data(data, protocol):
+    """Return a routing-only Anthropic request copy; never edit provider data.
+
+    A manually typed standalone reminder is indistinguishable from harness
+    markup and is excluded from scoring too. Inline references stay intact.
+    """
+    messages = data.get("messages")
+    if protocol != "anthropic" or not isinstance(messages, list):
+        return data
+    result, changed = [], False
+    for message in messages:
+        if not isinstance(message, dict) or message.get("role") != "user":
+            result.append(message)
+            continue
+        content = message.get("content")
+        cleaned = content
+        if isinstance(content, str):
+            cleaned = without_system_reminders(content)
+        elif isinstance(content, list):
+            cleaned = []
+            for block in content:
+                if not isinstance(block, dict) or block.get("type") != "text" or not isinstance(block.get("text"), str):
+                    cleaned.append(block)
+                    continue
+                text = without_system_reminders(block["text"])
+                if text == block["text"]:
+                    cleaned.append(block)
+                elif text:
+                    cleaned.append(dict(block, text=text))
+            # If removal leaves only whitespace text blocks, there is no task.
+            if cleaned != content and all(
+                isinstance(b, dict)
+                and b.get("type") == "text"
+                and isinstance(b.get("text"), str)
+                and not b["text"].strip()
+                for b in cleaned
+            ):
+                cleaned = []
+        if cleaned != content:
+            message = dict(message, content=cleaned)
+            changed = True
+        result.append(message)
+    return dict(data, messages=result) if changed else data
+
+
 def first_prompt(data):
     messages = data.get("messages", data.get("input"))
     if isinstance(messages, str):
@@ -1040,7 +1119,7 @@ def handler(config, desktop=None):
                         if decision["type"] == "fixed":
                             selected = config["default_route"]
                         elif decision["type"] == "command":
-                            prompt = first_prompt(data)
+                            prompt = first_prompt(decision_data(data, PATHS.get(parsed.path)))
                             command_pending = True
                             result = command_decision(decision, prompt, stopped, started + timeout)
                             selected = result["route"]
@@ -1057,7 +1136,9 @@ def handler(config, desktop=None):
                             if not classifier_lock.acquire(timeout=remaining):
                                 raise TimeoutError()
                             try:
-                                result = classifier.route([first_prompt(data)])[0]
+                                result = classifier.route([first_prompt(decision_data(data, PATHS.get(parsed.path)))])[
+                                    0
+                                ]
                             finally:
                                 classifier_lock.release()
                             score = result["complexity_score"]
