@@ -11,7 +11,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-
 BENCH = Path(__file__).resolve().parent / 'bench' / 'hermes-mirror'
 
 
@@ -139,12 +138,12 @@ class TestFixtureAndSpecs(unittest.TestCase):
     def test_fixture_baseline_passes_and_hidden_checks_fail(self):
         repo = BENCH / 'repo'
         base = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests'],
-                              cwd=repo, capture_output=True, text=True)
+                              cwd=repo, capture_output=True, text=True, check=False)
         self.assertEqual(base.returncode, 0, base.stderr)
         env = {**os.environ, 'PYTHONPATH': f'{repo}:{BENCH}', 'PYTHONDONTWRITEBYTECODE': '1'}
         for suite in ('TestTarifs', 'TestRoutage', 'TestJournal'):
             res = subprocess.run([sys.executable, '-B', '-m', 'unittest', f'checks.{suite}'],
-                                 cwd=repo, env=env, capture_output=True, text=True)
+                                 cwd=repo, env=env, capture_output=True, text=True, check=False)
             self.assertNotEqual(res.returncode, 0, f'{suite} should fail on unfixed fixture')
 
     def test_diagnostics_verbose_and_deterministic(self):

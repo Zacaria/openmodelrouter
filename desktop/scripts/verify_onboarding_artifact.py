@@ -4,13 +4,14 @@ Run with the build interpreter (PyInstaller installed) after native qualificatio
 Absolute co_filename paths are normalized; all other code metadata is compared.
 """
 
-from pathlib import Path
 import hashlib
 import importlib.metadata
 import json
 import marshal
 import platform
 import types
+from pathlib import Path
+
 from PyInstaller.archive.readers import CArchiveReader
 
 root = Path(__file__).resolve().parents[2]

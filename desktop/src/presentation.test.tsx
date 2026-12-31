@@ -13,7 +13,7 @@ import { version } from "../package.json";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-export const config: Config = {
+const config: Config = {
   connections: [],
   reevaluate: true,
   context_tokens: 4000,

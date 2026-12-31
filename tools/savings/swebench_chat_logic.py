@@ -130,7 +130,7 @@ def events(jsonl):
 
 
 def ran_tests(jsonl):
-    return any(e.get('type') == 'item.completed' and e.get('item', {}).get('type') == 'command_execution' and re.search(r'pytest|runtests|unittest|tox|bin/test|manage\.py\s+test|sympy.*test|make\s+test', e['item'].get('command', ''), re.I) for e in events(jsonl))
+    return any(e.get('type') == 'item.completed' and e.get('item', {}).get('type') == 'command_execution' and re.search(r'pytest|runtests|unittest|tox|bin/test|manage\.py\s+test|sympy.*test|make\s+test', e['item'].get('command', ''), re.IGNORECASE) for e in events(jsonl))
 
 
 def last_message(jsonl):
@@ -142,7 +142,7 @@ def thread_id(jsonl):
 
 
 def attribute(receipts, steps):
-    parse = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00'))
+    parse = lambda s: datetime.fromisoformat(s)
     result = [[] for _ in steps]
     for receipt in receipts:
         try:

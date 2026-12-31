@@ -1,9 +1,9 @@
 import json
-import types
-from unittest import mock
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools import hermes_omr
 

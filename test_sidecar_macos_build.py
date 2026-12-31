@@ -3,12 +3,12 @@
 import importlib.util
 import json
 import os
-from pathlib import Path
 import runpy
 import subprocess
 import sys
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parent
@@ -35,7 +35,7 @@ class MacOSBuildTest(unittest.TestCase):
                 raise StopBeforeBridge
             return subprocess.CompletedProcess(command, 0)
 
-        with (
+        with (  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             patch.dict(
                 sys.modules,
                 {
@@ -120,7 +120,7 @@ console.log(JSON.stringify([
             ["node", "--input-type=module", "-e", code],
             cwd=ROOT,
             capture_output=True,
-            text=True,
+            text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         targets = json.loads(result.stdout)

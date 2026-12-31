@@ -2,13 +2,13 @@
 
 import io
 import json
-import subprocess
 import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
 from pathlib import Path
+from unittest.mock import patch
+
 import desktop_subscriptions as subscriptions
 
 CREDENTIALS = {
@@ -45,11 +45,11 @@ class Subscriptions(unittest.TestCase):
                 outcomes = []
                 fresh = None
 
-                def adapter(secret):
+                def adapter(secret, release=release):
                     self.assertTrue(release.wait(2))
                     return "rotated-" + secret
 
-                def waiter():
+                def waiter(outcomes=outcomes, queue=queue):
                     try:
                         queue.wait("account", None, time.monotonic() + 2)
                         outcomes.append("done")
@@ -373,7 +373,7 @@ class Routing(unittest.TestCase):
         import desktop_portal
 
         scope = {"__name__": "offline_fixture"}
-        exec(desktop_portal.PORTAL_HOST, scope)
+        exec(desktop_portal.PORTAL_HOST, scope)  # noqa: S102 - Exercise the repository-owned portal host fixture.
         permit = scope["permit"]
 
         class Headers(dict):
@@ -479,8 +479,9 @@ class Routing(unittest.TestCase):
             self.assertEqual(runtime.subscription_refresh.pending(), [])
 
     def test_portal_shutdown_never_signals_an_exited_child_process_group(self):
-        from desktop_portal import PortalConnector
         from unittest.mock import Mock
+
+        from desktop_portal import PortalConnector
 
         with tempfile.TemporaryDirectory() as folder:
             portal = PortalConnector(folder)

@@ -34,9 +34,10 @@ describe("shared form rendering", () => {
   });
   it("associates hints as descriptions without including them in labels", () => {
     for (const control of [
-      <Input aria-describedby="existing" />,
-      <textarea aria-describedby="existing" />,
+      <Input key="input" aria-describedby="existing" />,
+      <textarea key="textarea" aria-describedby="existing" />,
       <Select
+        key="select"
         aria-describedby="existing"
         value="a"
         onValueChange={() => {}}

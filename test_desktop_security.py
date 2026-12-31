@@ -1,14 +1,15 @@
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
+
+from desktop_engine import Runtime, decision_context, default_config
 from test_desktop import connection
-from desktop_engine import Runtime, default_config, decision_context
 
 
 class DesktopBoundariesTest(unittest.TestCase):
@@ -20,7 +21,7 @@ class DesktopBoundariesTest(unittest.TestCase):
                 "-c",
                 "from desktop_engine import validate_config,default_config; c=default_config(); c['secret']='canary'; validate_config(c)",
             ],
-            capture_output=True,
+            capture_output=True, check=False,
         )
         self.assertNotEqual(result.returncode, 0)
 
@@ -144,8 +145,8 @@ class DesktopBoundariesTest(unittest.TestCase):
             self.assertNotIn("private-", Path(d, "receipts.jsonl").read_text())
 
     def test_frozen_engine_requires_and_uses_bundled_certificate_roots(self):
-        import ssl
         import shutil
+        import ssl
         from unittest.mock import patch
 
         with tempfile.TemporaryDirectory() as d:

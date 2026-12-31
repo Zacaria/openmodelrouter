@@ -1,15 +1,15 @@
 """Unauthenticated Token Ledger lookups and the desktop price cache."""
 
 import http.client
+import ipaddress
 import json
 import math
 import re
 import ssl
 import threading
 import time
-from urllib.parse import urlencode, urlsplit
-import ipaddress
 from pathlib import Path
+from urllib.parse import urlencode, urlsplit
 
 HOST = "token-ledger.havesomecode.io"
 TIMEOUT = 8
@@ -85,7 +85,7 @@ def search(term, context=None):
     _input(term, 100)
     data = _get("/api/v1/models", {"search": term}, context)
     if not isinstance(data, dict):
-        raise ValueError("price_unavailable")
+        raise ValueError("price_unavailable")  # noqa: TRY004 - malformed prices use the ValueError contract
     count, models, stale = data.get("count"), data.get("models"), data.get("stale")
     if (
         type(count) is not int
@@ -151,7 +151,7 @@ def offers(model, context=None):
     result = []
     for row in data["offers"]:
         if not isinstance(row, dict):
-            raise ValueError("price_unavailable")
+            raise ValueError("price_unavailable")  # noqa: TRY004 - malformed offers use the ValueError contract
         if any(not _price(row.get(k)) for k in ("input", "output")):
             continue
         if (
@@ -218,7 +218,7 @@ class PriceCache:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             entries = data["entries"]
             if not isinstance(entries, dict):
-                raise ValueError()
+                raise ValueError()  # noqa: TRY004 - invalid cache data follows the ValueError recovery path
             for key, entry in entries.items():
                 if (
                     not isinstance(key, str)

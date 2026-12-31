@@ -1,9 +1,10 @@
 import unittest
 from datetime import datetime
 from decimal import Decimal
-from colis.pricing import quote_parcel
-from colis.routing import select_carrier, pickup_date
+
 from colis.ledger import reconcile_scans
+from colis.pricing import quote_parcel
+from colis.routing import pickup_date, select_carrier
 
 
 class TestBaseline(unittest.TestCase):

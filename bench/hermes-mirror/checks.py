@@ -7,9 +7,14 @@ from decimal import Decimal
 from pathlib import Path
 
 import colis
-from colis.pricing import billable_weight_kg, quote_parcel, volumetric_weight_kg
-from colis.routing import estimate_delivery_date, next_business_day, pickup_date, select_carrier
 from colis.ledger import reconcile_scans
+from colis.pricing import billable_weight_kg, quote_parcel, volumetric_weight_kg
+from colis.routing import (
+    estimate_delivery_date,
+    next_business_day,
+    pickup_date,
+    select_carrier,
+)
 
 REPO = Path(colis.__file__).resolve().parent.parent
 
@@ -20,7 +25,7 @@ def diagnostic(name):
 
 class Baseline:
     def test_baseline(self):
-        run = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests'], cwd=REPO, capture_output=True, text=True)
+        run = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests'], cwd=REPO, capture_output=True, text=True, check=False)
         self.assertEqual(run.returncode, 0, run.stderr)
 
 

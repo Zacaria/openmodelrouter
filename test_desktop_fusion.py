@@ -89,7 +89,7 @@ class FusionTest(unittest.TestCase):
             with patch('desktop_fusion.load_policy', wraps=desktop_fusion.load_policy) as load:
                 Runtime(Path(d), 'k' * 48)
                 self.assertEqual(load.call_count, 1)
-            with patch('desktop_fusion.load_policy', side_effect=ValueError('invalid_fusion_policy')):
+            with patch('desktop_fusion.load_policy', side_effect=ValueError('invalid_fusion_policy')):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaisesRegex(ValueError, 'invalid_fusion_policy'):
                     Runtime(Path(d), 'k' * 48)
 

@@ -4,20 +4,20 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
-import ssl
 import signal
+import ssl
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from urllib.request import (
-    build_opener,
+    HTTPRedirectHandler,
+    HTTPSHandler,
     ProxyHandler,
     Request,
-    HTTPSHandler,
-    HTTPRedirectHandler,
+    build_opener,
 )
 
 from omr import S1D1_FILES as FILES
@@ -185,7 +185,7 @@ def worker(directory):
                 print(json.dumps(result, allow_nan=False), flush=True)
             except (KeyError, TypeError, ValueError):
                 print('{"error":"decision_context_rejected"}', flush=True)
-    except Exception:
+    except Exception:  # noqa: BLE001 - hide runtime details from IPC responses
         # No paths, provider output, prompts or environment in the IPC error.
         print('{"error":"managed_runtime_unavailable"}', flush=True)
         return 1
@@ -227,7 +227,7 @@ def download_worker(directory):
         download_files(directory, progress=progress)
         print('{"done":true}', flush=True)
         return 0
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - report sanitized download failures to the parent
         code = (
             "managed_integrity_failed"
             if str(error) == "managed_integrity_failed"
@@ -332,7 +332,7 @@ class ManagedModel:
                 self._download()
             else:
                 self._start()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - reap the worker and sanitize unexpected failures
             with self.lock:
                 self._reap()
                 self.status = "cancelled" if self.cancelled.is_set() else "error"

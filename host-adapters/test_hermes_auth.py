@@ -2,13 +2,13 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import omr
 from desktop_engine import Runtime, default_config
@@ -123,7 +123,7 @@ print(json.dumps({'key_base_associated': True, 'proxy_status': response.status, 
                 env=env,
                 capture_output=True,
                 text=True,
-                timeout=25,
+                timeout=25, check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(

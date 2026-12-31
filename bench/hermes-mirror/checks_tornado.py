@@ -34,5 +34,5 @@ class TestPickle(unittest.TestCase):
     def test_existing_tests(self):
         for module in ('web_test', 'simple_httpclient_test'):
             run = subprocess.run([sys.executable, '-B', '-m', 'tornado.test.runtests', f'tornado.test.{module}'],
-                                 cwd=REPO, capture_output=True, text=True)
+                                 cwd=REPO, capture_output=True, text=True, check=False)
             self.assertEqual(run.returncode, 0, run.stderr[-2000:])

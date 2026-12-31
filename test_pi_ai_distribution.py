@@ -1,13 +1,13 @@
 """Offline integrity tests for pi-ai distribution materials."""
 
 import hashlib
+import importlib.util
 import io
 import json
-import tarfile
-import importlib.util
 import os
-import subprocess
 import shutil
+import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -133,16 +133,15 @@ class DistributionTest(unittest.TestCase):
         dist = load_module()
 
         class Archive:
-            toc = {"libz.so.1": (0, 0, 0, 0, "b")}
+            toc = {"libz.so.1": (0, 0, 0, 0, "b")}  # noqa: RUF012 - This fixture intentionally shares class data.
 
             def extract(self, name):
                 return b"altered Debian library"
 
         with patch.object(
             dist, "strict_carchive_reader", return_value=lambda _: Archive()
-        ):
-            with self.assertRaisesRegex(ValueError, "origin integrity"):
-                dist.linux_libraries("unused")
+        ), self.assertRaisesRegex(ValueError, "origin integrity"):
+            dist.linux_libraries("unused")
 
     def test_duplicate_frozen_entries_are_rejected(self):
         import struct
@@ -419,7 +418,7 @@ class DistributionTest(unittest.TestCase):
             },
             capture_output=True,
             text=True,
-            timeout=60,
+            timeout=60, check=False,
         )
         self.assertNotEqual(
             result.returncode,

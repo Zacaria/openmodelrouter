@@ -1,4 +1,4 @@
-"""Choose models locally; Hermes calls the selected provider directly."""
+"""Choose models locally; Hermes calls the selected provider directly."""  # noqa: N999 - Hermes loads this hyphenated plugin name
 import copy
 import hashlib
 import importlib.util
@@ -11,7 +11,7 @@ import time
 import urllib.request
 import uuid
 from collections import OrderedDict
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone  # noqa: F401 - preserve module export
 from urllib.parse import urlsplit
 
 DEFAULT_URL = 'http://127.0.0.1:8767/v1/decide'
@@ -48,13 +48,13 @@ def register(ctx):
             config = os.path.expanduser(ctx.get_config('decide_config', '~/.local/share/omr/decide/decide.json'))
             directory = os.path.dirname(config)
             if not os.path.isdir(directory): return
-            row = {'kind': kind, 'ts': datetime.now(timezone.utc).isoformat(timespec='milliseconds'),
+            row = {'kind': kind, 'ts': datetime.now(UTC).isoformat(timespec='milliseconds'),
                    'session': str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + session_id)) if session_id else None, **fields}
             data = (json.dumps(row, ensure_ascii=False) + '\n').encode()
             fd = os.open(os.path.join(directory, 'usage.jsonl'), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
             try: os.write(fd, data)
             finally: os.close(fd)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - journaling must not interrupt routing
             pass  # The journal must never affect routing.
 
     def remember(store, key, value):
@@ -75,7 +75,7 @@ def register(ctx):
             emitter = getattr(ctx, 'emit_to_session', None)
             if emitter:
                 emitter(session_id, 'selection', payload)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - display failures must not interrupt routing
             pass  # A display failure must never affect routing.
         if ctx.get_config('log_selection', True) is not False and changed and model:
             logging.getLogger(__name__).info('OMR selected %s', model if effort is None else f'{model}; effort {effort}')
@@ -148,14 +148,14 @@ def register(ctx):
                             try: session = str(uuid.UUID(header))
                             except ValueError: session = str(uuid.uuid5(uuid.NAMESPACE_URL, 'omr-native-session:' + header))
                             turn['receipt_session'] = hashlib.sha256(session.encode()).hexdigest()[:16]
-                except Exception: pass
+                except Exception: pass  # noqa: BLE001, S110 - receipt metadata is optional
                 return None
             providers = {p.strip() for p in ctx.get_config('providers', DEFAULT_PROVIDERS).split(',') if p.strip()}
             if provider not in providers: return None
             if 'result' not in turn:
                 turn['result'] = None  # a failure also holds for the whole turn: no model change halfway
                 try: turn['result'] = decide(session_id, turn)
-                except Exception:
+                except Exception:  # noqa: BLE001 - any decision failure preserves the session model
                     journal('fallback', session_id)
                     logging.getLogger(__name__).warning('OMR decision unavailable; using session model')
                 result = turn['result']
@@ -219,7 +219,7 @@ def register(ctx):
             response = client.chat.completions.create(**kwargs)
         except InterruptedError:
             return next_call(request)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - provider failures fall back to the session model
             with lock:
                 turn['failed'] = True
                 result = turn['result']
@@ -238,7 +238,7 @@ def register(ctx):
             try:
                 from agent.aux_accounting import record_aux_usage
                 record_aux_usage(response, 'omr_chat', provider=cell['provider'])
-            except Exception: pass
+            except Exception: pass  # noqa: BLE001, S110 - accounting must not interrupt a response
             if usage is not None:
                 details = getattr(usage, 'prompt_tokens_details', None)
                 cached = getattr(details, 'cached_tokens', None)
@@ -247,7 +247,7 @@ def register(ctx):
                         input_tokens=prompt - cached if prompt is not None and cached is not None else prompt,
                         output_tokens=getattr(usage, 'completion_tokens', None), cache_read_tokens=cached, cache_write_tokens=None)
                 response.usage = None
-        except Exception: pass
+        except Exception: pass  # noqa: BLE001, S110 - usage metadata must not interrupt a response
         return response
 
     def post_request(session_id='', turn_id='', started_at=None, usage=None, **_):
@@ -285,7 +285,7 @@ def register(ctx):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0: return
                 time.sleep(min(0.1, remaining))
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - post-request telemetry is best effort
             pass
 
     ctx.register_hook('pre_llm_call', on_turn)

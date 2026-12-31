@@ -143,7 +143,7 @@ function registerLabel(ctx) {
   function chartSeries(data, metric) {
     if (metric === 'requests') {
       const totals = new Map();
-      (data.models || []).filter(x => x.model != null).forEach(x => totals.set(x.model, (totals.get(x.model) || 0) + x.requests));
+      (data.models || []).filter(x => x.model != null).forEach(x => { totals.set(x.model, (totals.get(x.model) || 0) + x.requests); });
       const names = [...totals].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 4);
       const known = b => names.reduce((sum, name) => sum + (b.models?.[name] || 0), 0);
       const rest = b => b.requests == null ? null : b.requests - known(b);
@@ -440,11 +440,11 @@ function Scope({id, children}) {
   useEffect(() => {
     const other = e => { if (e.detail !== tooltipId) close(); };
     const outside = e => { if (!root.current?.contains(e.target)) close(); };
-    const escape = e => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', escape);
+    const onEscape = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onEscape);
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('omr-scope-open', other);
-    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', escape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
+    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', onEscape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
   }, [tooltipId]);
   SDK.React.useLayoutEffect(() => {
     if (!open || !root.current || !tip.current) return;

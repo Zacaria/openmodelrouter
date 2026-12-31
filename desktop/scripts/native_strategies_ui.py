@@ -6,13 +6,13 @@ Run under an isolated HOME/XDG, dbus and Xvfb, with tauri-driver already running
 
 import json
 import os
-from pathlib import Path
 import time
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 if os.environ.get("OMR_NATIVE_REPLAY_CONSENT") != "1":
     raise SystemExit("Explicit synthetic native replay consent required")

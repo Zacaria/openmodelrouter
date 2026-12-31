@@ -11,6 +11,7 @@ import subprocess
 import threading
 from pathlib import Path
 from urllib.parse import urlsplit
+
 from desktop_managed import kill_worker
 
 # Executed by the installed Hermes interpreter, not the frozen sidecar's Python.
@@ -204,7 +205,7 @@ class PortalConnector:
         try:
             process.stdin.write(json.dumps(payload).encode() + b"\n")
             process.stdin.close()
-        except Exception:
+        except Exception:  # noqa: BLE001 - stop the child and sanitize IPC failures
             self.stop_child(action)
             raise ValueError("portal_unavailable") from None
         threading.Thread(
@@ -260,7 +261,7 @@ class PortalConnector:
                         return
                     self.accept_frame(action, json.loads(line))
             process.wait()
-        except Exception:
+        except Exception:  # noqa: BLE001 - kill and reap the child on any reader failure
             with self.lock:
                 if self.children.get(action) is process:
                     self.error = "portal_unavailable"

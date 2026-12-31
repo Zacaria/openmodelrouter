@@ -6,16 +6,16 @@ import ipaddress
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
-from urllib.request import build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
 
 DEFAULT_LADDER = [("gpt-6-luna", 1, "low", 0.10, 0.50), ("gpt-6.1-terra", 2, "medium", 1.0, 5.0), ("gpt-6.1-sol", 3, None, 2.0, 10.0)]
 DEFAULT_CUTS = (0.2, 0.625)
@@ -150,7 +150,7 @@ def _advertised_models(provider):
         try:
             from hermes_cli.models import provider_model_ids
             found = list(provider_model_ids(provider))
-        except Exception:
+        except Exception:  # noqa: BLE001 - unavailable model catalogue falls back to history
             found = []
         _MODELS[provider] = (now, found)
     return [m.replace('[1m]', '') for m in _MODELS[provider][1] if isinstance(m, str)]
@@ -224,7 +224,7 @@ def _timestamp(value):
     if not value or value in ('n/a', '0'):
         return None
     try:
-        return dt.datetime.strptime(value, '%a %Y-%m-%d %H:%M:%S %Z').replace(tzinfo=dt.timezone.utc).isoformat()
+        return dt.datetime.strptime(value, '%a %Y-%m-%d %H:%M:%S %Z').replace(tzinfo=dt.UTC).isoformat()
     except ValueError:
         return None
 
@@ -302,7 +302,7 @@ def _wait_worker():
             if not busy(plugin):
                 try:
                     _restart_and_probe(UNITS[1], plugin['proxy_url'])
-                except Exception:
+                except Exception:  # noqa: BLE001, S110 - background restart is best effort
                     pass
                 return
 
@@ -356,7 +356,7 @@ def _price(model):
             values = [float(entry[k] if isinstance(entry, dict) else getattr(entry, k)) for k in ('input_cost_per_million', 'output_cost_per_million')]
             if all(math.isfinite(x) and x >= 0 for x in values):
                 return values
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 - unavailable pricing falls back to known prices
         pass
     for row in DEFAULT_LADDER:
         if row[0] == model:
@@ -414,10 +414,10 @@ def save(section, rev, values):
             if _systemd_available():
                 try:
                     _restart_and_probe(UNITS[0], plugin['url'])
-                except Exception:
+                except Exception:  # noqa: BLE001 - restore previous settings after any restart failure
                     _atomic(path, old_bytes, mode)
                     try: restart(UNITS[0])
-                    except Exception: pass
+                    except Exception: pass  # noqa: BLE001, S110 - rollback restart is best effort
                     raise PanelError(502, 'restart_failed', 'Le redémarrage a échoué. Les réglages précédents ont été remis.') from None
             else: applied = False
         elif section == 'plugin':
@@ -440,7 +440,7 @@ def save(section, rev, values):
                 if not isinstance(row, dict) or set(row) != {'model'}: invalid()
                 if row['model'] != old['levels'][index]['model']:
                     # Visible historical/undo IDs are not evidence of Codex support.
-                    if isinstance(row['model'], str) and re.match(r'^(?:claude|gemini)(?:[-./]|$)', row['model'], re.I):
+                    if isinstance(row['model'], str) and re.match(r'^(?:claude|gemini)(?:[-./]|$)', row['model'], re.IGNORECASE):
                         invalid('Ce modèle appartient à un autre fournisseur et ne peut pas utiliser l’adaptateur Codex.')
                     advertised = _advertised_models('openai-codex')
                     if not advertised:
@@ -483,6 +483,6 @@ def apply_engine():
             raise PanelError(501, 'unsupported', 'Le moteur OMR est absent.')
         try:
             _restart_and_probe(UNITS[1], plugin['proxy_url'])
-        except Exception:
+        except Exception:  # noqa: BLE001 - translate restart failures into a panel error
             raise PanelError(502, 'restart_failed', 'Le redémarrage du moteur a échoué.') from None
         return {'section': 'engine', 'settings': settings(start_worker=False)['engine'], 'applied': True}

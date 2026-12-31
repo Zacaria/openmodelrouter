@@ -7,7 +7,7 @@ import json
 import math
 import re
 import statistics
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,7 +176,7 @@ def validate(folder):
             error(f'{label}: invalid solved')
         if row['started_at'] is not None:
             try:
-                dt = datetime.datetime.fromisoformat(row['started_at'].replace('Z', '+00:00'))
+                dt = datetime.datetime.fromisoformat(row['started_at'])
                 if dt.utcoffset() != datetime.timedelta(0):
                     raise ValueError()
             except (ValueError, TypeError, AttributeError):
@@ -340,12 +340,12 @@ def check(root=ROOT):
                     selected = [r for r in selected if _get(r, field) in (wanted if isinstance(wanted, list) else [wanted])]
                 declared = entry.get('gap', {})
                 if not isinstance(declared, dict):
-                    raise ValueError('invalid gap')
+                    raise ValueError('invalid gap')  # noqa: TRY004 -- malformed campaign data is reported as a value error
                 for name in declared.keys() - values.keys():
                     errors.append(f'{label}: gap {name} has no published value')
                 for name, value in values.items():
                     if not isinstance(value, str):
-                        raise ValueError(f'{name} value must be a string')
+                        raise ValueError(f'{name} value must be a string')  # noqa: TRY004 -- malformed campaign data is reported as a value error
                     needle = _normal(value)
                     if not re.search(r'(?<![\d.])' + re.escape(needle) + r'(?![\d.])', _normal(text)):
                         errors.append(f'{label}: {name} value absent from text')

@@ -15,7 +15,19 @@ engine (`tools/hermes_omr.py serve --port N --state DIR`). Both keep the profile
 Needs PyYAML, bwrap and a Hermes install. RUN holds copies of the logins: delete it after the report.
 Read every failure before counting it: a hidden test can contradict the card, or mock a name the code imports elsewhere.
 """
-import argparse, concurrent.futures as cf, json, os, re, shutil, signal, sqlite3, statistics, subprocess, sys, threading, time
+import argparse
+import concurrent.futures as cf
+import json
+import os
+import re
+import shutil
+import signal
+import sqlite3
+import statistics
+import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,7 +49,7 @@ MASKS = ('repos', '.ssh', '.config/gh', '.config/systemd', '.codex', '.aws', '.d
 
 def sh(cmd, cwd=None, timeout=900, env=None):
     try:
-        p = subprocess.run(cmd, shell=isinstance(cmd, str), cwd=cwd, env=env, capture_output=True, text=True, errors='replace', timeout=timeout)
+        p = subprocess.run(cmd, shell=isinstance(cmd, str), cwd=cwd, env=env, capture_output=True, text=True, errors='replace', timeout=timeout, check=False)
         return p.returncode, p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
         return 124, str(e.stdout or '')[-4000:] + '\ntimeout'
@@ -56,11 +68,11 @@ def parse(cmd, out):
     """{test: passed} from pytest -rA, node --test TAP or cargo test."""
     if 'pytest' in cmd:
         found = {m[2]: m[1] in ('PASSED', 'XFAIL', 'SKIPPED') for m in
-                 re.finditer(r'^(PASSED|FAILED|ERROR|XFAIL) (\S+?::.+?)(?: - .*)?$', out, re.M)}
+                 re.finditer(r'^(PASSED|FAILED|ERROR|XFAIL) (\S+?::.+?)(?: - .*)?$', out, re.MULTILINE)}
     elif cmd.startswith('node'):
-        found = {m[2].strip(): m[1] == 'ok' for m in re.finditer(r'^(ok|not ok) \d+ - (.*?)(?: # .*)?$', out, re.M)}
+        found = {m[2].strip(): m[1] == 'ok' for m in re.finditer(r'^(ok|not ok) \d+ - (.*?)(?: # .*)?$', out, re.MULTILINE)}
     else:
-        found = {m[1]: m[2] == 'ok' for m in re.finditer(r'^test (\S+) \.\.\. (ok|FAILED)$', out, re.M)}
+        found = {m[1]: m[2] == 'ok' for m in re.finditer(r'^test (\S+) \.\.\. (ok|FAILED)$', out, re.MULTILINE)}
     return found
 
 
@@ -94,7 +106,7 @@ def tool_env(run):
 
 def verify(case, tree, run):
     cmd = case['cmd'] + (' -rA' if 'pytest' in case['cmd'] else '')
-    code, out = sh(cmd, tree, 1200, bench_env(run))
+    _code, out = sh(cmd, tree, 1200, bench_env(run))
     return parse(case['cmd'], out), out
 
 
@@ -134,7 +146,7 @@ def validate(args):
         for f in [pool.submit(one, c) for c in cases(args)]:
             try:
                 f.result()
-            except Exception as e:  # one broken case must not hide the others
+            except Exception as e:  # noqa: BLE001 -- one broken case must not hide the others
                 print('INVALID', type(e).__name__, str(e)[:400], flush=True)
 
 
@@ -285,17 +297,17 @@ def quotas():
         env = {k: v for k, v in os.environ.items() if not k.startswith('ANTHROPIC_') and k not in ('CLAUDECODE', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC')}
         req = {'type': 'control_request', 'request_id': 'u', 'request': {'subtype': 'get_usage', 'skip_behaviors': True}}
         p = subprocess.run(['claude', '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--tools', '', '--setting-sources', '',
-                            '--strict-mcp-config', '--no-session-persistence'], input=json.dumps(req) + '\n', text=True, env=env, capture_output=True, timeout=90)
+                            '--strict-mcp-config', '--no-session-persistence'], input=json.dumps(req) + '\n', text=True, env=env, capture_output=True, timeout=90, check=False)
         for line in p.stdout.splitlines():
             d = json.loads(line)
             if d.get('type') == 'control_response':
                 out['claude_pct'] = max(x.get('percent_precise', x['percent']) for x in d['response']['response']['rate_limits']['limits'] if x['scope'] is None)
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 -- unknown Claude quota stops the run
         pass
     try:
-        d = json.loads(subprocess.run([sys.executable, '-I', str(HERE / 'quota.py')], capture_output=True, text=True, timeout=90).stdout)
+        d = json.loads(subprocess.run([sys.executable, '-I', str(HERE / 'quota.py')], capture_output=True, text=True, timeout=90, check=False).stdout)
         out.update(codex_pct=float(d['x-codex-secondary-used-percent']), credits=float(d['x-codex-credits-balance']))
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 -- unknown Codex quota stops the run
         pass
     return out
 
@@ -396,7 +408,7 @@ def drive(args):
             return
         try:
             row = trial(args, case, arm, n)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- isolate and report failures for each trial
             print('ERROR', path.stem, type(e).__name__, str(e)[:300], flush=True)
             return
         if row is None:

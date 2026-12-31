@@ -256,7 +256,7 @@ class DesktopAdapterTest(unittest.TestCase):
             env=env,
             text=True,
             capture_output=True,
-            timeout=35,
+            timeout=35, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("SYNTHETIC_OK", result.stdout)
@@ -292,7 +292,7 @@ class DesktopAdapterTest(unittest.TestCase):
             env=env,
             text=True,
             capture_output=True,
-            timeout=15,
+            timeout=15, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         models = json.loads(result.stdout)["data"]

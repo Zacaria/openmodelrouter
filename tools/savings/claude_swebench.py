@@ -31,7 +31,7 @@ LOCK = threading.Lock()
 
 
 def command(args, **kw):
-    return subprocess.run(args, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+    return subprocess.run(args, check=True, capture_output=True, **kw)
 
 
 def docker(*args, **kw):
@@ -76,7 +76,7 @@ def extract(image, work):
     try:
         docker('cp', f'{container}:/testbed', work)
     finally:
-        subprocess.run(['docker', 'rm', '-f', container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['docker', 'rm', '-f', container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     return command(['git', '-c', 'safe.directory=*', 'rev-parse', 'HEAD'], cwd=work, text=True).stdout.strip()
 
 
@@ -100,21 +100,21 @@ def verdict(image, tests, patch, timeout=3000):
                 docker('cp', patch, f'{name}:/tmp/agent.diff', timeout=120)
                 docker('exec', '-w', '/testbed', name, 'git', 'apply', '/tmp/agent.diff', timeout=120)
             try:
-                subprocess.run(['docker', 'exec', name, 'bash', '/tests/test.sh'], capture_output=True, timeout=timeout)
+                subprocess.run(['docker', 'exec', name, 'bash', '/tests/test.sh'], capture_output=True, timeout=timeout, check=False)
             except subprocess.TimeoutExpired:
                 # A patch that hangs the tests is a failure, not a trial to drop.
                 return False, 'tests timed out', round(time.monotonic() - start, 1)
             reward = docker('exec', name, 'cat', '/logs/verifier/reward.txt', timeout=60).stdout.decode().strip()
             report = docker('exec', name, 'cat', '/logs/verifier/report.json', timeout=60).stdout
             if not isinstance(json.loads(report), dict):
-                raise ValueError('invalid verifier report')
+                raise ValueError('invalid verifier report')  # noqa: TRY004 -- malformed verifier output is a value error
             if reward not in ('0', '0.0', '1', '1.0'):
                 raise ValueError('invalid reward')
             return float(reward) == 1, None, round(time.monotonic() - start, 1)
         except (subprocess.SubprocessError, OSError, ValueError) as exc:
             error = type(exc).__name__
         finally:
-            subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     return None, error, round(time.monotonic() - start, 1)
 
 
@@ -137,7 +137,7 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper, direct=
         env = direct.direct_env() if direct else c.child_env(port, session)
         env.update(OMR_BENCH_CONTAINER=name, CLAUDE_CODE_SHELL_PREFIX=str(wrapper),
                    CLAUDE_CODE_DISABLE_IN_PROCESS_SHELL_READS='1', TMPDIR=str(tmp), CLAUDE_CODE_TMPDIR=str(tmp))
-        started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        started = datetime.datetime.now(datetime.UTC).isoformat()
         t0 = time.monotonic()
         cmd = direct.claude_command(arm, prompt) if direct else ['claude', '-p', prompt, '--model', 'open-model-router', '--safe-mode',
                                  '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json',
@@ -163,10 +163,10 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper, direct=
         except (ValueError, KeyError, TypeError):
             data = {}
         usage = data.get('modelUsage') or {}
-        row = dict(task=task.name, group=group, arm=arm, series=series, session=session, agent=agent,
-                   seconds=seconds, started=started, turns=data.get('num_turns'), cost_reported=data.get('total_cost_usd'),
-                   cache_write_1h=sum(v.get('cacheCreationEphemeral1hInputTokens', 0) or 0 for v in usage.values()),
-                   cache_write_5m=sum(v.get('cacheCreationEphemeral5mInputTokens', 0) or 0 for v in usage.values()))
+        row = {'task': task.name, 'group': group, 'arm': arm, 'series': series, 'session': session, 'agent': agent,
+                   'seconds': seconds, 'started': started, 'turns': data.get('num_turns'), 'cost_reported': data.get('total_cost_usd'),
+                   'cache_write_1h': sum(v.get('cacheCreationEphemeral1hInputTokens', 0) or 0 for v in usage.values()),
+                   'cache_write_5m': sum(v.get('cacheCreationEphemeral5mInputTokens', 0) or 0 for v in usage.values())}
         collect(work, base, patch)
         row['patch_bytes'] = patch.stat().st_size
         receipts = [r for r in c.read_rows(root / f'receipts-{arm}.jsonl') if r.get('session') == session] if not direct else []
@@ -179,7 +179,7 @@ def trial(root, task, group, image, arm, series, port, timeout, wrapper, direct=
             row['passed'], row['verdict_error'], row['verify_seconds'] = verdict(image, task / 'tests', patch)
         return row
     finally:
-        subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         shutil.rmtree(workroot, ignore_errors=True)
 
 
@@ -215,7 +215,7 @@ def run(args, direct=None):
             try:
                 cached = quota()
                 last_quota = time.monotonic()
-                append(root / 'quota.jsonl', {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'percent': cached})
+                append(root / 'quota.jsonl', {'at': datetime.datetime.now(datetime.UTC).isoformat(), 'percent': cached})
             except (subprocess.SubprocessError, OSError, ValueError):
                 return 'Subscription quota unreadable'
         if cached >= args.stop_at:
@@ -237,9 +237,9 @@ def run(args, direct=None):
                     break
                 task = args.dataset.resolve() / name
                 image = 'omr-claude-bench:' + name.lower()
-                base = re.search(r'^FROM\s+(\S+)', (task / 'environment' / 'Dockerfile').read_text(), re.M | re.I)
+                base = re.search(r'^FROM\s+(\S+)', (task / 'environment' / 'Dockerfile').read_text(), re.MULTILINE | re.IGNORECASE)
                 exists = lambda ref: subprocess.run(['docker', 'image', 'inspect', ref], stdout=subprocess.DEVNULL,
-                                                    stderr=subprocess.DEVNULL).returncode == 0
+                                                    stderr=subprocess.DEVNULL, check=False).returncode == 0
                 if exists(image):
                     raise RuntimeError('Refusing to overwrite an existing task image')
                 base_existed = bool(base and exists(base.group(1)))
@@ -264,14 +264,14 @@ def run(args, direct=None):
                                 break
                             future = pool.submit(trial, root, task, group, image, arm, series, port, args.timeout, wrapper, direct)
                             pending.add(future)
-                            submitted[future] = dict(task=name, group=group, arm=arm, series=series)
+                            submitted[future] = {'task': name, 'group': group, 'arm': arm, 'series': series}
                         if not pending:
                             break
                         finished, pending = wait(pending, return_when=FIRST_COMPLETED)
                         for future in finished:
                             try:
                                 row = future.result()
-                            except Exception as exc:
+                            except Exception as exc:  # noqa: BLE001 -- record failed workers without losing other trials
                                 row = {**submitted[future], 'passed': None, 'verdict_error': type(exc).__name__}
                             append(root / ('runs.jsonl' if isinstance(row.get('passed'), bool) else 'aborted.jsonl'), row)
                             aborted = aborted + 1 if row.get('passed') is None else 0
@@ -281,9 +281,9 @@ def run(args, direct=None):
                         break
                 finally:
                     # No global prune: it could delete other workloads' images or build cache.
-                    subprocess.run(['docker', 'rmi', image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(['docker', 'rmi', image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
                     if base and not base_existed:
-                        subprocess.run(['docker', 'rmi', base.group(1)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        subprocess.run(['docker', 'rmi', base.group(1)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     finally:
         for proc, _ in gateways.values():
             c.stop_gateway(proc)
@@ -303,10 +303,10 @@ def summary(rows):
         counts.update(r['requests_by_model'])
         tokens.update(r['tokens'])
         tasks[r['task']].append(r['passed'])
-    return dict(trials=n, solved=solved, tasks_solved_every_series=sum(all(x) for x in tasks.values()),
-                usd=cost, mean_usd=cost / n if n else None, usd_per_solved=cost / solved if solved else None,
-                seconds=seconds, mean_seconds=seconds / n if n else None, requests=sum(counts.values()),
-                failed_requests=sum(r['failed_requests'] for r in rows), tokens=dict(tokens), requests_by_model=dict(counts))
+    return {'trials': n, 'solved': solved, 'tasks_solved_every_series': sum(all(x) for x in tasks.values()),
+                'usd': cost, 'mean_usd': cost / n if n else None, 'usd_per_solved': cost / solved if solved else None,
+                'seconds': seconds, 'mean_seconds': seconds / n if n else None, 'requests': sum(counts.values()),
+                'failed_requests': sum(r['failed_requests'] for r in rows), 'tokens': dict(tokens), 'requests_by_model': dict(counts)}
 
 
 def report(root):
@@ -318,7 +318,7 @@ def report(root):
             raise ValueError('Duplicate trial')
         cells[key][r['arm']] = r
     complete = {k: v for k, v in cells.items() if set(v) == set(ARMS) and all(isinstance(r.get('passed'), bool) for r in v.values())}
-    excluded = [dict(task=k[0], series=k[1]) for k in sorted(cells.keys() - complete.keys())]
+    excluded = [{'task': k[0], 'series': k[1]} for k in sorted(cells.keys() - complete.keys())]
     receipts = {a: defaultdict(list) for a in ARMS}
     for arm in ARMS:
         for r in c.read_rows(root / f'receipts-{arm}.jsonl'):
@@ -339,11 +339,11 @@ def report(root):
                 for k, field in c.TOKEN_FIELDS.items():
                     tokens[k] += usage.get(field, 0) or 0
                 counts[f"{model or 'unknown'} {receipt.get('effort_transmitted') or 'unknown'}"] += 1
-            processed.append(dict(task=task, series=series, arm=arm, group=row['group'], passed=row['passed'],
-                                  usd=cost, seconds=row['seconds'], turns=row.get('turns'), agent=row['agent'],
-                                  score=(rs[0].get('classification') or {}).get('complexity_score'),
-                                  requests_by_model=dict(counts), tokens=dict(tokens),
-                                  failed_requests=sum(r.get('status') != 'completed' for r in rs)))
+            processed.append({'task': task, 'series': series, 'arm': arm, 'group': row['group'], 'passed': row['passed'],
+                                  'usd': cost, 'seconds': row['seconds'], 'turns': row.get('turns'), 'agent': row['agent'],
+                                  'score': (rs[0].get('classification') or {}).get('complexity_score'),
+                                  'requests_by_model': dict(counts), 'tokens': dict(tokens),
+                                  'failed_requests': sum(r.get('status') != 'completed' for r in rs)})
     groups = ('all', 'easy', 'sol-only')
     def grouped(rs):
         return {g: {a: summary([r for r in rs if r['arm'] == a and (g == 'all' or r['group'] == g)])
@@ -362,10 +362,10 @@ def report(root):
         for r in selected:
             counts.update(r['requests_by_model'])
             tokens.update(r['tokens'])
-        escalated.append(dict(task=task, group=h['group'], passed=h['passed'] or o['passed'],
-                              usd=sum(r['usd'] for r in selected), seconds=sum(r['seconds'] for r in selected),
-                              requests_by_model=dict(counts), tokens=dict(tokens),
-                              failed_requests=sum(r['failed_requests'] for r in selected)))
+        escalated.append({'task': task, 'group': h['group'], 'passed': h['passed'] or o['passed'],
+                              'usd': sum(r['usd'] for r in selected), 'seconds': sum(r['seconds'] for r in selected),
+                              'requests_by_model': dict(counts), 'tokens': dict(tokens),
+                              'failed_requests': sum(r['failed_requests'] for r in selected)})
     quota_rows = c.read_rows(root / 'quota.jsonl')
     return {'date': datetime.date.today().isoformat(), 'claude_version': c.claude_version(),
             'prices_usd_per_million': c.PRICES, 'haiku_over_100000_prices': (0.50, 0.625, 1.0, 0.05, 2.50),

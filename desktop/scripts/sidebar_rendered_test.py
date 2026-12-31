@@ -13,8 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from desktop_engine import Runtime
 from playwright.async_api import async_playwright, expect
+
+from desktop_engine import Runtime
 
 
 async def main():

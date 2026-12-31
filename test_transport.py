@@ -3,14 +3,15 @@ import contextlib
 import http.client
 import json
 import select
-import tempfile
 import sys
-import uuid
+import tempfile
 import threading
 import time
 import unittest
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
 import omr
 
 
@@ -36,7 +37,7 @@ class TransportTests(unittest.TestCase):
             with self.subTest(extra=extra):
                 class Backend(BaseHTTPRequestHandler):
                     def log_message(self, *args): pass
-                    def do_POST(self):
+                    def do_POST(self, body=body, extra=extra):
                         self.rfile.read(int(self.headers['Content-Length']))
                         self.send_response(200)
                         self.send_header('Content-Type', 'application/json')
@@ -71,7 +72,7 @@ class TransportTests(unittest.TestCase):
             with self.subTest(with_length=with_length):
                 class Backend(BaseHTTPRequestHandler):
                     def log_message(self, *args): pass
-                    def do_POST(self):
+                    def do_POST(self, with_length=with_length):
                         self.rfile.read(int(self.headers['Content-Length']))
                         self.send_response(200)
                         self.send_header('Content-Type', 'application/json')

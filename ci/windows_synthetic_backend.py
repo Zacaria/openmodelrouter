@@ -51,7 +51,7 @@ class SyntheticBackend:
                     ):
                         raise ValueError("invalid model")
                     if not isinstance(data.get("messages"), list):
-                        raise ValueError("invalid messages")
+                        raise TypeError("invalid messages")
                 except (ValueError, KeyError, TypeError, UnicodeError):
                     self.respond(400, b"{}")
                     return

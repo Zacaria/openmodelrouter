@@ -2,12 +2,11 @@ import json
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from threading import Thread
 from pathlib import Path
+from threading import Thread
 
 import omr
 
@@ -53,7 +52,7 @@ class ConfigurationTest(unittest.TestCase):
                             encoding='utf-8')
             result = subprocess.run(
                 [sys.executable, '-B', omr.__file__, 'serve', '--config', str(path), '--port', '0'],
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10, check=False,
             )
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn('Traceback', result.stdout)

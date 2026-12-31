@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """One explicitly consented Jev decision, with no fallback or retry."""
 import argparse
 import http.client
@@ -90,7 +89,7 @@ def main():
             raise ValueError('input too large')
         result = decide(json.loads(raw), args.direct_route, args.reasoning_route, args.model, key)
         print(json.dumps(result, allow_nan=False))
-    except (Exception, RecursionError):
+    except (Exception, RecursionError):  # noqa: BLE001 - avoid exposing prompts or provider errors
         # Never echo prompts, keys, provider bodies or exception text.
         print('Jev decision failed', file=sys.stderr)
         return 1

@@ -70,17 +70,17 @@ class ClaudeSavingsTests(unittest.TestCase):
             rows = []
             for task in ("21-first", "22-second"):
                 for arm in ("opus", "omr"):
-                    rows.append(dict(series=1, arm=arm, task=task, session=arm+task,
-                                     passed=task != "22-second", agent="exit 0", seconds=2,
-                                     turns=1, cache_write_5m=0, cache_write_1h=0))
+                    rows.append({"series": 1, "arm": arm, "task": task, "session": arm+task,
+                                     "passed": task != "22-second", "agent": "exit 0", "seconds": 2,
+                                     "turns": 1, "cache_write_5m": 0, "cache_write_1h": 0})
             (root / "runs.jsonl").write_text(''.join(json.dumps(r)+'\n' for r in rows))
             for arm in ("opus", "omr"):
                 receipts = []
                 for task in ("21-first", "22-second"):
                     model = "claude-opus-5-6" if arm == "opus" or task == "22-second" else "claude-sonnet-5-6"
-                    receipts.append(dict(session=arm+task, model_observed=model, effort_transmitted="medium",
-                                         status="completed" if task == "21-first" else "error",
-                                         usage={"input_tokens": 1000000}, classification={"complexity_score": 0.5}))
+                    receipts.append({"session": arm+task, "model_observed": model, "effort_transmitted": "medium",
+                                         "status": "completed" if task == "21-first" else "error",
+                                         "usage": {"input_tokens": 1000000}, "classification": {"complexity_score": 0.5}})
                 (root / f"receipts-{arm}.jsonl").write_text(''.join(json.dumps(r)+'\n' for r in receipts))
             with patch.object(c, "claude_version", return_value="test"):
                 result = c.report(root)

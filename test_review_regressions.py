@@ -8,8 +8,9 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from test_transport import serve
+
 import omr
+from test_transport import serve
 
 
 class ReviewRegressions(unittest.TestCase):

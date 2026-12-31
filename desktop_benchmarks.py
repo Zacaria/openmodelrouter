@@ -6,11 +6,11 @@ import json
 import math
 import os
 import re
-import tempfile
-import time
-import ssl
 import socket
+import ssl
+import tempfile
 import threading
+import time
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -29,7 +29,7 @@ class Quota(Exception):
 
 def parse(payload, require_scores=True):
     if not isinstance(payload, dict):
-        raise ValueError("benchmark_invalid")
+        raise ValueError("benchmark_invalid")  # noqa: TRY004 - invalid payloads share the ValueError contract
     pagination = payload.get("pagination")
     if pagination is not None and (
         not isinstance(pagination, dict)
@@ -55,7 +55,7 @@ def parse(payload, require_scores=True):
     models, seen = [], set()
     for row in data:
         if not isinstance(row, dict):
-            raise ValueError("benchmark_invalid")
+            raise ValueError("benchmark_invalid")  # noqa: TRY004 - invalid rows share the ValueError contract
         slug, name = row.get("slug"), row.get("name")
         if (
             not isinstance(slug, str)
@@ -68,7 +68,7 @@ def parse(payload, require_scores=True):
         seen.add(slug)
         evaluations = row.get("evaluations") or {}
         if not isinstance(evaluations, dict):
-            raise ValueError("benchmark_invalid")
+            raise ValueError("benchmark_invalid")  # noqa: TRY004 - invalid evaluations share the ValueError contract
         score = evaluations.get("artificial_analysis_intelligence_index")
         if score is not None and (
             type(score) not in (int, float)

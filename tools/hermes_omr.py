@@ -11,7 +11,16 @@ check: for each profile, two real Hermes turns on that provider (a file-tool tur
        reads the engine receipts written meanwhile. Exit 0 only if both answers are right and every receipt of the
        run is a completed request of that profile. Wiring: USE-WITH-HERMES.md section 3.
 """
-import argparse, json, math, os, re, secrets, subprocess, sys, tempfile, time
+import argparse
+import json
+import math
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -52,7 +61,7 @@ def serve(args):
         key_file.write_text(secrets.token_urlsafe(36))
         key_file.chmod(0o600)
     sys.path.insert(0, str(HERE / "savings"))
-    import run as savings  # noqa: E402  (chdirs to the repo; the engine needs that)
+    import run as savings  # chdirs to the repo; the engine needs that
     ladder = [(row['model'], default[1], default[2], row['input_price'], row['output_price'])
               for row, default in zip(settings['levels'], savings.LADDER)] if settings else None
     _, server, model = savings.start("ladder", args.state, None, None, port=args.port, key=key_file.read_text().strip(),
@@ -70,7 +79,7 @@ def receipts(state):
 def hermes(query, args, model, cwd, resume=None):
     cmd = ["hermes", "chat", "-Q", "--provider", args.provider, "-m", model, "-t", "file", "--max-turns", "6",
            "-q", query] + (["--resume", resume] if resume else [])
-    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=args.timeout)
+    out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=args.timeout, check=False)
     session = re.search(r"session_id:\s*(\S+)", out.stdout + out.stderr)
     return out.stdout, session.group(1) if session else None
 
@@ -82,7 +91,7 @@ def check(args):
 
 def check_one(args, model):
     print(f"== {model}", flush=True)
-    word = "heron-%04d" % secrets.randbelow(10000)
+    word = f"heron-{secrets.randbelow(10000):04d}"
     before = len(receipts(args.state))
     with tempfile.TemporaryDirectory(prefix="omr-hermes-check-") as work:
         Path(work, "note.txt").write_text(f"secret-word: {word}\n")

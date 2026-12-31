@@ -42,6 +42,7 @@
               >FR</a
             >
           </nav>
+          <!-- biome-ignore lint/a11y/useAnchorContent: The icon link is named by aria-label. -->
           <a
             aria-label="GitHub"
             class="header-github"
@@ -66,6 +67,7 @@
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"></path></svg
             ><span>Télécharger</span></a
           ><button
+            type="button"
             aria-controls="mobile-nav"
             aria-expanded="false"
             aria-label="Ouvrir le menu"
@@ -115,6 +117,7 @@
                 Codex, vous gardez votre abonnement ChatGPT.
               </p>
               <div id="download">
+                <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
                 <div
                   aria-label="Téléchargement desktop"
                   class="download-panel"
@@ -141,6 +144,7 @@
                     </div>
                     <span class="build-tag"><!--version--></span>
                   </div>
+                  <!-- biome-ignore lint/a11y/useSemanticElements: A group avoids fieldset layout changes for these buttons. -->
                   <div
                     aria-label="Choisissez votre système"
                     class="os-tabs"
@@ -211,11 +215,13 @@
                       ><span>Linux</span>
                     </button>
                   </div>
+                  <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
                   <div aria-label="Architecture" class="package-options">
                     <span class="neutral-hint"
                       >Sélectionnez un système pour voir son paquet.</span
                     >
                   </div>
+                  <!-- biome-ignore lint/a11y/useValidAnchor: The disabled link receives its href after platform selection. -->
                   <a
                     aria-disabled="true"
                     class="primary download-cta"
@@ -309,9 +315,8 @@
               <span>Terminal macOS ou Linux</span
               ><button type="button" data-copy-command>Copier</button>
             </div>
-            <pre
-              tabindex="0"
-              aria-label="Terminal macOS ou Linux"
+            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex lint/a11y/useAriaPropsSupportedByRole: Keep the command keyboard-scrollable and named. -->
+            <pre tabindex="0" aria-label="Terminal macOS ou Linux"
             ><code id="claude-command">export ANTHROPIC_BASE_URL="http://127.0.0.1:PORT"
 export ANTHROPIC_AUTH_TOKEN="CLE_LOCALE"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="omr/economy"
@@ -622,6 +627,7 @@ claude --model omr/economy</code></pre>
           </div>
           <div class="availability-grid">
             <div>
+              <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
               <div
                 aria-label="Téléchargement desktop"
                 class="download-panel"
@@ -648,6 +654,7 @@ claude --model omr/economy</code></pre>
                   </div>
                   <span class="build-tag"><!--version--></span>
                 </div>
+                <!-- biome-ignore lint/a11y/useSemanticElements: A group avoids fieldset layout changes for these buttons. -->
                 <div
                   aria-label="Choisissez votre système"
                   class="os-tabs"
@@ -716,11 +723,13 @@ claude --model omr/economy</code></pre>
                     ><span>Linux</span>
                   </button>
                 </div>
-                <div aria-label="Architecture" class="package-options">
+                <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
+                  <div aria-label="Architecture" class="package-options">
                   <span class="neutral-hint"
                     >Sélectionnez un système pour voir son paquet.</span
                   >
                 </div>
+                <!-- biome-ignore lint/a11y/useValidAnchor: The disabled link receives its href after platform selection. -->
                 <a
                   aria-disabled="true"
                   class="primary download-cta"
@@ -795,6 +804,7 @@ claude --model omr/economy</code></pre>
                 <path d="m6 9 6 6 6-6"></path>
               </svg>
             </summary>
+            <!-- biome-ignore lint/a11y/useSemanticElements: The generated package rows use listitem roles without list styling. -->
             <div class="package-table" role="list"><!--packages--></div>
           </details>
         </div>
@@ -857,7 +867,7 @@ claude --model omr/economy</code></pre>
       </div></noscript
     >
     <script id="release-data" type="application/json">
-      <!--release-data-->
+      "__RELEASE_DATA__"
     </script>
     <script id="ui-copy" type="application/json">
       {

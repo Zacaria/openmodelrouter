@@ -150,6 +150,7 @@ SHAPES = {'tbench': tbench, 'summarize': summarize}
 def main(argv=None):
     import argparse
     import importlib
+
     from tools import results
     for module in ('publish_swebench', 'publish_claude'):
         try:

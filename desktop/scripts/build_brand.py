@@ -1,11 +1,13 @@
 """Derive only desktop assets from the supplied PNG; uv/Pillow 12.0.0."""
 
 import argparse
-from collections import deque
 import hashlib
 import io
+from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, cast
+from typing import cast
+
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -1,9 +1,9 @@
 """Owned Windows subprocess trees. No taskkill/PID-name fallback."""
 
 import ctypes
-from ctypes import wintypes as w
 import subprocess
 import threading
+from ctypes import wintypes as w
 
 SIZE_T = ctypes.c_size_t
 _owner_job = None

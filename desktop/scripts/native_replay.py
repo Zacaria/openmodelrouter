@@ -6,21 +6,23 @@ OMR_TEST_APP is the exact native binary; OMR_EVIDENCE names ignored output.
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import threading
 import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import ClassVar
+
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 
 class API(BaseHTTPRequestHandler):
-    calls = []
+    calls: ClassVar[list] = []
     hold_started = threading.Event()
     hold_release = threading.Event()
     fail_discovery = False
@@ -725,7 +727,7 @@ try:
     def held_request():
         try:
             held_results.append(chat(direct, "SYNTHETIC-HOLD-QUIT", stream=True))
-        except Exception:
+        except Exception:  # noqa: BLE001 - any failed held request must fail the replay check
             held_results.append(None)
 
     held = threading.Thread(target=held_request, daemon=True)
@@ -796,7 +798,7 @@ except Exception:
 finally:
     try:
         driver.quit()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 - cleanup continues if the driver already exited
         pass
     server.shutdown()
     server.server_close()

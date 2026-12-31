@@ -2,7 +2,6 @@ import ast
 import copy
 import importlib.util
 import json
-import os
 import pathlib
 import subprocess
 import sys
@@ -17,6 +16,7 @@ ROOT = pathlib.Path(__file__).parent
 DASH = ROOT / 'integrations/hermes-omr-decide/dashboard'
 sys.path.insert(0, str(DASH))
 import omr_panel_settings as panel
+
 
 class SettingsTests(unittest.TestCase):
     def setUp(self):
@@ -156,7 +156,7 @@ class SettingsTests(unittest.TestCase):
     def test_probe_timeout_after_restart(self):
         clock = mock.Mock()
         clock.monotonic.side_effect = [0, 31]
-        with mock.patch.object(panel, 'time', clock), mock.patch.object(panel, 'probe', return_value=False), mock.patch.object(panel, 'restart') as restart:
+        with mock.patch.object(panel, 'time', clock), mock.patch.object(panel, 'probe', return_value=False), mock.patch.object(panel, 'restart') as restart:  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(RuntimeError):
                 panel._restart_and_probe('omr-decide.service', 'http://127.0.0.1:8767/v1')
         restart.assert_called_once_with('omr-decide.service')
@@ -167,7 +167,7 @@ class SettingsTests(unittest.TestCase):
         def fail_probe(unit, url):
             panel.restart(unit)
             raise RuntimeError('probe failed')
-        with mock.patch.object(panel, '_systemd_available', return_value=True), mock.patch.object(panel, 'restart') as restart, mock.patch.object(panel, '_restart_and_probe', side_effect=fail_probe):
+        with mock.patch.object(panel, '_systemd_available', return_value=True), mock.patch.object(panel, 'restart') as restart, mock.patch.object(panel, '_restart_and_probe', side_effect=fail_probe):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(panel.PanelError) as raised: panel.save('chat', current['revision'], values)
         self.assertEqual(raised.exception.status, 502)
         self.assertEqual(restart.call_count, 2)
@@ -219,7 +219,7 @@ class SettingsTests(unittest.TestCase):
         self.assertIn('gpt-unknown', current['models'])
         values['levels'][0]['model'] = 'gpt-unknown'
         original = path.read_bytes()
-        with mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:
+        with mock.patch.object(panel, '_price', return_value=(1, 5)), mock.patch.object(panel, '_start_worker') as worker:  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(panel.PanelError) as raised:
                 panel.save('engine', current['revision'], values)
         self.assertIn('Codex', raised.exception.message)
@@ -304,11 +304,11 @@ class SettingsTests(unittest.TestCase):
 
     def test_rejects_unapproved_unit_and_remote_probe(self):
         with self.assertRaises(ValueError): panel.restart('other.service')
-        with mock.patch.object(panel, 'probe', wraps=self.probe.temp_original):
+        with mock.patch.object(panel, 'probe', wraps=self.probe.temp_original):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaises(ValueError): panel.probe('http://example.org/v1')
 
     def test_generated_interface_is_up_to_date(self):
-        done = subprocess.run([sys.executable, '-B', str(DASH.parent / 'scripts/build.py'), '--check'], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, '-B', str(DASH.parent / 'scripts/build.py'), '--check'], capture_output=True, text=True, check=False)
         self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_constants_match_source(self):

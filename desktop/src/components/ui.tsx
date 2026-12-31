@@ -229,6 +229,7 @@ export function Field({
   const hintId = React.useId();
   if (!hint) {
     return (
+      // biome-ignore lint/a11y/noLabelWithoutControl: Callers supply the wrapped control.
       <label className="field">
         <span>{label}</span>
         {children}
@@ -246,6 +247,7 @@ export function Field({
     : children;
   return (
     <div className="field">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: Callers supply the wrapped control. */}
       <label style={{ display: "contents" }}>
         <span>{label}</span>
         {control}
