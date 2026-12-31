@@ -45,6 +45,7 @@ class InstalledBytesTest(unittest.TestCase):
     ):
         import hashlib
         from unittest.mock import patch
+
         from ci import windows_replay as replay
 
         self.assertTrue(hasattr(replay, "PUBLIC_MODEL_FILES"))
@@ -72,9 +73,8 @@ class InstalledBytesTest(unittest.TestCase):
                     replay,
                     "PUBLIC_MODEL_FILES",
                     {"tokenizer.json": expected, "model_int8.onnx": "0" * 64},
-                ):
-                    with self.assertRaises(ValueError):
-                        replay.inspect_state([root])
+                ), self.assertRaises(ValueError):
+                    replay.inspect_state([root])
                 unexpected = models / "receipts.jsonl"
                 unexpected.write_text("SYNTHETIC-REQUEST-CANARY")
                 with self.assertRaises(ValueError):
@@ -310,6 +310,7 @@ class RoutingReplayTest(unittest.TestCase):
 class DomJourneyTest(unittest.TestCase):
     def test_autosave_requires_new_revision_values_and_saved_indicator(self):
         from unittest.mock import Mock, patch
+
         from ci import windows_replay as replay
 
         view = Mock()

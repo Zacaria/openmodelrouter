@@ -42,7 +42,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const tmp = await mkdtemp(join(tmpdir(), "omr-r15-browser-"));
-let browser;
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   browser = await chromium.launch({
     executablePath: process.env.BROWSER_PATH || "/usr/bin/brave-browser",

@@ -21,6 +21,7 @@ def jwt(exp):
 class HeadlessCodexReload(unittest.TestCase):
     def test_expired_token_in_memory_reloads_auth_json_without_waiting(self):
         import run as savings
+
         from desktop_engine import Runtime, default_config
         from test_desktop import connection
 

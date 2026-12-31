@@ -24,9 +24,18 @@ report scores every trial (Harbor verifier reward 1.0), prices it from Langfuse,
 solve rate and the mean cost per trial, plus two lists: tasks Luna solved in both attempts, and tasks Sol solved
 in both attempts while Terra solved neither.
 """
-import argparse, json, os, random, re, shutil, subprocess, sys, time, tomllib
+import argparse
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -83,10 +92,10 @@ def finished(job):
 
 def quota(path):
     if not path.exists():
-        out = subprocess.run([sys.executable, "-I", str(HERE / "quota.py")], capture_output=True, text=True)
+        out = subprocess.run([sys.executable, "-I", str(HERE / "quota.py")], capture_output=True, text=True, check=False)
         headers = json.loads(out.stdout) if out.returncode == 0 else {"error": out.stderr[-300:]}
         keep = {k: v for k, v in headers.items() if k.endswith("used-percent") or "window" in k or k == "error"}
-        path.write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(), **keep}, indent=1) + "\n")
+        path.write_text(json.dumps({"at": datetime.now(UTC).isoformat(), **keep}, indent=1) + "\n")
 
 
 def concurrency(runs):
@@ -95,7 +104,7 @@ def concurrency(runs):
 
 
 def base_image(task_dir):
-    match = re.search(r"^FROM\s+(\S+)", (task_dir / "environment" / "Dockerfile").read_text(), re.M)
+    match = re.search(r"^FROM\s+(\S+)", (task_dir / "environment" / "Dockerfile").read_text(), re.MULTILINE)
     return match.group(1) if match else None
 
 
@@ -103,15 +112,15 @@ def remove_images(task_dir):
     """The task's SWE-bench base image and Harbor's compose build `<task>__<session>__env-main` (in case Harbor left
     it), then dangling layers."""
     built = subprocess.run(["docker", "images", "--format", "{{.Repository}}"], capture_output=True,
-                           text=True).stdout.split()
+                           text=True, check=False).stdout.split()
     task = task_dir.name.lower()
     images = [i for i in [base_image(task_dir)] + [b for b in built if b.startswith(task + "__")
                                                    and b.endswith("__env-main")] if i]
     if images:
-        subprocess.run(["docker", "rmi", *images], capture_output=True)
-    subprocess.run(["docker", "image", "prune", "-f"], capture_output=True)
+        subprocess.run(["docker", "rmi", *images], capture_output=True, check=False)
+    subprocess.run(["docker", "image", "prune", "-f"], capture_output=True, check=False)
     # Harbor builds each task with the legacy builder; its cache kept ~1 GB per task that `docker system df` hid
-    subprocess.run(["docker", "builder", "prune", "-f"], capture_output=True)
+    subprocess.run(["docker", "builder", "prune", "-f"], capture_output=True, check=False)
 
 
 def export(state, arm, creds):
@@ -160,7 +169,7 @@ def drive(args):
             print(f"[{datetime.now():%H:%M}] {arm} {name}", flush=True)
             subprocess.run([sys.executable, str(HERE / "tbench.py"), "run", arm, str(state), str(job.parent),
                             "--dataset", str(args.dataset), "--tasks", str(listing), "--name", name,
-                            "--attempts", str(ATTEMPTS), "-n", str(concurrency(args.runs))])
+                            "--attempts", str(ATTEMPTS), "-n", str(concurrency(args.runs))], check=False)
             print(" ", export(state, arm, creds), flush=True)
         remove_images(args.dataset / name)
     quota(args.runs / "quota-after.json")
@@ -177,7 +186,7 @@ def cached_share(codex):
 
 
 def back_to_sol(upstreams):
-    return sum(bool(a) and '-sol' not in a and bool(b) and '-sol' in b for a, b in zip(upstreams, upstreams[1:]))
+    return sum(bool(a) and '-sol' not in a and bool(b) and '-sol' in b for a, b in zip(upstreams, upstreams[1:]))  # noqa: RUF007 -- retain slicing semantics for the supplied sequence
 
 
 def receipt_stats(receipts, models):
@@ -188,7 +197,9 @@ def receipt_stats(receipts, models):
 
 
 def arm_rows(runs, arm, tiers, creds):
-    import omr_langfuse, tbench_report
+    import tbench_report
+
+    import omr_langfuse
     rows, receipts, models = [], [], {}
     for job in sorted((runs / "jobs" / arm).iterdir()):
         if not finished(job):

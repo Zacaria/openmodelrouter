@@ -1,7 +1,8 @@
 """Sélection et dates d'acheminement."""
 from datetime import time, timedelta
+
 from .catalog import CARRIERS, HOLIDAYS, MAX_WEIGHT, TRANSIT_DAYS
-from .pricing import billable_weight_kg
+from .pricing import billable_weight_kg  # noqa: F401 - preserve module export
 
 
 def select_carrier(weight_kg, length, width, height):

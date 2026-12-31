@@ -1,4 +1,3 @@
-import copy
 import io
 import json
 import os
@@ -78,7 +77,7 @@ class DecisionTests(unittest.TestCase):
     def test_cli_requires_consent_and_secret_without_output(self):
         env = dict(os.environ, TYPESAFE_API_KEY='')
         for args in ([], ['--public-prompts']):
-            p = subprocess.run([sys.executable, '-B', 'jev_decider.py', '--direct-route', 'a', '--reasoning-route', 'b', *args], input=b'{"prompt":"x"}', capture_output=True, env=env, timeout=5)
+            p = subprocess.run([sys.executable, '-B', 'jev_decider.py', '--direct-route', 'a', '--reasoning-route', 'b', *args], input=b'{"prompt":"x"}', capture_output=True, env=env, timeout=5, check=False)
             self.assertNotEqual(p.returncode, 0)
             self.assertEqual(p.stdout, b'')
 

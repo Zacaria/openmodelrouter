@@ -8,7 +8,8 @@ ends unsolved on an infrastructure failure (stream cut: NonZeroAgentExitCodeErro
 VerifierTimeoutError) is replaced by its replay in REPLAYS.json when there is one. A replay that fails on the
 infrastructure again counts as unsolved. OUT.json gets every task's cells and costs; LIST.txt the kept tasks.
 """
-import json, sys
+import json
+import sys
 
 INFRA = {"NonZeroAgentExitCodeError", "VerifierTimeoutError"}
 
@@ -22,7 +23,8 @@ def cells(report, arm):
 
 
 def main(results, replays, out, listing):
-    results, replays = json.load(open(results)), json.load(open(replays))
+    with open(results) as source, open(replays) as replay_source:
+        results, replays = json.load(source), json.load(replay_source)
     table, kept = {}, []
     for task in results["tasks"]:
         row = {}
@@ -45,10 +47,12 @@ def main(results, replays, out, listing):
     summary = {arm: {"solved_per_series": [sum(table[t][arm][i]["solved"] for t in table) for i in range(2)],
                      "usd_per_series": [round(sum(table[t][arm][i]["usd"] or 0 for t in table), 4) for i in range(2)]}
                for arm in ("sol", "terra")}
-    json.dump({"benchmark": results["benchmark"], "rule": "Sol solved in both series, Terra in neither; "
-               "infrastructure failures replayed once", "sol_only": kept, "after_replays": summary, "tasks": table},
-              open(out, "w"), indent=1)
-    open(listing, "w").write("".join(t + "\n" for t in kept))
+    with open(out, "w") as output:
+        json.dump({"benchmark": results["benchmark"], "rule": "Sol solved in both series, Terra in neither; "
+                   "infrastructure failures replayed once", "sol_only": kept, "after_replays": summary, "tasks": table},
+                  output, indent=1)
+    with open(listing, "w") as output:
+        output.write("".join(t + "\n" for t in kept))
     print(json.dumps({"sol_only": kept, "after_replays": summary}, indent=1))
 
 

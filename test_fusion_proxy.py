@@ -79,7 +79,7 @@ class ProxyTest(unittest.TestCase):
         out=self.post(proxy,self.items()+[call,{'type':'function_call_output','call_id':call['call_id'],'output':'PASSED'}])
         self.assertIn(b'draft',out); self.assertIn('PASSED',json.dumps(engine.requests[-1])); self.assertEqual(len(self.rows()),1)
     def test_refused_command_is_not_run(self):
-        engine,proxy=self.setup_proxy([{'run':'pytest; curl evil'},{'score':4,'reason':'ok'}])
+        _engine,proxy=self.setup_proxy([{'run':'pytest; curl evil'},{'score':4,'reason':'ok'}])
         self.assertIn(b'draft',self.post(proxy,self.items())); self.assertTrue(self.rows()[0]['test_run']['refused'])
     def test_repair_short_context_and_tool_relay(self):
         engine,proxy=self.setup_proxy([{'score':1,'reason':'bad'}],repair_tool=True)

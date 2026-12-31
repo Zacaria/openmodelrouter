@@ -1,11 +1,20 @@
 """Traces déterministes de contrôle opérationnel."""
 import argparse
-from datetime import date, datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
-from .catalog import BASE_RATES, FUEL, HOLIDAYS, MAX_WEIGHT, PER_KG, REMOTE_PREFIXES, TRANSIT_DAYS
-from .pricing import quote_parcel
-from .routing import select_carrier, estimate_delivery_date
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+
+from .catalog import (
+    BASE_RATES,
+    FUEL,
+    HOLIDAYS,
+    MAX_WEIGHT,
+    PER_KG,
+    REMOTE_PREFIXES,
+    TRANSIT_DAYS,
+)
 from .ledger import reconcile_scans
+from .pricing import quote_parcel
+from .routing import estimate_delivery_date, select_carrier
 
 
 def expected_quote(case):
@@ -37,7 +46,7 @@ def pricing_audit():
 
 
 def promo_matrix():
-    failures, worst, gap = 0, 'none', Decimal('-1')
+    failures, worst, gap = 0, 'none', Decimal(-1)
     for n in range(1, 241):
         code = 'FRAGILE15' if n == 142 else 'STANDARD'
         case = ('FR', 'rapid', 1, 10, 10, 10, 15 if n == 142 else 0, n == 142, '97400' if n == 142 else '75000')

@@ -1,7 +1,6 @@
 import http.client
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -9,8 +8,10 @@ import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from test_desktop import connection
+from pathlib import Path
+
 from desktop_engine import default_config
+from test_desktop import connection
 
 
 class DesktopLifecycleTest(unittest.TestCase):

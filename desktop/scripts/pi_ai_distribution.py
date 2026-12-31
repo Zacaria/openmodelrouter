@@ -5,7 +5,6 @@ import base64
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -15,6 +14,7 @@ import tempfile
 import tomllib
 import urllib.request
 import zipfile
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -90,9 +90,8 @@ def verified_source(item, cache):
                         check=True,
                     )
             else:
-                with urllib.request.urlopen(item["url"], timeout=180) as response:
-                    with partial.open("wb") as stream:
-                        shutil.copyfileobj(response, stream)
+                with urllib.request.urlopen(item["url"], timeout=180) as response, partial.open("wb") as stream:
+                    shutil.copyfileobj(response, stream)
             if not check_integrity(item, partial):
                 raise ValueError(f"source integrity failure: {name}")
             partial.replace(path)
@@ -152,7 +151,7 @@ def archive_notices(path):
                     r"\s*(/\*.*?\*/|//[^\n]*(?:\n[ \t]*//[^\n]*)*)", re.DOTALL
                 ).match(text, position):
                     if start is None and re.search(
-                        r"copyright|licen[sc]e|permission", match[1], re.I
+                        r"copyright|licen[sc]e|permission", match[1], re.IGNORECASE
                     ):
                         start = match.start(1)
                     end = position = match.end()
@@ -427,6 +426,7 @@ def install_worker_requirements(python, wheelhouse):
 def strict_carchive_reader():
     """Reject duplicate members before PyInstaller's reader collapses its TOC."""
     import struct
+
     from PyInstaller.archive.readers import CArchiveReader
 
     class StrictReader(CArchiveReader):
@@ -590,7 +590,7 @@ def prepare(target, engine=None):
         include(path, "sources/" + item["file"])
     verify_upstream_pins(lock, paths)
     notice_parts = [
-        "OMR provider runtime uses Bun 1.4.4, statically linked JavaScriptCore/WebKit "
+        ("OMR provider runtime uses Bun 1.4.4, statically linked JavaScriptCore/WebKit "
         "(GNU Library GPL v2 and per-file terms) and TinyCC (LGPL 2.1 text; per-file v2-or-later grants). "
         "Pinned library source archives, build recipes and bridge inputs accompany this kit. "
         "Modification for your own use and reverse engineering to debug those modifications "
@@ -598,7 +598,7 @@ def prepare(target, engine=None):
         "Upstream terms and disclaimers below remain applicable.\n"
         "The complete standard MIT terms identified by Bun's root LICENSE.md "
         "declaration follow with their pinned provenance. Per-file grants remain "
-        "authoritative; this kit is not a public-release approval.\n"
+        "authoritative; this kit is not a public-release approval.\n")
     ]
     mit_source, mit_notice = bun_mit_notice(lock, cache)
     include(mit_source, "sources/" + mit_source.name)

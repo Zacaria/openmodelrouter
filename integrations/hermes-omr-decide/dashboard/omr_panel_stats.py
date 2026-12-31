@@ -7,7 +7,7 @@ import re
 import threading
 import time
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -24,7 +24,7 @@ _KEYS = ('input', 'cache_read', 'cache_write', 'output')
 
 def _timestamp(value):
     try:
-        value = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        value = datetime.fromisoformat(value.replace('Z', '+00:00'))  # noqa: FURB162 - support all existing timestamp forms
         return value if value.utcoffset() is not None else None
     except (ValueError, TypeError, AttributeError):
         return None
@@ -157,7 +157,7 @@ def _price(model, usage):
             if rate is not None:
                 result += count * float(rate) / 1000000
         return result
-    except Exception:
+    except Exception:  # noqa: BLE001 - pricing is optional and may come from plugins
         return None
 
 
@@ -173,13 +173,13 @@ def _filters(query, now):
     for key, allowed in (('source', ('chat', 'engine')), ('mode', ('economy', 'balanced', 'quality')), ('status', ('ok', 'error', 'cancelled'))):
         if q.get(key) is not None and q[key] not in allowed:
             raise InvalidFilter('Filtre ' + key + ' inconnu')
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     if now.utcoffset() is None:
         raise ValueError('now must be timezone-aware')
     local = now.astimezone(zone)
     days = int(days)
     if days == 1:
-        endhour = local.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        endhour = local.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
         starts = [(endhour - timedelta(hours=i)).astimezone(zone) for i in range(23, -1, -1)]
     else:
         starts = [datetime.combine(local.date() - timedelta(days=i), datetime.min.time(), zone) for i in range(days - 1, -1, -1)]
@@ -195,9 +195,7 @@ def _matches(row, q):
         return False
     if q.get('mode') and q['mode'] != row['mode']:
         return False
-    if q.get('status') and q['status'] != row['status']:
-        return False
-    return True
+    return not (q.get('status') and q['status'] != row['status'])
 
 
 def _values(paths):
@@ -217,7 +215,7 @@ def _money(row, price):
         try:
             value = price(model, usage)
             return float(value) if value is not None and math.isfinite(float(value)) else None
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unavailable price must not break the dashboard
             return None
     return call(row['model']), call('claude-opus-5-6')
 
@@ -255,12 +253,12 @@ def _aggregate(rows):
 def _prepare(paths, query, price, now):
     q, now, zone, days, starts = _filters(query, now)
     data = _values(paths)
-    start = starts[0].astimezone(timezone.utc)
-    end = now.astimezone(timezone.utc)
+    start = starts[0].astimezone(UTC)
+    end = now.astimezone(UTC)
     rows = []
     for source in ('chat', 'engine', 'journal'):
         for original in data[source][1]:
-            if start <= original['at'].astimezone(timezone.utc) <= end and _matches(original, q):
+            if start <= original['at'].astimezone(UTC) <= end and _matches(original, q):
                 row = original.copy()
                 row['cost'], row['reference'] = _money(row, price or _price)
                 rows.append(row)
@@ -351,7 +349,7 @@ def overview(paths, query, price=None, now=None):
 
 
 def decisions(paths, query, price=None, now=None):
-    q, now, zone, days, starts, data, rows = _prepare(paths, query, price, now)
+    q, now, _zone, _days, _starts, _data, rows = _prepare(paths, query, price, now)
     try:
         limit = int(q.get('limit') or 50)
         if not 1 <= limit <= 200:
@@ -390,7 +388,7 @@ def decisions(paths, query, price=None, now=None):
 def scores(paths, source, days=30, now=None):
     if source not in ('chat', 'engine'):
         raise InvalidFilter('Source inconnue')
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     rows = _load(paths.get(source), source)[1]
     return [r['score'] for r in sorted(rows, key=lambda r: r['at']) if r['score'] is not None and now - timedelta(days=days) <= r['at'] <= now]
 

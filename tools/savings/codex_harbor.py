@@ -21,9 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools import results
-from tools.savings import tbench, tbench_report, claude_delegation, swebench
 import omr_langfuse
+from tools import results
+from tools.savings import claude_delegation, swebench, tbench, tbench_report
 
 PORT = 38765
 UPSTREAM = 'https://chatgpt.com/backend-api/codex/responses'
@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
                 try: self.reject(502)
                 except OSError: pass
         finally:
-            row = {'ts': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'status': status, 'thread': thread,
+            row = {'ts': datetime.datetime.now(datetime.UTC).isoformat(), 'status': status, 'thread': thread,
                    'effort': effort, 'requested_model': requested, 'model': model, 'usage': usage, 'quota': quota, 'completed': completed}
             with self.server.lock, (self.server.state / 'responses.jsonl').open('a') as f:
                 f.write(json.dumps(row) + '\n')
@@ -174,7 +174,7 @@ def remove_images(task_dir):
     name = task_dir.name.lower()
     images = [i for i in [swebench.base_image(task_dir)] + [x for x in built if x.startswith(name + '__') and x.endswith('__env-main')] if i]
     if images:
-        subprocess.run(['docker', 'rmi', *images], capture_output=True)
+        subprocess.run(['docker', 'rmi', *images], capture_output=True, check=False)
 
 
 def run(args):
@@ -197,7 +197,7 @@ def run(args):
                 failures = 0
                 continue
             if job.exists() or state.exists():
-                stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+                stamp = datetime.datetime.now(datetime.UTC).strftime('%Y%m%dT%H%M%S%fZ')
                 dest = root / 'aborted' / stamp / arm / task
                 dest.mkdir(parents=True)
                 if job.exists(): shutil.move(str(job), dest / 'job')
@@ -224,7 +224,7 @@ def run(args):
             env = {k: v for k, v in os.environ.items() if k not in ('CODEX_AUTH_JSON_PATH', 'CODEX_FORCE_AUTH_JSON', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'OPENAI_BASE_URL')}
             env.update(OMR_DESKTOP_KEY=key, OMR_TBENCH_PORT=str(PORT), PYTHONPATH=str(Path(__file__).resolve().parent), BENCH_ARM=arm)
             try:
-                subprocess.run([harbor, 'run', '-c', str(jobconfig), '-y'], env=env)
+                subprocess.run([harbor, 'run', '-c', str(jobconfig), '-y'], env=env, check=False)
             finally:
                 relay.shutdown(); relay.server_close()
                 remove_images(args.dataset / task)
@@ -266,7 +266,7 @@ def make_row(job, state, arm, task, ident, excluded=None):
     models = []
     for (role, model, effort), entries in groups.items():
         usages = [omr_langfuse.usage_details(e.get('usage')) for e in entries if isinstance(e.get('usage'), dict)]
-        def total(field):
+        def total(field, usages=usages):
             return sum(u[field] for u in usages) if usages and all(field in u for u in usages) else None
         fields = {k: total(k) for k in ('input', 'input_cache_read', 'input_cache_creation', 'output')}
         price = omr_langfuse.find_model(prices, model) if model else None

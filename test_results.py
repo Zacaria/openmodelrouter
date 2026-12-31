@@ -1,9 +1,9 @@
 import contextlib
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from tools import results
 
@@ -17,7 +17,7 @@ class ResultsTest(unittest.TestCase):
         self.folder.mkdir(parents=True)
         (self.root / 'results' / 'README.md').write_text('[sample](bench/2026-01-01__sample/)')
         (self.root / 'doc.md').write_text('| 1 | **0,38 $** |')
-        self.campaign = dict(schema=1, benchmark='bench', campaign='sample', date='2026-01-01', title='Sample', question='Why?', verdict='Yes.', method='Test.', limits=[], missing=[], task_set={'count': 1, 'source': 'test', 'selection': 'all'}, arms={'a': 'Control', 'b': 'Other'}, versions={}, prices_usd_per_million={}, cost_source='Test.', quota=None, details_fields={'kind': 'Type'}, published=[{'doc': 'doc.md', 'text': '| 1 | **0,38 $** |', 'where': {'arm': 'a'}, 'values': {'solved': '1', 'usd': '0.38'}}])
+        self.campaign = {'schema': 1, 'benchmark': 'bench', 'campaign': 'sample', 'date': '2026-01-01', 'title': 'Sample', 'question': 'Why?', 'verdict': 'Yes.', 'method': 'Test.', 'limits': [], 'missing': [], 'task_set': {'count': 1, 'source': 'test', 'selection': 'all'}, 'arms': {'a': 'Control', 'b': 'Other'}, 'versions': {}, 'prices_usd_per_million': {}, 'cost_source': 'Test.', 'quota': None, 'details_fields': {'kind': 'Type'}, 'published': [{'doc': 'doc.md', 'text': '| 1 | **0,38 $** |', 'where': {'arm': 'a'}, 'values': {'solved': '1', 'usd': '0.38'}}]}
         self.row = results.trial(id='a/task/1', task='task', client='codex', arm='a', series=1, solved=True, duration_s=60, requests=1, usd=0.38, models=[results.usage(model='test', requests=1, usd=0.38, requests_without_usage=0)], details={'kind': 'easy'})
         self.save()
 

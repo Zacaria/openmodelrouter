@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Export OMR receipts to Langfuse and report cost in dollars. Standard library only.
 
 Receipts carry no prompt or response, and this module sends only a fixed allowlist of
@@ -104,14 +103,14 @@ def usage_details(usage):
 def _timestamp(value):
     if not isinstance(value, str): return None
     try:
-        parsed = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+        parsed = datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))  # noqa: FURB162 - retain existing ISO timestamp normalization
     except ValueError:
         return None
     return parsed if parsed.tzinfo else None
 
 
 def _iso(moment):
-    return moment.astimezone(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    return moment.astimezone(datetime.UTC).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
 
 def _safe(value):
@@ -199,7 +198,7 @@ def send(creds, spans):
     _, result = call(creds, 'POST', '/api/public/otel/v1/traces', body, headers={'x-langfuse-ingestion-version': '4'})
     rejected = (result.get('partialSuccess') or {}).get('rejectedSpans')
     if rejected:
-        raise LangfuseError('Langfuse rejected %s span(s): %s' % (rejected, str(result['partialSuccess'].get('errorMessage'))[:300]))
+        raise LangfuseError('Langfuse rejected {} span(s): {}'.format(rejected, str(result['partialSuccess'].get('errorMessage'))[:300]))
 
 
 def export(receipts, creds, environment=ENVIRONMENT, state_path=None, batch_size=40, dry_run=False):
@@ -272,7 +271,7 @@ def ensure_prices(creds, wanted, route_models=()):
             present.append(name)
             continue
         tier = {'name': 'Standard', 'isDefault': True, 'priority': 0, 'conditions': [], 'prices': dict(entry['prices'])}
-        body = {'modelName': name, 'matchPattern': '(?i)^(%s)$' % re.escape(name), 'unit': 'TOKENS', 'pricingTiers': [tier]}
+        body = {'modelName': name, 'matchPattern': f'(?i)^({re.escape(name)})$', 'unit': 'TOKENS', 'pricingTiers': [tier]}
         call(creds, 'POST', '/api/public/models', body)
         created.append(name)
         models = list_models(creds)
@@ -297,8 +296,8 @@ def fetch_generations(creds, since, until, environment=ENVIRONMENT):
     """All generations in the window. OTLP ingestion appends, so a re-sent span would show twice: keep one per id."""
     seen, cursor = {}, None
     while True:
-        query = ('/api/public/v2/observations?type=GENERATION&limit=50&environment=%s&fromStartTime=%s&toStartTime=%s'
-                 '&fields=%s' % (urllib.parse.quote(environment), urllib.parse.quote(since), urllib.parse.quote(until),
+        query = ('/api/public/v2/observations?type=GENERATION&limit=50&environment={}&fromStartTime={}&toStartTime={}'
+                 '&fields={}'.format(urllib.parse.quote(environment), urllib.parse.quote(since), urllib.parse.quote(until),
                                  urllib.parse.quote('core,basic,usage,model')))
         if cursor: query += '&cursor=' + urllib.parse.quote(cursor)
         _, result = call(creds, 'GET', query)
@@ -370,7 +369,7 @@ def main(argv=None):
                     route_models = [v.get('model') for v in json.load(f).get('routes', {}).values()]
             print(json.dumps(ensure_prices(creds, wanted, route_models)))
         else:
-            until = args.until or _iso(datetime.datetime.now(datetime.timezone.utc))
+            until = args.until or _iso(datetime.datetime.now(datetime.UTC))
             result = report(creds, args.since, until, args.baseline_model, args.by, args.environment)
             print(json.dumps(result, indent=2) if args.json else format_report(result))
     except (LangfuseError, OSError) as error:

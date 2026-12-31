@@ -46,7 +46,7 @@ class ToolDelegationTest(unittest.TestCase):
             with self.subTest(level=level), tempfile.TemporaryDirectory() as d:
                 runtime = Runtime(Path(d), 'synthetic-key')
                 calls = []
-                def classify(*args):
+                def classify(*args, calls=calls):
                     calls.append(True)
                     return {'required_quality': 3, 'reason': 'coding'}
                 runtime.classifier = classify
@@ -59,12 +59,12 @@ class ToolDelegationTest(unittest.TestCase):
                 runtime.save_config(config, 0)
                 messages = [{'role': 'user', 'content': 'task'}]
                 payload = {'model': 'omr/quality', 'input': messages}
-                def select():
+                def select(payload=payload, runtime=runtime):
                     row = {}
                     _, model = runtime.select(payload, 'responses', 'session', row, None, 0)
                     return model, row
                 self.assertEqual(select()[0]['model'], 'expensive')
-                def batch(code):
+                def batch(code, messages=messages):
                     messages.extend([{'type': 'function_call', 'call_id': 'a'}, {'type': 'function_call_output', 'call_id': 'a', 'output': f'Process exited with code {code}'}])
                 batch(0)
                 model, row = select()
@@ -246,7 +246,7 @@ class ContinuityReviewTest(unittest.TestCase):
                     runtime = Runtime(Path(d), "synthetic-key")
                     calls = []
 
-                    def classify(*args):
+                    def classify(*args, calls=calls):
                         calls.append(True)
                         return {"required_quality": 1, "reason": "simple"}
 
@@ -261,7 +261,7 @@ class ContinuityReviewTest(unittest.TestCase):
                         "messages": [{"role": "user", "content": "synthetic"}],
                     }
 
-                    def select():
+                    def select(payload=payload, runtime=runtime):
                         return runtime.select(payload, "chat", "session", {}, None, 0)
 
                     first = select()
@@ -364,12 +364,12 @@ class ContinuityReviewTest(unittest.TestCase):
         }
         for protocol, cycle in cycles.items():
             for prefill in ("Here is", [{"type": "text", "text": "Here is"}]):
-                with self.subTest(protocol=protocol, prefill=prefill):
+                with self.subTest(protocol=protocol, prefill=prefill):  # noqa: SIM117 - Keep each temporary runtime inside its subtest.
                     with tempfile.TemporaryDirectory() as d:
                         runtime = Runtime(Path(d), "synthetic-key")
                         calls = []
 
-                        def classify(*args):
+                        def classify(*args, calls=calls):
                             calls.append(True)
                             return {"required_quality": 1, "reason": "simple"}
 

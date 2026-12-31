@@ -13,6 +13,7 @@ import desktop_prices as prices
 class Prices(unittest.TestCase):
     def test_runtime_exposes_empty_price_snapshot(self):
         import tempfile
+
         from desktop_engine import Runtime
         with tempfile.TemporaryDirectory() as directory:
             runtime = Runtime(directory, "k" * 64)
@@ -33,7 +34,7 @@ class Prices(unittest.TestCase):
         for upstream, ids, expected in cases:
             with self.subTest(upstream=upstream):
                 terms = []
-                def search(term):
+                def search(term, ids=ids, terms=terms):
                     terms.append(term)
                     return {"models": [{"id": id_} for id_ in ids]}
                 self.assertEqual(prices.match(upstream, search), expected)
@@ -47,6 +48,7 @@ class Prices(unittest.TestCase):
         import io
         import sys
         import tempfile
+
         import desktop_sidecar
 
         messages = [
@@ -142,7 +144,7 @@ class Prices(unittest.TestCase):
         class Handler(BaseHTTPRequestHandler):
             status = 200
             body = b"{}"
-            seen = []
+            seen = []  # noqa: RUF012 - This fixture intentionally shares class data.
 
             def log_message(self, *args):
                 pass
@@ -219,7 +221,7 @@ class Prices(unittest.TestCase):
                     Handler.seen[-1][0], "/api/v1/prices?model=vendor%2Fa+%26+b"
                 )
                 self.assertEqual(
-                    set(k.lower() for k in Handler.seen[-1][1]),
+                    {k.lower() for k in Handler.seen[-1][1]},
                     {"host", "accept-encoding", "accept"},
                 )
                 Handler.body = b'{"count": true, "models": [], "stale": false}'
@@ -230,9 +232,8 @@ class Prices(unittest.TestCase):
             server.server_close()
         with patch.object(
             prices.http.client, "HTTPSConnection", side_effect=OSError("private canary")
-        ):
-            with self.assertRaisesRegex(ValueError, "price_unavailable"):
-                prices.search("test")
+        ), self.assertRaisesRegex(ValueError, "price_unavailable"):
+            prices.search("test")
         for value in (None, "", "  ", "x" * 101):
             with (
                 self.subTest(value=value),
@@ -282,7 +283,7 @@ class Prices(unittest.TestCase):
                 )
             self.assertEqual(requests[0][0], "/api/v1/models?search=a+%2F%3F")
             self.assertEqual(
-                set(k.lower() for k in requests[0][1]),
+                {k.lower() for k in requests[0][1]},
                 {"host", "accept-encoding", "accept"},
             )
         finally:

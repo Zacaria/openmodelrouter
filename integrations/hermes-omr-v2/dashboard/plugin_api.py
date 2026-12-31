@@ -5,7 +5,8 @@ import sqlite3
 import time
 from collections import defaultdict
 from contextlib import closing
-from datetime import date, datetime, time as day_time, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as day_time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -53,15 +54,15 @@ def _rate(model, cache):
                         rate = getattr(entry, 'input_cost_per_million', None)
                     if rate is not None:
                         rate = float(rate)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - unavailable pricing leaves the model unpriced
             pass
         cache[model] = rate
     return cache[model]
 
 
 def _state(start, end, today, now):
-    from hermes_constants import get_hermes_home
     from hermes_cli.config import load_config_readonly
+    from hermes_constants import get_hermes_home
     config = load_config_readonly()
     enabled = config.get('plugins', {}).get('entries', {}).get('omr-v2', {}).get('settings', {}).get('buffer_enabled') is not False
     home = Path(get_hermes_home())
@@ -79,7 +80,7 @@ def _state(start, end, today, now):
     except sqlite3.Error:
         return result
     if first is not None:
-        result['since'] = datetime.fromtimestamp(first, timezone.utc).isoformat()
+        result['since'] = datetime.fromtimestamp(first, UTC).isoformat()
     if not rows:
         return result
     sessions, names = {}, {}
@@ -99,7 +100,7 @@ def _state(start, end, today, now):
         pass
     cells = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
     for ts, kind, session, before, after in rows:
-        model, project = sessions.get(session, (None, None))
+        _model, project = sessions.get(session, (None, None))
         project = project if project in names else None
         values = cells[(datetime.fromtimestamp(ts).date(), project)][session]
         if kind == 'buffered':
@@ -146,7 +147,7 @@ def _state(start, end, today, now):
 def _call(fn):
     try:
         return fn()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - prevent internal details escaping the API
         logging.getLogger(__name__).warning('OMR buffer dashboard failed: %s', type(exc).__name__)
         raise HTTPException(502, detail={'code': 'internal', 'message': 'La demande a échoué.'}) from None
 

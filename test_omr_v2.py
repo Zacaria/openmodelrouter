@@ -1,16 +1,22 @@
 import importlib.util
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
 from contextlib import closing
+from pathlib import Path
 from unittest.mock import patch
 
-from omr_v2 import BufferConfig, ContextBuffer, DelegationRouter, parse_routes, summarize_text
+from omr_v2 import (
+    BufferConfig,
+    ContextBuffer,
+    DelegationRouter,
+    parse_routes,
+    summarize_text,
+)
 
 ROOT = Path(__file__).resolve().parent
 PLUGIN = ROOT / 'integrations' / 'hermes-omr-v2'
@@ -182,7 +188,7 @@ class PluginTests(unittest.TestCase):
             def in_delegated_child(self): return False
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'HERMES_HOME': d}, clear=True):
             ctx = Context(); module.register(ctx)
-            args = dict(tool_name='terminal', result='hello ' * 2000, session_id='s', conversation_id='c', tool_call_id='call')
+            args = {'tool_name': 'terminal', 'result': 'hello ' * 2000, 'session_id': 's', 'conversation_id': 'c', 'tool_call_id': 'call'}
             self.assertIsNone(ctx.hook(**args))
             self.assertIsNone(ctx.observe(request={'tools': [], 'messages': ['omr_buffer_query']}, session_id='s'))
             self.assertIsNone(ctx.hook(**args))
@@ -231,7 +237,7 @@ class PluginTests(unittest.TestCase):
     def test_live_switch_and_context_guards(self):
         module = self.load_plugin()
         class Context:
-            settings = {'threshold_chars': 10, 'buffer_enabled': False}
+            settings = {'threshold_chars': 10, 'buffer_enabled': False}  # noqa: RUF012 - This fixture intentionally shares class data.
             child = False; cron = None; source = 'cli'; fork = ''
             def get_config(self, key, default): return self.settings.get(key, default)
             def register_tool(self, **kw): self.tool = kw
@@ -244,7 +250,7 @@ class PluginTests(unittest.TestCase):
             def current_cron_execution(self): return self.cron
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'HERMES_HOME': d}, clear=True):
             ctx = Context(); module.register(ctx)
-            args = dict(tool_name='terminal', result='hello ' * 2000, session_id='s1', conversation_id='c', tool_call_id='call')
+            args = {'tool_name': 'terminal', 'result': 'hello ' * 2000, 'session_id': 's1', 'conversation_id': 'c', 'tool_call_id': 'call'}
             ctx.observe(request={'tools': [{'name': 'omr_buffer_query'}]}, session_id='s1')
             self.assertIsNone(ctx.hook(**args)); self.assertEqual(ctx.section['content']({}), '')
             ctx.settings['buffer_enabled'] = True
@@ -280,7 +286,7 @@ class PluginTests(unittest.TestCase):
                 self.assertTrue((out / 'plugins/omr-v2/omr_v2/__init__.py').is_file())
                 self.assertEqual('delegation: ' in config, mode != 'buffer-only')
                 copied = out / 'plugins/omr-v2/__init__.py'
-                code = 'import importlib.util; s=importlib.util.spec_from_file_location("plugin", %r); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert m.ContextBuffer.__module__ == "omr_v2.buffer"' % str(copied)
+                code = f'import importlib.util; s=importlib.util.spec_from_file_location("plugin", {str(copied)!r}); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert m.ContextBuffer.__module__ == "omr_v2.buffer"'
                 subprocess.run([sys.executable, '-I', '-B', '-c', code], cwd=d, check=True, capture_output=True)
 
     def test_buffer_only_threshold_arms(self):

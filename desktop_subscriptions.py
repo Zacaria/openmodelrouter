@@ -4,6 +4,7 @@ import json
 import re
 import threading
 import time
+
 from desktop_pi import spawn_adapter
 
 
@@ -123,7 +124,7 @@ class NativeRefresh:
                 def run():
                     try:
                         result = {"status": "authenticated", "secret": refresh(secret)}
-                    except Exception:
+                    except Exception:  # noqa: BLE001 - report refresh failures without exposing secrets
                         result = {"status": "failed", "error": "subscription_failed"}
                     with self.condition:
                         request["result"] = result
@@ -263,7 +264,7 @@ class CodexLogin:
                             raise ValueError("subscription_failed")
             finally:
                 timer.cancel()
-        except Exception:
+        except Exception:  # noqa: BLE001 - clear credentials on any authentication failure
             with self.lock:
                 if self.status != "cancelled":
                     self.status = "failed"

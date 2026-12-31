@@ -153,12 +153,12 @@
       panel.querySelector(".detected-label").textContent = heading;
       panel
         .querySelectorAll("[data-os]")
-        .forEach((button) =>
+        .forEach((button) => {
           button.setAttribute(
             "aria-pressed",
             String(button.dataset.os === state.os),
-          ),
-        );
+          );
+        });
       panel.querySelector(".package-options").innerHTML = opts;
       const link = panel.querySelector(".download-cta");
       if (pkg) {

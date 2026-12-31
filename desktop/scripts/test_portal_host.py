@@ -8,11 +8,11 @@ import argparse
 import ast
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from desktop_portal import host_command
@@ -84,7 +84,7 @@ def main():
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=30, check=False,
         )
         if result.returncode:
             raise RuntimeError(result.stderr[-2000:])

@@ -4,9 +4,12 @@
 
 Uses ~/.codex/auth.json; nothing is written or logged.
 """
-import json, sys, urllib.request
+import json
+import urllib.request
 from pathlib import Path
-auth = json.load(open(Path.home()/".codex"/"auth.json"))["tokens"]
+
+with open(Path.home()/".codex"/"auth.json") as auth_file:
+    auth = json.load(auth_file)["tokens"]
 body = {"model": "gpt-6-luna", "instructions": "Reply with: ok", "input": [{"role": "user", "content": [{"type": "input_text", "text": "ok"}]}],
         "stream": True, "store": False, "reasoning": {"effort": "low"}}
 req = urllib.request.Request("https://chatgpt.com/backend-api/codex/responses", json.dumps(body).encode(), method="POST", headers={

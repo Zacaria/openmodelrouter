@@ -1,4 +1,4 @@
-"""One JSON line per model call: who asked, which model, token usage. Never the text."""
+"""One JSON line per model call: who asked, which model, token usage. Never the text."""  # noqa: N999 - Hermes loads this plugin by its hyphenated name
 import json
 import os
 

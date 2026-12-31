@@ -3,7 +3,6 @@ import http.client
 import json
 import os
 import tempfile
-import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler
@@ -166,7 +165,7 @@ class Export(unittest.TestCase):
 
     def write(self, *rows, partial=''):
         with open(self.path, 'a', encoding='utf-8') as f:
-            for row in rows: f.write(json.dumps(row) + '\n')
+            f.writelines(json.dumps(row) + '\n' for row in rows)
             f.write(partial)
 
     def run_export(self, port, **kw):
@@ -181,7 +180,7 @@ class Export(unittest.TestCase):
         self.assertEqual((first['sent'], first['skipped']), (2, {'no_route': 1, 'no_timestamp': 1}))
         self.assertEqual(second['sent'], 0)
         self.assertEqual(len(self.fake.spans), 2)
-        path, headers = self.fake.requests[0]
+        _path, headers = self.fake.requests[0]
         lowered = {k.lower(): v for k, v in headers.items()}
         self.assertEqual(lowered['x-langfuse-ingestion-version'], '4')
         self.assertEqual(lowered['authorization'], 'Basic abc')
@@ -203,7 +202,7 @@ class Export(unittest.TestCase):
             self.write(receipt(request_id='33333333-2222-4333-8444-555555555555'), partial='{"request_id": "44')
             summary = self.run_export(port)
             self.assertEqual(summary['sent'], 1)
-            with open(self.path, 'a') as f: f.write('444444-2222-4333-8444-555555555555", "route": "local", "ts": "%s", "status": "completed"}\n' % TS)
+            with open(self.path, 'a') as f: f.write(f'444444-2222-4333-8444-555555555555", "route": "local", "ts": "{TS}", "status": "completed"}}\n')
             self.assertEqual(self.run_export(port)['sent'], 1)
         self.assertEqual(len(self.fake.spans), 3)
 
@@ -274,7 +273,7 @@ class Report(unittest.TestCase):
 
     def test_unknown_baseline_is_refused_not_guessed(self):
         fake = FakeLangfuse()
-        with serve(fake.handler) as port:
+        with serve(fake.handler) as port:  # noqa: SIM117 - Keep setup and assertion scopes distinct.
             with self.assertRaisesRegex(lf.LangfuseError, 'baseline'):
                 lf.report({'base': f'http://127.0.0.1:{port}', 'auth': 'x'}, 'a', 'b', 'nothing')
 

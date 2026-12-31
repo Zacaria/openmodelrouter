@@ -1,13 +1,12 @@
-import gzip
 import hashlib
 import io
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tarfile
 import tempfile
 import unittest
+from pathlib import Path
 
 import build_release as release
 
@@ -160,7 +159,7 @@ class ReleaseTests(unittest.TestCase):
         for flag in ('-O', '-OO'):
             for args in (['certify', '--repo', '/nonexistent', '--revision', '0' * 40, '--bundle', '/nonexistent', '--scratch', str(self.root / 'out')],
                          ['build', '--repo', '/nonexistent', '--revision', '0' * 40, '--version', 'test', '--output', str(self.root / 'out')]):
-                result = subprocess.run([sys.executable, flag, str(script), *args], capture_output=True, text=True)
+                result = subprocess.run([sys.executable, flag, str(script), *args], capture_output=True, text=True, check=False)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('refuses Python', result.stderr)
                 self.assertFalse((self.root / 'out').exists())

@@ -26,7 +26,7 @@ from harbor.utils.import_path import import_class
 
 PORT = int(os.environ["OMR_TBENCH_PORT"])
 FORWARD = ("const n=require('net');n.createServer(c=>{const u=n.connect('/omr/omr.sock');c.pipe(u);u.pipe(c);"
-           "c.on('error',()=>u.destroy());u.on('error',()=>c.destroy())}).listen(%d,'127.0.0.1')" % PORT)
+           "c.on('error',()=>u.destroy());u.on('error',()=>c.destroy())}).listen(" + str(PORT) + ",'127.0.0.1')")
 START = (f"(setsid nohup /omr-node/bin/node -e \"{FORWARD}\" >/dev/null 2>&1 &); "
          f"for i in $(seq 100); do (exec 3<>/dev/tcp/127.0.0.1/{PORT}) 2>/dev/null && exit 0; sleep 0.1; done; "
          "echo 'OMR forwarder did not start' >&2; exit 1")

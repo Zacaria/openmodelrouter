@@ -21,16 +21,16 @@ import socket
 import subprocess
 import sys
 import threading
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import time
 import uuid
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-import omr
 import desktop_managed
+import omr
 from desktop_engine import Runtime, default_config
 from tools.savings.claude_run import PRICES, read_rows
 
@@ -118,6 +118,7 @@ def quota_allows(used, first, stop, budget):
 
 def build_item(cli, root, sdd, rep, case, arm, model):
     import shlex
+
     from tools.harbor_omr import NODE_DIR
 
     original = cli.docker_shell
@@ -221,7 +222,7 @@ def run_trials(args, cli, root, sdd, cases, arms, models, reps):
                 item, used = running.pop(future)
                 try:
                     result = future.result()
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 -- record worker failure without losing other trials
                     result = {'error': 'infra: ' + type(exc).__name__}
                 sessions, five, one = trajectory(cli, item['slug'])
                 prior, _, _ = trajectory(cli, item['slug'] + '.attempt1')
@@ -324,6 +325,7 @@ def run(args, cli, cases, arms):
 def report(root):
     import datetime
     from collections import Counter, defaultdict
+
     from tools.savings.claude_run import price, read_rows
 
     root = Path(root)

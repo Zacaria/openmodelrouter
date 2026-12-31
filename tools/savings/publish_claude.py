@@ -29,9 +29,9 @@ def receipt_usage(receipts, row):
                              ('cache_write', 'cache_write_tokens'), ('output', 'output_tokens')):
             entry[dest] += usage.get(TOKEN_FIELDS[source], 0) or 0
         entry['usd'] += price(model, usage, share)
-    for row in groups.values():
-        if row['requests'] == row['requests_without_usage']:  # nothing measured: unknown, not zero
-            row.update(dict.fromkeys(('input_tokens', 'cache_read_tokens', 'cache_write_tokens', 'output_tokens', 'usd')))
+    for entry in groups.values():
+        if entry['requests'] == entry['requests_without_usage']:  # nothing measured: unknown, not zero
+            entry.update(dict.fromkeys(('input_tokens', 'cache_read_tokens', 'cache_write_tokens', 'output_tokens', 'usd')))
     return list(groups.values())
 
 
@@ -120,7 +120,7 @@ def hermes_cards(report, runs_dir):
             out.append(results.trial(
                 id=key if ids[key] == 1 else f'{key}/{ids[key]}', task=task,
                 group={'haiku': 'facile', 'sonnet': 'moyenne'}.get(row['cls']), client='hermes', arm=arm,
-                series=series, started_at=datetime.datetime.fromtimestamp(row['started'], datetime.timezone.utc).isoformat(),
+                series=series, started_at=datetime.datetime.fromtimestamp(row['started'], datetime.UTC).isoformat(),
                 solved=row['success'], excluded=excluded, duration_s=row['seconds'],
                 error='Échec de l’agent.' if any(a['exit'] for a in row['attempts']) else None,
                 requests=sum(used['calls'].values()), usd=used['claude_usd'] + used['codex_usd'], models=models,

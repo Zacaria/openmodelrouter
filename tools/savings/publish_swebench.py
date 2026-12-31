@@ -2,13 +2,12 @@
 import hashlib
 import json
 import re
-from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 from tools import results
-from tools.savings import publish
-from tools.savings import tbench_report
+from tools.savings import publish, tbench_report
 
 
 def clean_steps(steps):
@@ -42,10 +41,10 @@ def public_error(value):
 def timestamp(value):
     if not value:
         return None
-    date = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    date = datetime.fromisoformat(value)
     if date.tzinfo is None:
         raise ValueError('Harbor timestamp has no timezone')
-    return date.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+    return date.astimezone(UTC).isoformat().replace('+00:00', 'Z')
 
 
 def entries(report, shape):

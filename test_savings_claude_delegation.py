@@ -1,7 +1,7 @@
 import json
+import sys
 import tempfile
 import unittest
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -42,7 +42,7 @@ class DelegationTests(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0].tasks.read_text(), f'{name}\t{d.tasks()[name]}\n')
 
     def test_full_series_uses_all_tasks_and_three_arms(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp:  # noqa: SIM117 - Temporary directory must exist before argv is patched.
             with patch.object(sys, 'argv', ['bench', 'run', tmp, '--dataset', tmp]), patch.object(d.b, 'run', return_value=0) as run:
                 self.assertEqual(d.main(), 0)
                 self.assertEqual(len(run.call_args.args[0].tasks.read_text().splitlines()), 15)
@@ -170,10 +170,10 @@ class DelegationTests(unittest.TestCase):
             name = next(iter(d.tasks()))
             rows = []
             for arm in d.ARMS:
-                rows.append(dict(task=name, series=1, arm=arm, passed=True, seconds=2, usd=1, reader_check='restricted-tools-v1',
-                                 usd_by_model={d.HAIKU: 1}, requests_by_model={d.HAIKU: 2},
-                                 tokens_by_model={d.HAIKU: {'input_tokens': 10}}, child_requests=2, delegations=1, reader_delegations=1,
-                                 session='private'))
+                rows.append({'task': name, 'series': 1, 'arm': arm, 'passed': True, 'seconds': 2, 'usd': 1, 'reader_check': 'restricted-tools-v1',
+                                 'usd_by_model': {d.HAIKU: 1}, 'requests_by_model': {d.HAIKU: 2},
+                                 'tokens_by_model': {d.HAIKU: {'input_tokens': 10}}, 'child_requests': 2, 'delegations': 1, 'reader_delegations': 1,
+                                 'session': 'private'})
             rows.append({**rows[0], 'series': 2})
             (root / 'runs.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
             report = d.report(root)

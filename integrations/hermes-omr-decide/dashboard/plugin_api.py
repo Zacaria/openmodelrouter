@@ -2,6 +2,7 @@
 import logging
 import sys
 from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
@@ -19,6 +20,7 @@ for _name, _module in list(sys.modules.items()):
 sys.path.insert(0, str(_dashboard))
 import omr_panel_settings as settings
 import omr_panel_stats as stats
+
 
 class PanelRoute(APIRoute):
     def get_route_handler(self):
@@ -47,7 +49,7 @@ def _call(function, *args):
         raise HTTPException(exc.status, detail={'code': exc.code, 'message': exc.message}) from None
     except stats.InvalidFilter as exc:
         raise HTTPException(422, detail={'code': 'invalid', 'message': str(exc)}) from None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - prevent internal details escaping the API
         logger.error('OMR panel request failed: %s', type(exc).__name__)
         raise HTTPException(500, detail={'code': 'internal', 'message': 'La lecture a échoué.'}) from None
 

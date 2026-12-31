@@ -25,9 +25,9 @@ class SwebenchBaselineTests(unittest.TestCase):
             tasks = root / 'tasks.txt'
             tasks.write_text('example\ttier\n')
             args = SimpleNamespace(baseline=baseline, tasks=tasks, runs=root, arm='sol-terra', out=root / 'out.json')
-            trial = dict(task='example', started_at=None, solved=True, usd=0.1, requests=1,
-                         requests_by_model={'gpt-terra': 1}, back_to_sol=0, reasons={},
-                         cached_input=None, exception=None, agent_seconds=4)
+            trial = {'task': 'example', 'started_at': None, 'solved': True, 'usd': 0.1, 'requests': 1,
+                         'requests_by_model': {'gpt-terra': 1}, 'back_to_sol': 0, 'reasons': {},
+                         'cached_input': None, 'exception': None, 'agent_seconds': 4}
             with patch.object(swebench, 'read_list', return_value=[('example', 'tier')]), \
                  patch.object(swebench, 'arm_rows', return_value=([trial], {})), \
                  patch('omr_langfuse.load_credentials', return_value={}):

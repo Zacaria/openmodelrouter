@@ -1,11 +1,11 @@
 """Windows worker and packaging regressions; mocks are not native evidence."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 class WindowsContractTest(unittest.TestCase):
     def test_process_lifetime_owner_job_exists_before_any_child(self):
         import ast
+
         import desktop_windows
 
         self.assertTrue(hasattr(desktop_windows, "ensure_owner_job"))
@@ -89,7 +90,7 @@ class WindowsJobTest(unittest.TestCase):
                 "spawn([sys.executable,'-I','-c','import time;time.sleep(60)'])"
             )
             parent = subprocess.run(
-                [sys.executable, "-I", "-c", code, str(marker)], timeout=15
+                [sys.executable, "-I", "-c", code, str(marker)], timeout=15, check=False
             )
             self.assertEqual(parent.returncode, 31)
             pid = int(marker.read_text())
@@ -154,7 +155,7 @@ class WindowsJobTest(unittest.TestCase):
                 terminate(process)
 
     def test_failed_assignment_never_resumes_child(self):
-        from desktop_windows import spawn, ensure_owner_job
+        from desktop_windows import ensure_owner_job, spawn
 
         ensure_owner_job()
 
@@ -163,16 +164,15 @@ class WindowsJobTest(unittest.TestCase):
             with patch(
                 "desktop_windows.Job.assign",
                 side_effect=OSError("synthetic assignment failure"),
-            ):
-                with self.assertRaises(OSError):
-                    spawn(
-                        [
-                            sys.executable,
-                            "-I",
-                            "-c",
-                            f"from pathlib import Path;Path({str(marker)!r}).touch()",
-                        ]
-                    )
+            ), self.assertRaises(OSError):
+                spawn(
+                    [
+                        sys.executable,
+                        "-I",
+                        "-c",
+                        f"from pathlib import Path;Path({str(marker)!r}).touch()",
+                    ]
+                )
             self.assertFalse(marker.exists())
 
 

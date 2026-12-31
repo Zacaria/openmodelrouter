@@ -76,11 +76,11 @@ function Scope({id, children}) {
   useEffect(() => {
     const other = e => { if (e.detail !== tooltipId) close(); };
     const outside = e => { if (!root.current?.contains(e.target)) close(); };
-    const escape = e => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', escape);
+    const onEscape = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onEscape);
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('omr-scope-open', other);
-    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', escape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
+    return () => { clearTimeout(timer.current); document.removeEventListener('keydown', onEscape); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('omr-scope-open', other); };
   }, [tooltipId]);
   SDK.React.useLayoutEffect(() => {
     if (!open || !root.current || !tip.current) return;

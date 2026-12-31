@@ -3,10 +3,10 @@
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
 import struct
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
@@ -284,7 +284,7 @@ class PackageTests(unittest.TestCase):
             (tree / "omr-desktop").write_bytes(
                 b"\x7fELF\x02\x01" + bytes(12) + struct.pack("<H", 62)
             )
-            with patch.object(ci, "smoke", return_value={"ipc": "pass"}):
+            with patch.object(ci, "smoke", return_value={"ipc": "pass"}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaisesRegex(ValueError, "license"):
                     ci.verify_tree(
                         tree, tree / "omr-engine", "x86_64-unknown-linux-gnu"
@@ -294,7 +294,7 @@ class PackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             tree = Path(directory)
             (tree / "omr-engine").write_bytes(b"engine")
-            with patch.object(ci, "smoke", return_value={"ipc": "pass"}):
+            with patch.object(ci, "smoke", return_value={"ipc": "pass"}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaisesRegex(ValueError, "application executable"):
                     ci.verify_tree(
                         tree, tree / "omr-engine", "x86_64-unknown-linux-gnu"

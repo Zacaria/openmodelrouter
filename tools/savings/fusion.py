@@ -26,8 +26,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from desktop_fusion import load_policy, workflow_for  # noqa: E402
-from run import LADDER  # noqa: E402  (bench ladder: name, quality, ...)
+from run import LADDER  # bench ladder: name, quality, ...
+
+from desktop_fusion import load_policy, workflow_for
 
 TOOL_CALLS = ('function_call', 'custom_tool_call', 'local_shell_call')
 LIMITS = {'task': 4000, 'call': 4000, 'output': 1500, 'final': 2000, 'total': 24000}
@@ -234,7 +235,7 @@ def claude_reviewer(model, prompt):
         if not isinstance(issues, list) or not all(isinstance(i, str) for i in issues):
             raise ValueError('invalid issues')
         return {'issues': issues, 'cost_usd': cost, 'error': None}
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 -- report reviewer failures in the result
         return {'issues': [], 'cost_usd': cost, 'error': type(error).__name__}
 
 
@@ -317,7 +318,7 @@ class Fusion:
     def repair(self, state, headers, outputs=()):
         data = dict(state['data'], model=self.ids[state['repair_quality']], input=state['repair_input'] + list(outputs))
         data.pop('previous_response_id', None)  # repair must not inherit server-side conversation
-        status, response, body = self.direct(data, headers)
+        status, _response, body = self.direct(data, headers)
         if status != 200: raise RuntimeError('repair failed')
         out = completed_output(body)
         if out is None: raise RuntimeError('repair incomplete')
@@ -336,7 +337,7 @@ class Fusion:
             try:
                 result = self.reviewer(model, prompt)
                 return model, result
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- isolate reviewer failures
                 return model, {'issues': [], 'cost_usd': 0, 'error': type(error).__name__}
         with ThreadPoolExecutor(max_workers=len(reviewers)) as pool:
             results = list(pool.map(run, reviewers))
@@ -350,7 +351,7 @@ class Fusion:
                 'Reviewers flagged the following. Revise only if founded:\n' + '\n'.join(issues)}]}
         state['revision_note'] = note
         data = dict(state['data'], model=self.ids[state['draft_quality']], input=state['items'] + [note])
-        status, response, body = self.direct(data, headers)
+        status, _response, body = self.direct(data, headers)
         if status != 200: raise RuntimeError('revision failed')
         state['row']['accepted'] = False; state['phase'] = 'revision'
         if not any(i.get('type') in TOOL_CALLS for i in (completed_output(body) or [])):
@@ -407,7 +408,7 @@ def make_handler(fusion):
                             state['phase'] = 'done'; fusion.log(state['row'])
                         return self.send_bytes(status,response,body)
                     return self.send_bytes(200, state['response'], body)
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001 -- log failed refinement and return the draft
                     state['row']['error'] = type(error).__name__; state['phase'] = 'done'; fusion.log(state['row'])
                     return self.send_bytes(200, state['response'], state['draft'])
             status, response, _ = fusion.engine('POST', self.path, raw, headers)
@@ -447,7 +448,7 @@ def make_handler(fusion):
                     else:
                         result = fusion.finish_judge(state,headers,verdict=verdict)
                 return self.send_bytes(200,response,result)
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 -- log judge failures and return the original response
                 row['error'] = type(error).__name__; state['phase'] = 'done'; fusion.log(row)
                 return self.send_bytes(status,response,body)
     return Handler

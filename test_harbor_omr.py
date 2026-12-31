@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "tools"))
-import harbor_omr  # noqa: E402
+import harbor_omr
 
 
 def receipt(status="completed", model="gpt-6.1-terra", error=None):

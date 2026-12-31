@@ -9,20 +9,21 @@ import sys
 import time
 import tomllib
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-import omr_langfuse
 import swebench
 import swebench_chat
 import tbench_report
 
+import omr_langfuse
+
 
 def read_quota():
     try:
-        result = subprocess.run([sys.executable, '-I', str(HERE / 'quota.py')], capture_output=True, text=True, timeout=90)
+        result = subprocess.run([sys.executable, '-I', str(HERE / 'quota.py')], capture_output=True, text=True, timeout=90, check=False)
         if result.returncode:
             raise ValueError('quota.py exited ' + str(result.returncode))
         return json.loads(result.stdout)
@@ -78,14 +79,14 @@ def export(state, arm, creds):
 
 def remove_images(task_dir):
     image = tomllib.loads((task_dir / 'task.toml').read_text()).get('environment', {}).get('docker_image')
-    built = subprocess.run(['docker', 'images', '--format', '{{.Repository}}'], capture_output=True, text=True).stdout.split()
+    built = subprocess.run(['docker', 'images', '--format', '{{.Repository}}'], capture_output=True, text=True, check=False).stdout.split()
     name = task_dir.name.lower()
     images = list(dict.fromkeys(i for i in [image, *built] if i and
                   (i == image or i.startswith('hb__') or (i.startswith(name + '__') and i.endswith('__env-main')))))
     if images:
-        subprocess.run(['docker', 'rmi', *images], capture_output=True)
-    subprocess.run(['docker', 'image', 'prune', '-f'], capture_output=True)
-    subprocess.run(['docker', 'builder', 'prune', '-f'], capture_output=True)
+        subprocess.run(['docker', 'rmi', *images], capture_output=True, check=False)
+    subprocess.run(['docker', 'image', 'prune', '-f'], capture_output=True, check=False)
+    subprocess.run(['docker', 'builder', 'prune', '-f'], capture_output=True, check=False)
 
 
 def parallel(runs):
@@ -106,7 +107,7 @@ def drive(args):
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print('quota check failed:', error, flush=True)
         cached_at = time.monotonic()
-        cached_snapshot = {'at': datetime.now(timezone.utc).isoformat(), 'error': 'quota unavailable'}
+        cached_snapshot = {'at': datetime.now(UTC).isoformat(), 'error': 'quota unavailable'}
     running = []
     creds = None
 
@@ -120,7 +121,7 @@ def drive(args):
             (cached_value, balance), cached_at = weekly_quota(), time.monotonic()
             if first_balance is None and balance is not None:
                 first_balance = balance
-            cached_snapshot = {'at': datetime.now(timezone.utc).isoformat(),
+            cached_snapshot = {'at': datetime.now(UTC).isoformat(),
                                **({'x-codex-secondary-used-percent': cached_value} if cached_value is not None
                                   else {'error': 'quota unavailable'}),
                                **({'x-codex-credits-balance': balance} if balance is not None else {})}

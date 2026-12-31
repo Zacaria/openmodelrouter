@@ -2,10 +2,10 @@
 
 import argparse
 import hashlib
-from importlib import metadata
 import json
-from pathlib import Path
 import sys
+from importlib import metadata
+from pathlib import Path
 
 from PyInstaller.archive.readers import CArchiveReader
 

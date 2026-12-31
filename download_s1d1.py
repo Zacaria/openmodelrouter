@@ -5,6 +5,7 @@ import os
 import tempfile
 from pathlib import Path
 from urllib.request import urlopen
+
 from omr import S1D1_FILES as FILES
 
 REPOSITORY = 'scombat/s1d1-router-6src-tiny-onnx-int8'

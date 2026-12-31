@@ -1,7 +1,6 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -9,6 +8,7 @@ import threading
 import time
 import unittest
 import uuid
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / 'integrations' / 'codex-model-label' / 'omr_model_label.py'
@@ -27,8 +27,8 @@ class ModelLabelTests(unittest.TestCase):
         self.env = dict(os.environ, CODEX_HOME=str(self.home))
 
     def receipt(self, model='gpt-6-luna', effort='high', session=HASH, status='completed'):
-        row = dict(request_id=str(uuid.uuid4()), session=session, status=status,
-                   model_requested=model, effort_transmitted=effort)
+        row = {'request_id': str(uuid.uuid4()), 'session': session, 'status': status,
+                   'model_requested': model, 'effort_transmitted': effort}
         with self.receipts.open('a', encoding='utf-8') as f:
             f.write(json.dumps(row) + '\n')
         return row
@@ -39,8 +39,7 @@ class ModelLabelTests(unittest.TestCase):
         cmd = [sys.executable, str(SCRIPT)]
         if path:
             cmd.append(str(self.receipts))
-        result = subprocess.run(cmd, input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                env=self.env, timeout=4)
+        result = subprocess.run(cmd, input=payload, capture_output=True, env=self.env, timeout=4, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode('utf-8', 'replace'))
         self.assertEqual(result.stderr, b'')
         return result.stdout.decode('utf-8')
@@ -74,8 +73,8 @@ class ModelLabelTests(unittest.TestCase):
         self.run_hook()
         def publish():
             time.sleep(0.4)
-            row = dict(request_id=str(uuid.uuid4()), session=HASH, status='completed',
-                       model_requested='new', effort_transmitted='low')
+            row = {'request_id': str(uuid.uuid4()), 'session': HASH, 'status': 'completed',
+                       'model_requested': 'new', 'effort_transmitted': 'low'}
             tmp = self.home / 'replacement'
             tmp.write_bytes(self.receipts.read_bytes() + (json.dumps(row) + '\n').encode())
             os.replace(str(tmp), str(self.receipts))
@@ -114,7 +113,7 @@ class ModelLabelTests(unittest.TestCase):
         self.assertEqual(json.loads(self.run_hook())['systemMessage'], 'gpt-6-luna · high')
 
     def test_state_limit_and_failed_save(self):
-        existing = {'s%03d' % i: ['id', 'label'] for i in range(200)}
+        existing = {f's{i:03d}': ['id', 'label'] for i in range(200)}
         self.state.write_text(json.dumps(existing), encoding='utf-8')
         self.receipt()
         self.run_hook()
@@ -151,8 +150,8 @@ class ModelLabelTests(unittest.TestCase):
         runtime.lock = threading.RLock()
         runtime.rows = []
         runtime.directory = self.home
-        runtime.record(dict(session=SESSION, request_id=str(uuid.uuid4()), status='completed',
-                            model_requested='engine-model', effort_transmitted='high'))
+        runtime.record({'session': SESSION, 'request_id': str(uuid.uuid4()), 'status': 'completed',
+                            'model_requested': 'engine-model', 'effort_transmitted': 'high'})
         row = json.loads(self.receipts.read_text(encoding='utf-8'))
         self.assertEqual(row['session'], HASH)
         self.assertEqual(json.loads(self.run_hook())['systemMessage'], 'engine-model · high')

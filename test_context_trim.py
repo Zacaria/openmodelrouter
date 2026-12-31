@@ -3,7 +3,6 @@ import json
 import os
 import tempfile
 import threading
-import time
 import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
@@ -11,7 +10,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import omr
-
 
 BIG = 'a' * 900 + 'secret-middle' + 'z' * 900
 
@@ -87,7 +85,7 @@ class TrimTest(unittest.TestCase):
 class HandlerTest(unittest.TestCase):
     def test_invalid_environment(self):
         for value in ('abc', '1023', '-1', '1.2'):
-            with self.subTest(value=value), patch.dict(os.environ, {'OMR_TRIM_TOOL_OUTPUTS': value}):
+            with self.subTest(value=value), patch.dict(os.environ, {'OMR_TRIM_TOOL_OUTPUTS': value}):  # noqa: SIM117 - Keep setup and assertion scopes distinct.
                 with self.assertRaises(ValueError):
                     omr.handler({'routes': {'local': {'url': 'http://127.0.0.1:1/v1', 'model': 'm', 'protocol': 'chat'}}, 'default_route': 'local'})
 

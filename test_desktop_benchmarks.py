@@ -200,21 +200,20 @@ class Benchmarks(unittest.TestCase):
                 self.assertEqual(cached["retry_at"], payload["_retry_at"])
 
     def test_quota_without_any_cached_scores_survives_restart(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with patch.object(
-                benchmark, "download", side_effect=benchmark.Quota(100000000000)
-            ) as fetch:
-                self.assertEqual(
-                    benchmark.refresh(Path(directory), "synthetic-key")["error"],
-                    "benchmark_rate_limited",
-                )
-                self.assertEqual(
-                    benchmark.refresh(Path(directory), "synthetic-key", force=True)[
-                        "error"
-                    ],
-                    "benchmark_rate_limited",
-                )
-                self.assertEqual(fetch.call_count, 1)
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            benchmark, "download", side_effect=benchmark.Quota(100000000000)
+        ) as fetch:
+            self.assertEqual(
+                benchmark.refresh(Path(directory), "synthetic-key")["error"],
+                "benchmark_rate_limited",
+            )
+            self.assertEqual(
+                benchmark.refresh(Path(directory), "synthetic-key", force=True)[
+                    "error"
+                ],
+                "benchmark_rate_limited",
+            )
+            self.assertEqual(fetch.call_count, 1)
 
     def test_source_scores_tiers_and_ties(self):
         result = benchmark.parse(fixture())

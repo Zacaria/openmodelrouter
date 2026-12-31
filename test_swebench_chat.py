@@ -1,18 +1,18 @@
 import json
 import os
 import subprocess
-import tempfile
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / 'tools' / 'savings'))
-import swebench_chat_logic as logic
 import swebench_chat as chat
+import swebench_chat_logic as logic
 
 
 class Costs(unittest.TestCase):
-    MODELS = [{'modelName': 'gpt-6.1-terra', 'matchPattern': '(?i)^(openai/)?(gpt-6.1-terra)$',
+    MODELS = [{'modelName': 'gpt-6.1-terra', 'matchPattern': '(?i)^(openai/)?(gpt-6.1-terra)$',  # noqa: RUF012 - This fixture intentionally shares class data.
                'prices': {'input': {'price': 1e-06}, 'input_cache_read': {'price': 5e-08}, 'output': {'price': 5e-06}}}]
 
     def receipt(self, request_id, **extra):

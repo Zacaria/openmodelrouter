@@ -1,15 +1,13 @@
 """macOS/POSIX worker ownership tests; no model, network or personal state."""
 
 import hashlib
-import json
-import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import desktop_managed as managed
@@ -41,9 +39,8 @@ class MacOSManagedTest(unittest.TestCase):
         process.poll.return_value = None
         with patch.object(
             managed.os, "killpg", side_effect=PermissionError(1, "denied")
-        ) as kill:
-            with self.assertRaises(PermissionError):
-                managed.kill_worker(process)
+        ) as kill, self.assertRaises(PermissionError):
+            managed.kill_worker(process)
         self.assertEqual(kill.call_count, 1)
 
     def test_linux_macos_and_windows_are_supported_other_systems_refused(self):
@@ -135,7 +132,7 @@ class MacOSManagedTest(unittest.TestCase):
                 state = subprocess.run(
                     ["ps", "-o", "stat=", "-p", str(pid)],
                     capture_output=True,
-                    text=True,
+                    text=True, check=False,
                 ).stdout.strip()
                 if not state or state.startswith("Z"):
                     break

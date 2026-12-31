@@ -6,8 +6,8 @@ import argparse
 import hashlib
 import io
 import json
-from pathlib import Path, PurePosixPath
 import tarfile
+from pathlib import Path, PurePosixPath
 
 OVERLAY_HASH = '006d1511bcb797fabd43f14abc23c8450b810a32def2eaf8ac3fd8547450777d'
 RUNTIME_MANIFEST_HASH = '2fc9f82fb8e61a923ee0d3392bb5f354a24ce25d7fdd5366af216cfefa7c6eea'

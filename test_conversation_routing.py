@@ -60,7 +60,7 @@ class ConversationRoutingTest(unittest.TestCase):
             self.assertEqual((route['model'], row['conversation_level'], row['new_task']), ('luna', 1, 0.9))
 
     def test_history_skips_harness_and_clips(self):
-        from desktop_managed import earlier_messages, decision_text
+        from desktop_managed import decision_text, earlier_messages
         data = {'input': [{'role': 'user', 'content': 'abcdefghij'},
                           {'role': 'user', 'content': ' <environment_context>ignore'},
                           {'role': 'user', 'content': 'go'}]}
@@ -97,7 +97,7 @@ class ConversationRoutingTest(unittest.TestCase):
                 if allow:
                     config['decider']['conversation'] = True
                 runtime.save_config(config, 0, consent_for=decider_identity(config))
-                def api(conn, method, path, payload, *args, **kwargs):
+                def api(conn, method, path, payload, *args, allow=allow, **kwargs):
                     self.assertEqual('new_task' in payload['questions'], allow)
                     self.assertEqual('Earlier user messages' in payload['state']['prompt'], allow)
                     answers = {'quality': {'type': 'choice', 'choice': '1', 'confidence': 1, 'probabilities': {'1': 1, '2': 0, '3': 0}}}
@@ -112,6 +112,7 @@ class ConversationRoutingTest(unittest.TestCase):
 
     def test_validation_and_saved_defaults(self):
         import json
+
         from desktop_engine import validate_config
         for key, value in [('conversation_messages', 9), ('new_task_threshold', 1.5)]:
             config = default_config()

@@ -1,8 +1,6 @@
 import importlib.util
 import json
 import os
-from datetime import date, datetime, timedelta
-from pathlib import Path
 import sqlite3
 import sys
 import tempfile
@@ -10,6 +8,8 @@ import time
 import types
 import unittest
 from contextlib import closing
+from datetime import date, datetime, timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 try:
@@ -86,7 +86,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(value['daily'], [None] * 7); self.assertEqual(value['projects'], [])
         self.assertEqual(self.api.set_buffer(self.api.BufferBody(enabled=False)), {'enabled': False})
         self.assertFalse(self.api.get_buffer()['enabled'])
-        with self.assertRaises(Exception): self.api.BufferBody(enabled='false')
+        with self.assertRaises(ValueError): self.api.BufferBody(enabled='false')
 
     def test_project_day_sums_and_privacy(self):
         self.databases()

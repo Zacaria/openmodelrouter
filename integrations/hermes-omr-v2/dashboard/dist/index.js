@@ -147,7 +147,7 @@ function SetSwitch({ label, checked, onChange, disabled }) {
   function writePage(page,replace) {
     if (desktop && !location.hash.startsWith('#/omr-v2')) return;
     const q = pageQuery();
-    ['days','start','end','project','metric'].forEach(key => q.delete(key));
+    ['days','start','end','project','metric'].forEach(key => { q.delete(key); });
     Object.entries(page.start ? {start:page.start,end:page.end} : {days:page.days}).concat([['project',page.project],['metric',page.metric]])
       .forEach(([key,value]) => { if (value != null) q.set(key,value); });
     const url = location.pathname + (desktop ? location.search + '#/omr-v2?' + q : '?' + q + location.hash);

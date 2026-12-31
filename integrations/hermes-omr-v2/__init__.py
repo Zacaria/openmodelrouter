@@ -1,17 +1,29 @@
-import json
+import json  # noqa: N999 - Hermes loads this hyphenated plugin name
 import logging
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 try:
-    from omr_v2 import BufferConfig, ContextBuffer, DelegationRouter, parse_routes, build_system_guidance
+    from omr_v2 import (
+        BufferConfig,
+        ContextBuffer,
+        DelegationRouter,
+        build_system_guidance,
+        parse_routes,
+    )
 except ModuleNotFoundError as exc:
     if exc.name != 'omr_v2':
         raise
     here = Path(__file__).resolve().parent
     sys.path.insert(0, str(here if (here / 'omr_v2').is_dir() else here.parents[1]))
-    from omr_v2 import BufferConfig, ContextBuffer, DelegationRouter, parse_routes, build_system_guidance
+    from omr_v2 import (
+        BufferConfig,
+        ContextBuffer,
+        DelegationRouter,
+        build_system_guidance,
+        parse_routes,
+    )
 
 try:
     from agent.delegation_provider import DelegationProvider, DelegationRouteError
@@ -106,7 +118,7 @@ def register(ctx):
         try:
             summary, meta = get_buffer().intercept(tool_name, result, conversation_id or session_id)
             return summary if meta else None
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - a buffer failure must not block the tool result
             logging.getLogger(__name__).warning('OMR buffer failed: %s', type(exc).__name__)
             return None
 

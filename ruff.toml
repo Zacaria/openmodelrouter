@@ -1,0 +1,2 @@
+# Benchmark exercises and the hash-pinned upstream implementation must stay unchanged.
+extend-exclude = ["tools/savings/tasks", "s1d1_upstream.py"]

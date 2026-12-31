@@ -1,11 +1,11 @@
-from collections import Counter
-from contextlib import contextmanager
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
 import sqlite3
 import time
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -21,8 +21,8 @@ class BufferConfig:
     retention_days: int = 30
 
 
-_SIGNAL = re.compile(r'error|fail|exception|traceback|warn|fatal|panic|assert|violation|discrepanc|mismatch|conflict|denied|timeout|critical|broken|invalid|unexpected', re.I)
-_TEMPLATE = re.compile(r'\b[\da-f]{8}-[\da-f-]{27,}\b|\b0x[\da-f]+\b|\d+', re.I)
+_SIGNAL = re.compile(r'error|fail|exception|traceback|warn|fatal|panic|assert|violation|discrepanc|mismatch|conflict|denied|timeout|critical|broken|invalid|unexpected', re.IGNORECASE)
+_TEMPLATE = re.compile(r'\b[\da-f]{8}-[\da-f-]{27,}\b|\b0x[\da-f]+\b|\d+', re.IGNORECASE)
 
 
 def _lines(text):
@@ -158,7 +158,7 @@ class ContextBuffer:
             if not row or (session_id and row['session_id'] and session_id != row['session_id']):
                 return {'error': 'Buffer not found'}
             try:
-                pattern = re.compile(regex, re.I) if regex is not None else None
+                pattern = re.compile(regex, re.IGNORECASE) if regex is not None else None
             except re.error as exc:
                 return {'error': f'Invalid regex: {exc}'}
             lines = db.execute('SELECT line_no,line_text FROM buffer_lines WHERE buffer_id=? ORDER BY line_no', (buffer_id,)).fetchall()
