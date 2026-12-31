@@ -73,6 +73,28 @@ class PiAiTest(unittest.TestCase):
                 if owner.behavior == "silent":
                     owner.release.wait(5)
                     return
+                # Direct non-streaming HTTP requests receive JSON, unlike the
+                # pi-ai bridge's SSE provider fixtures.
+                if (owner.conn["transport"] == "http" and not body.get("stream")
+                        and self.path == "/v1/responses"):
+                    payload = json.dumps({
+                        "id": "resp_synthetic",
+                        "object": "response",
+                        "status": "completed",
+                        "model": body["model"],
+                        "output": [{
+                            "type": "message", "id": "msg_synthetic",
+                            "status": "completed", "role": "assistant",
+                            "content": [{"type": "output_text", "text": "Synthetic reply", "annotations": []}],
+                        }],
+                        "usage": {"input_tokens": 7, "output_tokens": 3, "total_tokens": 10},
+                    }).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
@@ -609,6 +631,8 @@ class PiAiTest(unittest.TestCase):
             status, body = self.request(model="omr/economy", reasoning={"effort": "high"})
             self.assertEqual(status, 200, body)
             self.assertEqual(self.calls[-1][2]["model"], "luna")
+            self.assertFalse(self.calls[-1][2].get("stream"))
+            self.assertEqual(json.loads(body)["model"], "luna")
             self.assertEqual(self.calls[-1][2]["reasoning"]["effort"], expected)
             row = self.runtime.rows[-1]
             self.assertEqual((row["effort_requested"], row["effort_transmitted"]), ("high", expected))
@@ -616,6 +640,8 @@ class PiAiTest(unittest.TestCase):
         status, body = self.request(model="omr/economy", reasoning={"effort": "high"})
         self.assertEqual(status, 200, body)
         self.assertEqual(self.calls[-1][2]["model"], "sol")
+        self.assertFalse(self.calls[-1][2].get("stream"))
+        self.assertEqual(json.loads(body)["model"], "sol")
         self.assertEqual(self.calls[-1][2]["reasoning"]["effort"], "high")
         self.assertEqual(self.runtime.rows[-1]["effort_source"], "harness")
 
