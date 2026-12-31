@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 from hashlib import sha256
@@ -60,6 +61,9 @@ class LandingContract(unittest.TestCase):
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "header-github", False, True),
             *[("a", "href", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "", False, False)] * guides,
             *[("a", "href", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md", "text-link", False, False)] * savings,
+            *[("a", "href", f"https://github.com/Zacaria/openmodelrouter/issues/{n}", "", False, False) for n in (14, 15, 16, 18, 17, 20)] * (1 if savings else 0),
+            *[("a", "href", f"https://github.com/Zacaria/openmodelrouter/tree/main/{path}", "", False, False) for path in ("tools/savings/tasks/validation", "tools/savings/tasks/tuning")] * (1 if savings else 0),
+            *[("a", "href", f"https://github.com/Zacaria/openmodelrouter/blob/main/{path}", "", False, False) for path in ("tools/savings/swebench-chat-tasks.txt", "tools/savings/tbench-tasks.txt", "docs/testing-a-router.md")] * (1 if savings else 0),
             ("a", "href", "https://github.com/Zacaria/openmodelrouter", "source-materials github-unavailable", True, False),
         ])
 
@@ -94,7 +98,7 @@ class LandingContract(unittest.TestCase):
             page = Page(html)
             self.assertEqual(page.lang, lang)
             self.assertEqual(len(page.ids), len(set(page.ids)))
-            self.assertEqual({"main", "route", "claude", "effort", "recu", "savings", "fonctionnement", "faq", "disponibilite"}, {attrs["id"] for tag, attrs in page.tags if tag in ("main", "section") and "id" in attrs})
+            self.assertEqual({"main", "route", "claude", "effort", "recu", "savings", "ouvert", "fonctionnement", "faq", "disponibilite"}, {attrs["id"] for tag, attrs in page.tags if tag in ("main", "section") and "id" in attrs})
             self.assertEqual(sum(tag == "h1" for tag, attrs in page.tags), 1)
             self.assertEqual(sum("data-download" in attrs for tag, attrs in page.tags), 2)
             images = {attrs.get("src"): attrs for tag, attrs in page.tags if tag == "img" and attrs.get("src", "").startswith("/assets/app/")}
@@ -108,8 +112,27 @@ class LandingContract(unittest.TestCase):
             self.assertIn('id="release-data"', html)
             self.assertIn('id="ui-copy"', html)
             self.assert_no_remote_loads(page, guides=2, savings=1)
-            expected = "Arrêtez de choisir un modèle. OMR choisit à chaque requête." if lang == "fr" else "Stop picking models. OMR picks per request."
+            expected = "Un seul nom de modèle. Tous les vôtres derrière." if lang == "fr" else "One model name. All your models behind it."
             self.assertIn(expected, " ".join(" ".join(page.text).split()))
+            self.assertIn("expérimental" if lang == "fr" else "experimental", " ".join(page.text).lower())
+            self.assertIn("#ouvert", page.links)
+
+    def test_open_problem_copy_and_evidence_links(self):
+        tracked = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines())
+        for lang, heading in (("en", "Routing does not yet reliably beat a well-chosen fixed mid-tier model"),
+                              ("fr", "Le routage ne bat pas encore de façon fiable un modèle intermédiaire fixe bien choisi")):
+            html = (SITE / "src/templates" / (lang + ".html")).read_text()
+            section = html.split('<section class="section" id="ouvert">', 1)[1].split('</section>', 1)[0]
+            issue = re.search(r'<a href="https://github.com/Zacaria/openmodelrouter/issues/14"(.*?)</a', section, re.DOTALL).group(1)
+            self.assertIn(heading, " ".join(" ".join(Page(issue).text).split()))
+            for link in Page(section).links:
+                match = re.fullmatch(r"https://github.com/Zacaria/openmodelrouter/(blob|tree)/main/(.+)", link)
+                if match:
+                    kind, path = match.groups()
+                    self.assertTrue(path in tracked if kind == "blob" else any(p.startswith(path + "/") for p in tracked), link)
+        en = (SITE / "src/templates/en.html").read_text()
+        method = en.split('<p class="tbench-method">', 1)[1].split('</p>', 1)[0]
+        self.assertIn("All three setups use the same Codex subscription", " ".join(method.split()))
 
     def test_reader_copy_preserves_configuration_and_privacy_limits_not_internal_status(self):
         html = (SITE / "src/templates/fr.html").read_text()
@@ -132,8 +155,8 @@ class LandingContract(unittest.TestCase):
         self.assertTrue(path.is_file(), "Terminal-Bench landing data missing")
         result = json.loads(path.read_text())
         self.assertEqual(result["task_count"], len({row["task"] for row in source}))
-        self.assertEqual(set(result["arms"]), {"sol", "omr"})
-        for arm in ("sol", "omr"):
+        self.assertEqual(set(result["arms"]), {"sol", "omr", "terra"})
+        for arm in ("sol", "omr", "terra"):
             rows = [row for row in source if row["arm"] == arm and row["series"] == 1]
             self.assertEqual(result["arms"][arm]["solved"], results.measure(rows, "solved"))
             self.assertAlmostEqual(result["arms"][arm]["usd"], results.measure(rows, "usd"))
@@ -207,7 +230,7 @@ class LandingContract(unittest.TestCase):
             omr = results.measure([row for row in source if row["arm"] == "omr" and row["series"] == 1], "usd")
             saved = round((sol - omr) / sol * 100)
             text = " ".join(" ".join(page.text).split())
-            expected = (f"${sol:.2f}", f"${omr:.2f}", "17/30 solved", "16/30 solved", f"{saved}%") if lang == "en" else (f"{sol:.2f}".replace(".", ",") + " $", f"{omr:.2f}".replace(".", ",") + " $", "17/30 résolues", "16/30 résolues", f"{saved} %")
+            expected = (f"${sol:.2f}", f"${omr:.2f}", "17/30 solved", "16/30 solved", "18/30 solved", "$2.57", f"{saved}%") if lang == "en" else (f"{sol:.2f}".replace(".", ",") + " $", f"{omr:.2f}".replace(".", ",") + " $", "17/30 résolues", "16/30 résolues", "18/30 résolues", "2,57 $", f"{saved} %")
             claude_expected = ("$3.70", "$1.89", "$0.13", "14/15 solved", "10/15 solved", "49%", "$5.03", "$1.74", "10/10 passed", "9/10 passed", "65%") if lang == "en" else ("3,70 $", "1,89 $", "0,13 $", "14/15 résolues", "10/15 résolues", "49 %", "5,03 $", "1,74 $", "10/10 réussies", "9/10 réussies", "65 %")
             for value in (*expected, *claude_expected):
                 self.assertIn(value, text)
@@ -222,7 +245,7 @@ class LandingContract(unittest.TestCase):
                 elif link in ("/assets/savings/terminal-bench-2.0-2026-11-18.json", "/assets/savings/claude-swebench-2026-12-22.json", "/assets/savings/claude-direct-omr-2026-12-23.json"):
                     self.assertTrue((BUILT / link[1:]).is_file(), link)
                 else:
-                    self.assertTrue(link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md") or (link.startswith("#") and link[1:] in page.ids), link)
+                    self.assertTrue(link in [entry[2] for entry in page.remote] or link in ("/en/", "/fr/", "https://github.com/Zacaria/openmodelrouter", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/claude-code.md", "https://github.com/Zacaria/openmodelrouter/blob/main/docs/savings.md") or (link.startswith("#") and link[1:] in page.ids), link)
             release_match = re.search(r'<script id="release-data" type="application/json">(.*?)</script>', html, re.DOTALL)
             if release_match is None: self.fail("Missing built release data")
             release = json.loads(release_match[1])

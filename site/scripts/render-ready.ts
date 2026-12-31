@@ -26,7 +26,7 @@ const templates = Object.fromEntries(
 );
 const tbench: {
   task_count: number;
-  arms: Record<"sol" | "omr", { usd: number; solved: number }>;
+  arms: Record<"sol" | "omr" | "terra", { usd: number; solved: number }>;
 } = JSON.parse(
   readFileSync(
     new URL(
@@ -148,10 +148,18 @@ export function renderPage(lang: Language, downloads: Download[]) {
         "<!--tbench-chart-->",
         chart(
           tbench,
-          ["sol", "omr"],
+          ["sol", "omr", "terra"],
           fr
-            ? ["Sol 6.1 tout du long", "OMR, même abonnement Codex"]
-            : ["Sol 6.1 all the way", "OMR, same Codex subscription"],
+            ? [
+                "Sol 6.1 tout du long",
+                "OMR, même abonnement Codex",
+                "Terra 6.1 tout du long",
+              ]
+            : [
+                "Sol 6.1 all the way",
+                "OMR, same Codex subscription",
+                "Terra 6.1 all the way",
+              ],
           fr ? "résolues" : "solved",
         ),
       )

@@ -316,6 +316,163 @@
           "usd": 0.001462
         }
       ]
+    },
+    "terra": {
+      "model": "gpt-6.1-terra",
+      "solved": 18,
+      "usd": 2.5718419999999997,
+      "tasks": [
+        {
+          "task": "adaptive-rejection-sampler",
+          "solved": false,
+          "usd": 0.179411
+        },
+        {
+          "task": "build-cython-ext",
+          "solved": true,
+          "usd": 0.44972
+        },
+        {
+          "task": "build-pmars",
+          "solved": false,
+          "usd": 0.414715
+        },
+        {
+          "task": "cancel-async-tasks",
+          "solved": true,
+          "usd": 0.0153
+        },
+        {
+          "task": "chess-best-move",
+          "solved": true,
+          "usd": 0.03392
+        },
+        {
+          "task": "configure-git-webserver",
+          "solved": false,
+          "usd": 0.066464
+        },
+        {
+          "task": "constraints-scheduling",
+          "solved": true,
+          "usd": 0.008766
+        },
+        {
+          "task": "custom-memory-heap-crash",
+          "solved": false,
+          "usd": 0.066809
+        },
+        {
+          "task": "db-wal-recovery",
+          "solved": true,
+          "usd": 0.01953
+        },
+        {
+          "task": "extract-elf",
+          "solved": true,
+          "usd": 0.02285
+        },
+        {
+          "task": "financial-document-processor",
+          "solved": false,
+          "usd": 0.036337
+        },
+        {
+          "task": "fix-code-vulnerability",
+          "solved": true,
+          "usd": 0.074573
+        },
+        {
+          "task": "fix-git",
+          "solved": true,
+          "usd": 0.038631
+        },
+        {
+          "task": "git-leak-recovery",
+          "solved": true,
+          "usd": 0.024883
+        },
+        {
+          "task": "git-multibranch",
+          "solved": true,
+          "usd": 0.039434
+        },
+        {
+          "task": "gpt2-codegolf",
+          "solved": true,
+          "usd": 0.232734
+        },
+        {
+          "task": "kv-store-grpc",
+          "solved": false,
+          "usd": 0.086475
+        },
+        {
+          "task": "largest-eigenval",
+          "solved": true,
+          "usd": 0.045064
+        },
+        {
+          "task": "llm-inference-batching-scheduler",
+          "solved": true,
+          "usd": 0.058937
+        },
+        {
+          "task": "mailman",
+          "solved": true,
+          "usd": 0.107193
+        },
+        {
+          "task": "model-extraction-relu-logits",
+          "solved": false,
+          "usd": 0.025241
+        },
+        {
+          "task": "multi-source-data-merger",
+          "solved": false,
+          "usd": 0.013578
+        },
+        {
+          "task": "nginx-request-logging",
+          "solved": true,
+          "usd": 0.103556
+        },
+        {
+          "task": "openssl-selfsigned-cert",
+          "solved": true,
+          "usd": 0.017642
+        },
+        {
+          "task": "path-tracing",
+          "solved": true,
+          "usd": 0.123464
+        },
+        {
+          "task": "pypi-server",
+          "solved": false,
+          "usd": 0.024415
+        },
+        {
+          "task": "pytorch-model-cli",
+          "solved": false,
+          "usd": 0.133625
+        },
+        {
+          "task": "qemu-alpine-ssh",
+          "solved": false,
+          "usd": 0.084299
+        },
+        {
+          "task": "sqlite-db-truncate",
+          "solved": true,
+          "usd": 0.024276
+        },
+        {
+          "task": "vulnerable-secret",
+          "solved": false,
+          "usd": 0.0
+        }
+      ]
     }
   }
 }

@@ -7,10 +7,10 @@
     <meta content="dark light" name="color-scheme" />
     <meta content="#090d0f" name="theme-color" />
     <meta
-      content="Open Model Router Desktop. Your models, your rules. A local entry point for your configured models."
+      content="A local entry point for your models. Automatic selection is experimental."
       name="description"
     />
-    <title>Open Model Router — Every request. Right model.</title>
+    <title>Open Model Router — One model name</title>
     <link href="/favicon.ico" rel="icon" type="image/x-icon" />
     <link href="/styles.css" rel="stylesheet" />
     <script defer="" src="/landing.mjs"></script>
@@ -105,14 +105,25 @@
         <div class="wrap">
           <div class="hero-layout">
             <div class="hero-copy">
-              <h1 id="hero-title">
-                Stop picking models.<br /><em>OMR picks per request.</em>
-              </h1>
-              <p class="hero-lead">
-                Point Codex, Claude Code or Hermes at <code>omr/economy</code>.
-                Easy requests go to a cheaper model, hard ones to a stronger
-                one. With Codex, it runs on your existing ChatGPT subscription.
-              </p>
+              <div class="hero-message">
+                <h1 id="hero-title">
+                  One model name.<br /><em>All your models behind it.</em>
+                </h1>
+                <p class="hero-lead">
+                  Point Codex, Claude Code or Hermes at
+                  <code>omr/economy</code>. OMR routes requests between your
+                  models and shows which one answered.
+                </p>
+                <p class="mk-note">
+                  Automatic selection is experimental. It does not yet reliably
+                  beat a well-chosen fixed mid-tier model.
+                </p>
+                <p class="mk-cta">
+                  <a class="text-link" href="#ouvert"
+                    >See the measurements and what’s blocking progress</a
+                  >
+                </p>
+              </div>
               <div id="download">
                 <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
                 <div
@@ -312,12 +323,15 @@
               <span>macOS or Linux terminal</span
               ><button type="button" data-copy-command>Copy</button>
             </div>
-            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex lint/a11y/useAriaPropsSupportedByRole: Keep the command keyboard-scrollable and named. -->
-            <pre tabindex="0" aria-label="macOS or Linux terminal"
+            <!-- biome-ignore-start lint/a11y/noNoninteractiveTabindex lint/a11y/useAriaPropsSupportedByRole: Keep the command keyboard-scrollable and named. -->
+            <pre
+              tabindex="0"
+              aria-label="macOS or Linux terminal"
             ><code id="claude-command">export ANTHROPIC_BASE_URL="http://127.0.0.1:PORT"
 export ANTHROPIC_AUTH_TOKEN="LOCAL_KEY"
 export ANTHROPIC_DEFAULT_HAIKU_MODEL="omr/economy"
 claude --model omr/economy</code></pre>
+            <!-- biome-ignore-end lint/a11y/noNoninteractiveTabindex lint/a11y/useAriaPropsSupportedByRole: Keep the command keyboard-scrollable and named. -->
           </div>
           <p class="command-note">
             The Status screen shows the address and the key. Leave out the final
@@ -393,7 +407,7 @@ claude --model omr/economy</code></pre>
               <!--tbench-saved-->
               less than Sol 6.1 on the same
               <!--tbench-tasks-->
-              tasks.
+              tasks. Terra alone cost less and solved two more tasks.
             </p>
           </div>
           <div class="savings-body">
@@ -405,9 +419,9 @@ claude --model omr/economy</code></pre>
             </ul>
             <p class="tbench-method">
               30 Terminal-Bench 2.0 tasks run through Codex on 18 November 2026,
-              scored by the benchmark’s official verifiers. Both setups use the
-              same Codex subscription; cost is the tokens used, priced at API
-              rates.
+              scored by the benchmark’s official verifiers. All three setups use
+              the same Codex subscription; cost is the tokens used, priced at
+              API rates.
               <a
                 class="text-link"
                 href="/assets/savings/terminal-bench-2.0-2026-11-18.json"
@@ -514,6 +528,140 @@ claude --model omr/economy</code></pre>
               </p>
             </details>
           </div>
+        </div>
+      </section>
+      <section class="section" id="ouvert">
+        <div class="wrap savings-layout">
+          <div>
+            <p class="eyebrow">Open problems</p>
+            <h2>What’s blocking progress</h2>
+            <p class="savings-lead">
+              Each issue has its figures, what has been tried and the expected
+              result.
+            </p>
+          </div>
+          <ul class="mk-list">
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/14"
+                ><span class="mk-n">#14</span
+                ><span
+                  ><strong
+                    >Routing does not yet reliably beat a well-chosen fixed
+                    mid-tier model</strong
+                  ><small
+                    >24 of 30 tasks for $2.05, versus 23 for $1.70 with Terra
+                    (20 November)</small
+                  ></span
+                ></a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/15"
+                ><span class="mk-n">#15</span
+                ><span
+                  ><strong>The score does not separate easy from hard</strong
+                  ><small
+                    >Sonnet selected for all 15 tasks of varying
+                    difficulty</small
+                  ></span
+                ></a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/16"
+                ><span class="mk-n">#16</span
+                ><span
+                  ><strong>“go” goes to the weakest model</strong
+                  ><small
+                    >19 correct fixes out of 32, versus 28 with Sol</small
+                  ></span
+                ></a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/18"
+                ><span class="mk-n">#18</span
+                ><span
+                  ><strong
+                    >Detect failure before escalating to a stronger
+                    model</strong
+                  ><small>15/15 for $1.50: calculated, not run</small></span
+                ></a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/17"
+                ><span class="mk-n">#17</span
+                ><span
+                  ><strong>Claude Code reminders skew the score</strong
+                  ><small>A good first issue</small></span
+                ></a
+              >
+            </li>
+          </ul>
+        </div>
+        <div class="wrap savings-layout savings-block">
+          <div>
+            <p class="eyebrow">Test sets</p>
+            <h2>Test your idea</h2>
+            <p class="savings-lead">
+              The tasks and our runs are public, limitations included.
+            </p>
+          </div>
+          <ul class="mk-list">
+            <li>
+              <a
+                href="https://github.com/Zacaria/openmodelrouter/tree/main/tools/savings/tasks/validation"
+                ><span
+                  ><strong>20 short tasks</strong
+                  ><small>Too easy: Haiku solves them all.</small></span
+                ></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/Zacaria/openmodelrouter/tree/main/tools/savings/tasks/tuning"
+                ><span
+                  ><strong>20 tuning tasks</strong
+                  ><small
+                    >Used to tune the router, not independent validation.</small
+                  ></span
+                ></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/Zacaria/openmodelrouter/blob/main/tools/savings/swebench-chat-tasks.txt"
+                ><span
+                  ><strong>16 SWE-bench conversations</strong
+                  ><small
+                    >Python only, selected from earlier GPT results.</small
+                  ></span
+                ></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/Zacaria/openmodelrouter/blob/main/tools/savings/tbench-tasks.txt"
+                ><span
+                  ><strong>30 Terminal-Bench tasks</strong
+                  ><small>Results vary between runs.</small></span
+                ></a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Zacaria/openmodelrouter/issues/20"
+                ><span class="mk-n">#20</span
+                ><strong>Build a better test set</strong></a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/Zacaria/openmodelrouter/blob/main/docs/testing-a-router.md"
+                ><strong>How to test a router</strong></a
+              >
+            </li>
+          </ul>
         </div>
       </section>
       <section class="section workflow light-section" id="fonctionnement">
@@ -712,7 +860,7 @@ claude --model omr/economy</code></pre>
                   </button>
                 </div>
                 <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: Preserve the existing label without introducing a new landmark. -->
-                  <div aria-label="Architecture" class="package-options">
+                <div aria-label="Architecture" class="package-options">
                   <span class="neutral-hint"
                     >Select a platform to see its package.</span
                   >

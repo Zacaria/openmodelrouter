@@ -1,6 +1,6 @@
 # Testing a router
 
-A router is useful when it improves the cost–quality trade-off against a fixed model suited to the same work, not just against the most expensive model. This guide separates what the existing sets show from what a stronger test needs. See [issue #20](https://github.com/Zacaria/openmodelrouter/issues/20) to contribute a task, selection method or critique.
+OMR’s automatic routing is experimental and does not yet reliably beat a well-chosen fixed mid-tier model. A router is useful when it improves the cost–quality trade-off against a fixed model suited to the same work, not just against the most expensive model. This guide separates what the existing sets show from what a stronger test needs. See [issue #20](https://github.com/Zacaria/openmodelrouter/issues/20) to contribute a task, selection method or critique.
 
 ## Choose a test set
 

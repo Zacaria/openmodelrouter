@@ -107,8 +107,8 @@ test("both prerendered locales contain translated content and the same section t
   );
   assert.match(en, /<html lang="en">/);
   assert.match(fr, /<html lang="fr">/);
-  assert.ok(en.includes("Stop picking models."));
-  assert.ok(fr.includes("Arrêtez de choisir un modèle."));
+  assert.ok(en.includes("One model name."));
+  assert.ok(fr.includes("Un seul nom de modèle."));
   for (const html of [en, fr]) {
     for (const id of [
       "route",
