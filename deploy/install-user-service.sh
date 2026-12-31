@@ -8,6 +8,9 @@ case "${1:-}" in
 install)
   mkdir -p "$data" "$(dirname "$unit")"
   install -m 0644 "$here/omr.py" "$data/omr.py"
+  # Install the optional exporter without enabling its network calls.
+  install -m 0644 "$here/omr_langfuse.py" "$data/omr_langfuse.py"
+  install -m 0644 "$here/langfuse-prices.json" "$data/langfuse-prices.json"
   # Keep an operator-edited config; only seed it when absent.
   [ -e "$data/hermes.json" ] || install -m 0600 "$here/examples/hermes.json" "$data/hermes.json"
   install -m 0644 "$here/deploy/omr.service" "$unit"
