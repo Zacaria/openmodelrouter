@@ -22,7 +22,7 @@ npm --prefix desktop test
 npm --prefix desktop run format:check
 ```
 
-Frontend files checked by Prettier must be checked out with LF on every OS.
+Frontend files checked by Biome must be checked out with LF on every OS.
 The scoped `.gitattributes` rules enforce that contract even with Windows
 `core.autocrlf=true`.
 

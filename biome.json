@@ -18,6 +18,8 @@
     "lineWidth": 100,
     "includes": [
       "**",
+      "!.github/ISSUE_TEMPLATE",
+      "!CHANGELOG.md",
       "!desktop/licenses",
       "!bench/hermes-mirror/repo",
       "!results/*/*/campaign.json",
