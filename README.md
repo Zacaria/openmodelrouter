@@ -10,6 +10,10 @@
 
 </div>
 
+Routing can reduce cost compared with always using the strongest model, but **it does not yet reliably beat one well-chosen fixed model**. On 16 SWE-bench Verified tasks in seven-message conversations (two trials each), OMR solved 27/32 for an estimated $1.79, versus fixed Terra's 26/32 for $2.90; fixed Sol solved 31/32 for $8.78. One trial's difference is not a reliable quality gain, and 28 requests across the campaign lacked usage counts, so the costs are incomplete API-price estimates, not subscription bills. Other benchmarks have not shown a similarly clear cost advantage over a suitable fixed model. [Methods and limitations](docs/savings.md) · [Test a router](docs/testing-a-router.md).
+
+Help improve the evidence: [fixed-model baseline #14](https://github.com/Zacaria/openmodelrouter/issues/14) · [difficulty scoring #15](https://github.com/Zacaria/openmodelrouter/issues/15) · [short follow-ups #16](https://github.com/Zacaria/openmodelrouter/issues/16) · [Claude reminders #17](https://github.com/Zacaria/openmodelrouter/issues/17) · [escalation #18](https://github.com/Zacaria/openmodelrouter/issues/18) · [Sonnet control #19](https://github.com/Zacaria/openmodelrouter/issues/19) · [better test set #20](https://github.com/Zacaria/openmodelrouter/issues/20).
+
 ## Install
 
 [Download OMR Desktop 0.3.6](https://open-model-router.vercel.app/). The macOS Apple Silicon build is signed and notarized; Windows and Linux packages are unsigned. There is no Intel Mac package. Connect a provider and optionally configure a decision model to use automatic profiles; direct routes remain available without one. See the [Desktop guide](desktop/README.md) for setup and platform details.
@@ -57,10 +61,6 @@ Explore requests, tokens and estimated costs by model and period. Comparisons de
 Receipts show routing decisions, observed model information when available, usage and errors without storing prompts or responses. A missing measurement remains unknown.
 
 ![Desktop request inspector](docs/images/readme/inspecteur.png)
-
-## Measured results
-
-On 20 short Claude Code tasks over two runs, Opus, OMR and the Haiku-only control each solved all tasks. Mean estimated API-price cost per run was $2.42, $1.19 and $0.08 respectively; OMR always chose Sonnet. These results do not establish an advantage over a smaller fixed model. [Method, other benchmarks and results](docs/savings.md).
 
 ## Use with an agent
 

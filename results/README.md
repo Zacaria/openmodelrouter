@@ -4,6 +4,7 @@ Chaque essai mesuré depuis le 18/11/2026 : une ligne par essai, mêmes champs p
 
 - Format et sens des champs : [`docs/results-format.md`](../docs/results-format.md)
 - Analyse : [`docs/savings.md`](../docs/savings.md)
+- Guide en anglais pour choisir les jeux, contrôler et proposer une mesure : [`docs/testing-a-router.md`](../docs/testing-a-router.md)
 - Contrôle du format et des totaux publiés : `python3 -B tools/results.py check`
 
 Avant de citer un chiffre, lire `limits` et `missing` dans le `campaign.json` de la campagne.
