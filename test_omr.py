@@ -9,6 +9,58 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from pathlib import Path
 
+import omr
+
+
+class ConfigurationTest(unittest.TestCase):
+    def test_missing_routes(self):
+        with self.assertRaisesRegex(ValueError, 'routes'):
+            omr.configure({'default_route': 'local'})
+
+    def test_missing_protocol_names_route_and_field(self):
+        route = {'url': 'http://127.0.0.1/v1', 'model': 'example'}
+        with self.assertRaises(ValueError) as error:
+            omr.configure({'routes': {'primary': route}, 'default_route': 'primary'})
+        self.assertIn('primary', str(error.exception))
+        self.assertIn('protocol', str(error.exception))
+
+    def test_string_route_names_invalid_entry(self):
+        with self.assertRaises(ValueError) as error:
+            omr.configure({'routes': {'primary': 'example'}, 'default_route': 'primary'})
+        self.assertIn('primary', str(error.exception))
+        self.assertIn('route', str(error.exception).lower())
+
+    def test_s1d1_missing_weights(self):
+        decision = {'type': 's1d1', 'threshold': 0.5, 'low_route': 'low', 'high_route': 'high'}
+        routes = {'low': {'model': 'small'}, 'high': {'model': 'large'}}
+        with self.assertRaisesRegex(ValueError, 'weights'):
+            omr.configure({'routes': routes, 'default_route': 'low', 'decision': decision})
+
+    def test_invalid_decision_command_at_startup(self):
+        for fields in ({}, {'command': 'run'}, {'command': []}, {'command': ['run', '']},
+                       {'command': ['run', 1]}):
+            with self.subTest(fields=fields):
+                decision = {'type': 'command', 'public_prompts': True, **fields}
+                with self.assertRaisesRegex(ValueError, 'command'):
+                    omr.configure({'routes': {'local': {'model': 'example'}},
+                                   'default_route': 'local', 'decision': decision})
+
+    def test_serve_reports_invalid_config_in_one_line(self):
+        route = {'url': 'http://127.0.0.1/v1', 'model': 'example'}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, 'config.json')
+            path.write_text(json.dumps({'routes': {'primary': route}, 'default_route': 'primary'}),
+                            encoding='utf-8')
+            result = subprocess.run(
+                [sys.executable, '-B', omr.__file__, 'serve', '--config', str(path), '--port', '0'],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('Traceback', result.stdout)
+        self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
+        self.assertIn('primary', result.stdout)
+        self.assertIn('protocol', result.stdout)
+
 
 class GatewayTest(unittest.TestCase):
     def test_fixed_chat_passes_tools_and_upstream_identity(self):
