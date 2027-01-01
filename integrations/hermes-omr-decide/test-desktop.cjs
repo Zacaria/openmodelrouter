@@ -9,7 +9,6 @@ const source = fs
 let focused = "s1",
   handler,
   contribution;
-const listeners = new Set();
 const context = {
   CHAT_OVERLAY_AREA: "chat.overlay",
   ROUTES_AREA: "routes",
@@ -17,7 +16,7 @@ const context = {
   React: { createElement: (...args) => args },
   document: { head: { appendChild() {} }, createElement: () => ({ dataset: {}, remove() {} }) },
   useChatOverlay: () => ({ sessionId: focused, composer: { top: 100, left: 0, width: 400 } }),
-  useSyncExternalStore: (subscribe, snapshot) => snapshot(),
+  useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
   jsx: (type, props) => ({ type, props }),
 };
 vm.runInNewContext(source, context);

@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: the register() wrapper that scripts/build.py adds uses it
 function Page() {
   const [a, setA] = useState(getAddress);
   const [overview, setOverview] = useState(null);

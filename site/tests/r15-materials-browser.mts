@@ -80,8 +80,10 @@ try {
         "https://github.com/Zacaria/openmodelrouter",
       );
       const alignment = await github.evaluate((el) => {
+        // biome-ignore lint/style/noNonNullAssertion: A missing icon must fail this test.
         const svg = el.querySelector("svg")!.getBoundingClientRect();
         const range = document.createRange();
+        // biome-ignore lint/style/noNonNullAssertion: A link without content must fail this test.
         range.selectNodeContents(el.lastChild!);
         const text = range.getBoundingClientRect();
         return {
@@ -110,12 +112,14 @@ try {
       if (width <= 640) {
         assert.ok(await menu.isVisible());
         const menuBox = await menu.boundingBox();
+        // biome-ignore lint/style/noNonNullAssertion: A missing element box must fail this test.
         assert.ok(headerBox!.x + headerBox!.width <= menuBox!.x);
         await menu.click();
         assert.equal(await menu.getAttribute("aria-expanded"), "true");
         await menu.click();
       } else {
         const downloadBox = await page.locator(".header-cta").boundingBox();
+        // biome-ignore lint/style/noNonNullAssertion: A missing header box must fail this test.
         assert.ok(downloadBox && headerBox!.x + headerBox!.width <= downloadBox.x);
       }
       await headerGithub.focus();
@@ -162,6 +166,7 @@ try {
         .locator('a[href="/assets/materials/0.3.2/rebuild.tar"]')
         .getAttribute("href");
       assert.equal(
+        // biome-ignore lint/style/noNonNullAssertion: A missing href must fail this test.
         new URL(href!, "http://localhost/assets/materials/0.3.2").pathname,
         "/assets/materials/0.3.2/rebuild.tar",
       );

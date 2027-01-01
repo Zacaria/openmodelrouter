@@ -46,6 +46,7 @@ export function comparisonTotals(rows: Receipt[]) {
   return {
     difference: measured.length
       ? measured.reduce(
+          // biome-ignore lint/style/noNonNullAssertion: The filter above keeps only receipts with both repriced costs.
           (total, r) => total + r.comparison!.reference_repriced! - r.comparison!.actual_repriced!,
           0,
         )

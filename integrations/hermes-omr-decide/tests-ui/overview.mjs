@@ -58,12 +58,12 @@ await run([
         decision_ms: { count: 0, p50: null, p95: null, max: null },
       });
       const { page } = await open({
-        respond: (method, name) => (name === "overview" ? { json: empty } : undefined),
+        respond: (_method, name) => (name === "overview" ? { json: empty } : undefined),
       });
       const partial = structuredClone(data.overview);
       partial.totals.unpriced = 12;
       const second = await open({
-        respond: (method, name) => (name === "overview" ? { json: partial } : undefined),
+        respond: (_method, name) => (name === "overview" ? { json: partial } : undefined),
       });
       assert.match(
         await second.page.locator(".omr-figure", { hasText: "Coût" }).textContent(),

@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: every hit checked, no stronger rule sets the same property on the same element */
 .omr-root {
   --omr-text: var(--ui-text-primary, var(--midground, var(--foreground)));
   --omr-soft: var(

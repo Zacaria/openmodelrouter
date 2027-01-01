@@ -1,3 +1,4 @@
+// biome-ignore lint/suspicious/noRedundantUseStrict: Served as a classic script, not a module.
 "use strict";
 (() => {
   const release = JSON.parse(document.querySelector("#release-data").textContent);

@@ -85,7 +85,7 @@ function answer(url, { first = "2026-01-01", rate = 5e-6, enabled = true } = {})
     },
   };
 }
-const respondWith = (options) => (method, name, url, body) =>
+const respondWith = (options) => (method, _name, url, body) =>
   method === "POST" ? { json: { enabled: body.enabled } } : answer(url, options);
 const page_ = ({ data, respond, ...options } = {}) =>
   open({
@@ -482,7 +482,7 @@ await run([
           held = true;
         const { page, errors } = await page_({
           width,
-          respond: async (method, name, url) => {
+          respond: async (_method, _name, url) => {
             if (held) await new Promise((done) => (release = done));
             return answer(url);
           },
@@ -556,7 +556,8 @@ await run([
       ]) {
         let fail = true;
         const { page, errors } = await page_({
-          respond: (method, name, url) => (fail ? { status, json: { detail: "x" } } : answer(url)),
+          respond: (_method, _name, url) =>
+            fail ? { status, json: { detail: "x" } } : answer(url),
         });
         await page.getByText(message).waitFor();
         assert.equal(await page.locator(".omr-figure,.omr-v2-loading,[role=switch]").count(), 0);
@@ -587,7 +588,7 @@ await run([
     async () => {
       let release;
       const { page, errors } = await page_({
-        respond: async (method, name, url) => {
+        respond: async (_method, _name, url) => {
           if (url.search === "?days=30") await new Promise((done) => (release = done));
           return answer(url);
         },
@@ -615,7 +616,7 @@ await run([
         failing = false,
         enabled = true;
       const { page, errors, requests } = await page_({
-        respond: async (method, name, url, body) => {
+        respond: async (method, _name, url, body) => {
           if (method !== "POST") return answer(url, { enabled });
           await new Promise((done) => (release = done));
           if (failing)
@@ -666,7 +667,7 @@ await run([
     async () => {
       let fail = false;
       const { page, errors, requests } = await page_({
-        respond: (method, name, url) =>
+        respond: (_method, _name, url) =>
           fail ? { status: 500, json: { detail: "x" } } : answer(url),
       });
       await page.clock.install();

@@ -87,6 +87,7 @@ test("a numeric package with no GitHub status renders without inventing one", as
     for (const lang of ["en", "fr"] as const) {
       const html = renderPage(lang, downloads);
       const data = JSON.parse(
+        // biome-ignore lint/style/noNonNullAssertion: A page without release data must fail this test.
         html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
       );
       assert.equal(data.packages[0].prerelease, null);
@@ -143,6 +144,7 @@ test("mixed platform releases retain each package version and source in both loc
     for (const lang of ["en", "fr"] as const) {
       const html = renderPage(lang, downloads);
       const data = JSON.parse(
+        // biome-ignore lint/style/noNonNullAssertion: A page without release data must fail this test.
         html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
       );
       assert.equal("version" in data, false);
@@ -192,6 +194,7 @@ test("empty, partial and complete manifests expose only admitted platforms and c
       for (const lang of ["en", "fr"] as const) {
         const html = renderPage(lang, ds);
         const data = JSON.parse(
+          // biome-ignore lint/style/noNonNullAssertion: A page without release data must fail this test.
           html.match(/<script id="release-data" type="application\/json">(.*?)<\/script>/s)![1],
         );
         assert.equal(data.packages.length, count);

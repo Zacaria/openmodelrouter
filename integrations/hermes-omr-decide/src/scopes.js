@@ -67,6 +67,7 @@ const scopes = {
   },
 };
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Scope({ id, children }) {
   const data = scopes[id],
     tooltipId = useId(),

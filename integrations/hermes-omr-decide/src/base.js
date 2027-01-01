@@ -6,8 +6,11 @@ const tabs = [
   ["decisions", "Décisions"],
   ["settings", "Réglages"],
 ];
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const modes = { economy: "Éco", balanced: "Équilibré", quality: "Qualité" };
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const sourceNames = { chat: "Chats", engine: "Modèles OMR" };
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const statuses = { ok: "Réussie", error: "Erreur", cancelled: "Annulée" };
 const reasons = {
   tool_continuity: "Suite d’outil : même modèle",
@@ -16,6 +19,7 @@ const reasons = {
   tool_delegation: "Suite d’outil confiée à un modèle plus simple",
   conversation_floor: "Niveau gardé pour la conversation",
 };
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function reason(value) {
   if (value == null) return "Aucune raison enregistrée";
   if (value.startsWith("score<")) return "Difficulté sous " + value.slice(6).replace(".", ",");
@@ -30,6 +34,7 @@ function number(value, digits = 2) {
     .format(value)
     .replace(/\u202f/g, "\u00a0");
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function compact(value) {
   if (value == null) return "non mesuré";
   if (Math.abs(value) >= 1e9) return number(value / 1e9, 1) + " Md";
@@ -37,6 +42,7 @@ function compact(value) {
   if (Math.abs(value) >= 1e3) return number(value / 1e3, 1) + " k";
   return number(value, 0);
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function money(value) {
   if (value == null || !Number.isFinite(Number(value))) return "non mesuré";
   if (value !== 0 && Math.abs(value) < 0.01) return (value < 0 ? "− " : "") + "< 0,01 $";
@@ -46,12 +52,14 @@ function money(value) {
     ) + " $"
   );
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function percent(value) {
   if (value == null) return "non mesuré";
   const n = value * 100;
   if (n !== 0 && Math.abs(n) < 0.1) return "< 0,1 %";
   return number(n, Math.abs(n) >= 10 ? 0 : 1) + " %";
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function duration(value) {
   if (value == null) return "non mesuré";
   return value >= 1000
@@ -60,6 +68,7 @@ function duration(value) {
       ) + " s"
     : number(value, 0) + " ms";
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const modelName = (value) =>
   value == null || value === "null" ? "Aucun modèle (demande refusée)" : value;
 const effortNames = {
@@ -70,16 +79,18 @@ const effortNames = {
   max: "Maximal",
   none: "Aucun",
 };
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const effortName = (value, source) =>
   value == null || value === "unset"
     ? source === "chat"
       ? "Celui du chat"
       : "Non précisé"
     : effortNames[value] || value;
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function date(value) {
   if (!value) return "non mesuré";
   const parsed = new Date(value);
-  if (isNaN(parsed)) return "non mesuré";
+  if (Number.isNaN(parsed.getTime())) return "non mesuré";
   const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(
     parsed,
   );
@@ -90,13 +101,15 @@ function date(value) {
         " " +
         time;
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function shortDate(value, hourly = false) {
   const d = new Date(value);
-  if (isNaN(d)) return "";
+  if (Number.isNaN(d.getTime())) return "";
   return hourly
     ? d.getHours() + " h"
     : new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(d);
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function getAddress() {
   const params = new URLSearchParams(desktop ? location.hash.split("?")[1] || "" : location.search);
   return {
@@ -110,6 +123,7 @@ function getAddress() {
     ),
   };
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function putAddress(address) {
   const params = new URLSearchParams();
   Object.entries(address).forEach(([key, value]) => {
@@ -124,12 +138,14 @@ function putAddress(address) {
     history.pushState({}, "", url);
   }
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function statusOf(error) {
   return (
     error?.status ||
     Number((String(error?.message || "").match(/(?:^|\b)(404|409|422|502):/) || [])[1])
   );
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function messageOf(error) {
   let value = error?.detail ?? error?.message;
   try {
@@ -140,6 +156,7 @@ function messageOf(error) {
     : value || "La demande a échoué.";
 }
 const api = (path, options) => SDK.fetchJSON(API + path, options);
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const post = (path, body) =>
   api(path, {
     method: "POST",

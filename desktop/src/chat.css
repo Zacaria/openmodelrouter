@@ -113,6 +113,7 @@
 .chat-status:empty {
   display: none;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .chat-status:empty, so order cannot matter. */
 .chat-status {
   min-height: 24px;
   font-size: 13px;

@@ -527,8 +527,8 @@ try {
       const nonStrict = new Set<string>(
         protocol === "chat" && Array.isArray(body.tools)
           ? body.tools
-              .filter((tool: any) => tool.function.strict === false)
-              .map((tool: any) => tool.function.name)
+              .filter((tool: { function: { strict?: boolean } }) => tool.function.strict === false)
+              .map((tool: { function: { name: string } }) => tool.function.name)
           : [],
       );
       const parsed: ReturnType<typeof format.parseRequest> = native
@@ -613,9 +613,7 @@ try {
         for (const message of parsed.context.messages) {
           if (
             message.role === "assistant" &&
-            message.content.some(
-              (c: any) => c.type === "thinking" && codexItem(c.thinkingSignature),
-            )
+            message.content.some((c) => c.type === "thinking" && codexItem(c.thinkingSignature))
           )
             Object.assign(message, { api: model.api, provider: model.provider, model: model.id });
         }

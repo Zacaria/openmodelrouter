@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Filters({ a, go, data }) {
   const [expanded, setExpanded] = useState(false);
   const opts = data?.options || {};
@@ -60,6 +61,7 @@ function Filters({ a, go, data }) {
     ),
   );
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Rows({ rows }) {
   const [expanded, setExpanded] = useState(null);
   if (!rows?.length)

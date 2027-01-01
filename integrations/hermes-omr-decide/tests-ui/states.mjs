@@ -5,7 +5,7 @@ await run([
     "404 and retry",
     async () => {
       const { page } = await open({
-        respond: (method, name) =>
+        respond: (_method, name) =>
           name === "overview" ? { status: 404, json: { detail: "not found" } } : undefined,
       });
       await page.getByText("Cette page s’affichera au prochain redémarrage de Hermes.").waitFor();
@@ -18,7 +18,7 @@ await run([
     async () => {
       let fail = false;
       const { page } = await open({
-        respond: (method, name) =>
+        respond: (_method, name) =>
           fail && name === "overview" ? { status: 500, json: { detail: "failed" } } : undefined,
       });
       await page.getByText("86 erreurs").waitFor();

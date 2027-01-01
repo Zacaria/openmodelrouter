@@ -124,6 +124,7 @@
   flex: 1;
   padding-right: 2px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: the stronger switch-track rule never matches this element */
 .omr-set-bin span {
   flex-basis: 0;
 }
@@ -139,6 +140,7 @@
   cursor: ew-resize;
   touch-action: none;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: the stronger switch-track rule never matches this element */
 .omr-set-handle span {
   position: relative;
   width: 2px;
@@ -283,6 +285,7 @@
   color: var(--omr-accent);
   background: transparent;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: the stronger switch-track rule never matches this element */
 .omr-scope-button span {
   display: inline-flex;
   align-items: center;

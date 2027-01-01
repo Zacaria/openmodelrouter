@@ -102,6 +102,7 @@ summary:focus-visible {
   color: var(--ink);
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: [hidden] must beat any component display rule. */
   display: none !important;
 }
 .wrap {
@@ -255,6 +256,7 @@ h3 {
   gap: 6px;
   font: 11px var(--mono);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other links than .desktop-nav a. */
 .language-switch a {
   min-height: 32px;
   min-width: 25px;
@@ -313,6 +315,7 @@ h3 {
   border-bottom: 1px solid var(--line);
   box-shadow: 0 20px 40px #0007;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .desktop-nav a:hover, so order cannot matter. */
 .mobile-nav a {
   display: block;
   padding: 12px;
@@ -545,6 +548,7 @@ h1 em {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .download-cta .icon:last-child, so order cannot matter. */
 .notes-link .icon {
   width: 12px;
   height: 12px;
@@ -557,6 +561,7 @@ h1 em {
   font-size: 9.5px;
   margin-top: 8px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .download-cta .icon:last-child, so order cannot matter. */
 .build-warning .icon {
   width: 12px;
   height: 12px;
@@ -604,6 +609,7 @@ h1 em {
   border-bottom: 1px solid #39493d;
   color: #b6c7af;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .download-cta .icon:last-child, so order cannot matter. */
 .panel-heading > .icon {
   width: 17px;
   height: 17px;
@@ -648,6 +654,7 @@ h1 em {
   cursor: pointer;
   list-style: none;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .download-cta .icon:last-child, so order cannot matter. */
 .faq-list summary > .icon {
   width: 16px;
   height: 16px;
@@ -733,6 +740,7 @@ summary::-webkit-details-marker {
   list-style: none;
   color: #d2e4b9;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .faq-list details[open] summary > .icon, so order cannot matter. */
 .package-details-content summary .icon {
   width: 13px;
 }
@@ -755,6 +763,7 @@ summary::-webkit-details-marker {
   margin: 10px 0;
 }
 .checksum-actions button,
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other links than .desktop-nav a. */
 .checksum-actions a {
   font-size: 10px;
   color: #d0e4b7;
@@ -791,11 +800,13 @@ summary::-webkit-details-marker {
   cursor: pointer;
   list-style: none;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .faq-list details[open] summary > .icon, so order cannot matter. */
 .all-packages > summary .icon {
   width: 15px;
   height: 15px;
   color: #bdd993;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .faq-list details[open] summary > .icon. */
 .all-packages[open] > summary .icon {
   transform: rotate(180deg);
 }
@@ -811,16 +822,19 @@ summary::-webkit-details-marker {
 .package-table strong {
   font-weight: 500;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .package-fixed > span:last-child. */
 .package-table > li > span {
   font: 9px var(--mono);
   color: #9aad8a;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other links than .desktop-nav a. */
 .package-table a {
   display: flex;
   align-items: center;
   gap: 7px;
   color: #ccdfb4;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .faq-list details[open] summary > .icon, so order cannot matter. */
 .package-table .icon {
   width: 14px;
   height: 14px;
@@ -837,6 +851,7 @@ summary::-webkit-details-marker {
   gap: 30px;
   padding-bottom: 30px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .faq-list details p. */
 .footer-main > p {
   font-size: 12px;
   color: #a5b69b;
@@ -893,6 +908,7 @@ summary::-webkit-details-marker {
   padding: 16px;
   font-size: 13px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .desktop-nav a:hover, so order cannot matter. */
 .noscript-note a {
   text-decoration: underline;
 }
@@ -1316,6 +1332,7 @@ body:has(.noscript-note) .all-packages:not([open]) > .package-table {
     align-items: flex-start;
     gap: 25px;
   }
+  /* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .faq-list details p. */
   .footer-main > p {
     font-size: 10px;
     max-width: 150px;
@@ -1409,6 +1426,7 @@ body:has(.noscript-note) .all-packages:not([open]) > .package-table {
   *,
   *:before,
   *:after {
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component transition. */
     transition: none !important;
   }
 }
@@ -1417,17 +1435,17 @@ body:has(.noscript-note) .all-packages:not([open]) > .package-table {
   padding-inline: 17px;
 }
 
-@media (max-width: 640px) {
-}
 /* Essential installation information stays readable, including on narrow screens. */
 .build-warning {
   font-size: 11px;
   line-height: 1.6;
   align-items: flex-start;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .faq-list details[open] summary > .icon, so order cannot matter. */
 .build-warning .icon {
   margin-top: 3px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .os-tab:hover, so order cannot matter. */
 .os-tab {
   min-height: 44px;
 }
@@ -1462,6 +1480,7 @@ html:not(.enhanced) .menu-toggle {
 }
 @media (max-width: 900px) {
   html:not(.enhanced) #mobile-nav[hidden] {
+    /* biome-ignore lint/complexity/noImportantStyles: Without JavaScript the menu must beat [hidden]'s !important. */
     display: flex !important;
     position: static;
   }
@@ -1474,10 +1493,13 @@ html:not(.enhanced) .menu-toggle {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component transition. */
     transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component scroll behaviour. */
     scroll-behavior: auto !important;
   }
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with the .noscript-note .package-table override, so order cannot matter. */
 .package-table {
   list-style: none;
   margin: 0;
@@ -1507,6 +1529,7 @@ html:not(.enhanced) .menu-toggle {
   outline: 2px solid var(--lime);
   outline-offset: 4px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .faq-list details p. */
 .savings-details p {
   padding: 0 0 16px;
   font-size: 13px;
@@ -1622,6 +1645,7 @@ html:not(.enhanced) .menu-toggle {
   column-gap: 64px;
   align-items: start;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with html[lang="fr"] h1, so order cannot matter. */
 .hero-copy > h1 {
   grid-area: title;
   margin-top: 0;
@@ -1648,6 +1672,7 @@ html:not(.enhanced) .menu-toggle {
     font-size: 16px;
   }
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .hero-copy > .hero-terms, so order cannot matter. */
 .hero-terms {
   margin-top: 18px;
   color: #b8c8ad;
@@ -1735,11 +1760,13 @@ html:not(.enhanced) .menu-toggle {
   font-size: 15px;
   line-height: 1.65;
 }
+/* biome-ignore-start lint/style/noDescendingSpecificity: No property is shared with .desktop-nav a:hover, so order cannot matter. */
 .command-note a,
 .start-steps a,
 .faq-list p a {
   text-decoration: underline;
 }
+/* biome-ignore-end lint/style/noDescendingSpecificity: No property is shared with .desktop-nav a:hover, so order cannot matter. */
 @media (max-width: 640px) {
   .command-card pre {
     white-space: pre-wrap;
@@ -1758,6 +1785,7 @@ html:not(.enhanced) .menu-toggle {
   font-size: 20px;
   margin-bottom: 8px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other elements than .benefit-head > p:last-child. */
 .start-steps p {
   line-height: 1.65;
 }
@@ -1799,6 +1827,7 @@ html:not(.enhanced) .menu-toggle {
   grid-column: 1;
   grid-row: 1 / span 2;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with html[lang="fr"] h1, so order cannot matter. */
 .hero-message h1 {
   margin-top: 0;
 }
@@ -1823,6 +1852,7 @@ html:not(.enhanced) .menu-toggle {
 .mk-list li {
   border-bottom: 1px solid #ffffff26;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: Targets other links than .desktop-nav a. */
 .mk-list a {
   display: flex;
   gap: 18px;
@@ -1834,6 +1864,7 @@ html:not(.enhanced) .menu-toggle {
 .mk-list a:focus-visible strong {
   text-decoration: underline;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .mk-list a:hover strong, so order cannot matter. */
 .mk-list strong {
   display: block;
   font-size: 1.1rem;

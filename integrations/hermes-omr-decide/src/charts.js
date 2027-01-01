@@ -88,6 +88,7 @@ function exact(value, metric) {
   return number(value, 0);
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Chart({ data, metric }) {
   const [active, setActive] = useState(null);
   const hourly = data.period?.unit === "hour";
@@ -319,6 +320,7 @@ function Chart({ data, metric }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function DurationHistogram({ bins }) {
   const top = Math.max(1, ...bins.map((b) => b.requests));
   return h(
@@ -347,6 +349,7 @@ function DurationHistogram({ bins }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function ErrorList({ errors, status, go }) {
   if (!errors.length) return h("p", { className: "omr-muted" }, "Aucune erreur sur cette période.");
   return h(
