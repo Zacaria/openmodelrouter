@@ -11,15 +11,52 @@ pre-commit:
       stage_fixed: true
     - name: biome
       glob: "*.{js,mjs,cjs,jsx,ts,mts,tsx,css,html,svg,json,md,yml,yaml}"
-      run: npx --yes @biomejs/biome@2.6.12 format --write --no-errors-on-unmatched {staged_files} && npx --yes @biomejs/biome@2.6.12 lint --no-errors-on-unmatched {staged_files}
+      run: npx --yes @biomejs/biome@2.6.12 format --write --no-errors-on-unmatched {staged_files} && npx --yes @biomejs/biome@2.6.12 lint --error-on-warnings --no-errors-on-unmatched {staged_files}
       stage_fixed: true
+    - name: types desktop
+      glob: "desktop/{src/*,*.json,vite.config.ts}"
+      run: (test -d desktop/node_modules || npm ci --prefix desktop --no-audit --no-fund) && npm run check --prefix desktop
+    - name: types provider runtime
+      glob: "desktop/provider-runtime/*.{ts,json}"
+      run: (test -d desktop/provider-runtime/node_modules || npm ci --prefix desktop/provider-runtime --no-audit --no-fund) && npm run check --prefix desktop/provider-runtime
+    - name: types site
+      glob: "site/*.{ts,tsx,mts,json}"
+      run: (test -d site/node_modules || npm ci --prefix site --no-audit --no-fund) && npm run check --prefix site
+    - name: actionlint
+      glob: ".github/workflows/*"
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
+    - name: rust
+      glob: "desktop/src-tauri/*.{rs,toml,lock}"
+      only:
+        - run: |
+            test "$(uname -s)" = Linux &&
+            command -v rustup >/dev/null && command -v cargo >/dev/null &&
+            test -x "$(rustup which --toolchain 1.91.1 rustc 2>/dev/null)" &&
+            test -x "$(rustup which --toolchain 1.91.1 cargo-clippy 2>/dev/null)" &&
+            test -x "$(rustup which --toolchain 1.91.1 cargo-fmt 2>/dev/null)" &&
+            command -v cc >/dev/null && command -v pkg-config >/dev/null &&
+            test "$(cc -print-file-name=libxdo.so)" != libxdo.so &&
+            pkg-config --exists gtk+-3.0 webkit2gtk-4.1 javascriptcoregtk-4.1 libsoup-3.0 openssl librsvg-2.0 ayatana-appindicator3-0.1
+      run: |
+        cargo +1.91.1 fmt --manifest-path desktop/src-tauri/Cargo.toml --all -- --check
+        TAURI_CONFIG='{"bundle":{"externalBin":[],"resources":null}}' cargo +1.91.1 clippy --manifest-path desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
 pre-push:
   parallel: true
   jobs:
     - name: ruff
       run: uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format --check .
     - name: biome
-      run: npx --yes @biomejs/biome@2.6.12 ci .
+      run: npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
+    - name: types desktop
+      run: (test -d desktop/node_modules || npm ci --prefix desktop --no-audit --no-fund) && npm run check --prefix desktop
+    - name: types provider runtime
+      run: (test -d desktop/provider-runtime/node_modules || npm ci --prefix desktop/provider-runtime --no-audit --no-fund) && npm run check --prefix desktop/provider-runtime
+    - name: types site
+      run: (test -d site/node_modules || npm ci --prefix site --no-audit --no-fund) && npm run check --prefix site
+    - name: actionlint
+      run: uvx --from actionlint-py==1.7.12.25 actionlint
+    - name: benchmark results
+      run: python3 -B tools/results.py check
     - name: rust
       only:
         - run: |
