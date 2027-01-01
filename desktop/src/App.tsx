@@ -1077,6 +1077,7 @@ export default function App() {
                                         group.rows.some((r) => r.elapsed_ms != null)
                                           ? group.rows
                                               .filter((r) => r.elapsed_ms != null)
+                                              // biome-ignore lint/style/noNonNullAssertion: The filter above keeps only rows with elapsed_ms.
                                               .reduce((sum, r) => sum + r.elapsed_ms!, 0) /
                                               group.rows.filter((r) => r.elapsed_ms != null).length
                                           : null,

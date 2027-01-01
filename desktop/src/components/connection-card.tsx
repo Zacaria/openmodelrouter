@@ -223,6 +223,7 @@ export function ConnectionCard({
               {state.model_states[m.id]?.generation === "failed" &&
                 state.model_states[m.id]?.generation_diagnostic && (
                   <p className="muted">
+                    {/* biome-ignore lint/style/noNonNullAssertion: The condition above checked generation_diagnostic; TS cannot follow m.id. */}
                     {errorMessage(state.model_states[m.id].generation_diagnostic!.code)}
                   </p>
                 )}
@@ -369,6 +370,7 @@ export function ConnectionCard({
           <Button
             disabled={busy}
             onClick={() => {
+              // biome-ignore lint/style/noNonNullAssertion: This button only exists in the dialog opened by testModel.
               const model = testModel!;
               setTestModel(undefined);
               void act(

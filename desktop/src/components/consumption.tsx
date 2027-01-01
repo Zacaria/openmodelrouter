@@ -59,7 +59,6 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [limit, setLimit] = useState(8);
   const selectionRef = useRef<HTMLDivElement>(null);
-  const cuts = state.routing?.score_cuts ?? null;
   useEffect(() => {
     if (selection) selectionRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [selection]);
@@ -134,10 +133,13 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
           actual: receiptCost(r),
           reference: priceCost(r, strongest),
         }))
-        .filter((x) => x.actual != null && x.reference != null)
+        .filter(
+          (x): x is { row: Receipt; actual: number; reference: number } =>
+            x.actual != null && x.reference != null,
+        )
     : [];
-  const actual = compared.reduce((s, x) => s + x.actual!, 0),
-    reference = compared.reduce((s, x) => s + x.reference!, 0);
+  const actual = compared.reduce((s, x) => s + x.actual, 0),
+    reference = compared.reduce((s, x) => s + x.reference, 0);
   const difference = compared.length ? reference - actual : null;
   const catches = catchups(rows, qualities, models);
   const examined = catches.filter((c) => c.caught != null),
@@ -145,13 +147,13 @@ export function Consumption({ state, rows: source, period, onOpen }: Props) {
   const costs = new Map(compared.map((pair) => [pair.row, pair]));
   const cumulative = buckets(rows, period).map((day) => ({
     ...day,
-    pairs: day.rows.flatMap((row) => (costs.has(row) ? [costs.get(row)!] : [])),
+    pairs: day.rows.flatMap((row) => costs.get(row) ?? []),
   }));
   let runningA = 0,
     runningB = 0;
   const points = cumulative.map((day) => {
-    runningA += day.pairs.reduce((s, x) => s + x.actual!, 0);
-    runningB += day.pairs.reduce((s, x) => s + x.reference!, 0);
+    runningA += day.pairs.reduce((s, x) => s + x.actual, 0);
+    runningB += day.pairs.reduce((s, x) => s + x.reference, 0);
     return { ...day, a: runningA, b: runningB };
   });
   const graphMax = Math.max(runningA, runningB, 0.000001);
@@ -470,6 +472,7 @@ function DecisionCard({
       (r) => r.decision_score != null && r.decision_score >= 0 && r.decision_score <= 1,
     );
     const histogram: Receipt[][] = Array.from({ length: 40 }, () => []);
+    // biome-ignore lint/style/noNonNullAssertion: scored keeps only receipts with a decision_score.
     for (const r of scored) histogram[Math.min(39, Math.floor(r.decision_score! * 40))].push(r);
     return {
       scored,
@@ -525,6 +528,7 @@ function DecisionCard({
               {histogram.map((bin, i) => {
                 const scoreValue = (i + 0.5) / 40;
                 const level =
+                  // biome-ignore lint/style/noNonNullAssertion: activeCuts is set whenever cuts is, and this branch requires cuts.
                   levels[scoreValue < activeCuts![0] ? 0 : scoreValue < activeCuts![1] ? 1 : 2];
                 const model = chooseModel(models, qualities, level, state.config.expected_output);
                 const h = (140 * bin.length) / maxHist;
@@ -592,9 +596,11 @@ function DecisionCard({
                   min="0"
                   max="1"
                   step="0.001"
+                  // biome-ignore lint/style/noNonNullAssertion: activeCuts is set whenever cuts is, and this branch requires cuts.
                   value={activeCuts![i]}
                   onChange={(e) => setCut(i, Number(e.target.value))}
                 />
+                {/* biome-ignore lint/style/noNonNullAssertion: activeCuts is set whenever cuts is, and this branch requires cuts. */}
                 <output>{score(activeCuts![i])}</output>
               </label>
             ))}

@@ -131,11 +131,11 @@ export function ModelRanking({
             : "Aucune donnée de benchmark chargée."}
         </p>
         {data?.error && <p role="alert">{errors[data.error] ?? errors.benchmark_unavailable}</p>}
-        {Boolean(data?.retry_at) && (
+        {data?.retry_at ? (
           <p>
-            Prochain accès possible le {new Date(data!.retry_at * 1000).toLocaleString("fr-FR")}.
+            Prochain accès possible le {new Date(data.retry_at * 1000).toLocaleString("fr-FR")}.
           </p>
-        )}
+        ) : null}
         <details>
           <summary>
             {data?.configured

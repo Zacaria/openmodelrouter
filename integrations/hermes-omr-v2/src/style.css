@@ -290,6 +290,7 @@
   background: var(--omr-picked);
   box-shadow: inset 3px 0 0 var(--omr-accent);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: font-weight only; the stronger .omr-v2-name rule does not set it */
 .omr-v2-chosen .omr-v2-name {
   font-weight: 700;
 }
@@ -317,6 +318,7 @@
 }
 /* Kept under prefers-reduced-motion: a slow fade is the only sign that the page is reading. */
 .omr-root .omr-v2-loading i {
+  /* biome-ignore lint/complexity/noImportantStyles: keeps the fade if a host reduced-motion rule turns animations off */
   animation: omr-v2-pulse 2.4s ease-in-out infinite !important;
 }
 @keyframes omr-v2-pulse {

@@ -46,6 +46,7 @@ describe("provider setup", () => {
       <ConfigFilePanel
         state={{
           ...state,
+          // biome-ignore lint/style/noNonNullAssertion: The state fixture defines config_file.
           config_file: { ...state.config_file!, status: "invalid" },
         }}
         busy={false}

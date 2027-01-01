@@ -38,6 +38,7 @@ const direct = loadBench("claude-direct-omr-2026-12-23.json");
 const escapeHTML = (text: string) =>
   text.replace(
     /[&<>"']/g,
+    // biome-ignore lint/style/noNonNullAssertion: The regex only matches the five keys of this map.
     (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
   );
 

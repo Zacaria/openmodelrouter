@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 const plural = (n, word) => number(n, 0) + " " + word + (Math.abs(n) >= 2 ? "s" : "");
 
 function Bar({ share }) {
@@ -8,6 +9,7 @@ function Bar({ share }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function ModelList({ items, total, go, selected }) {
   return h(
     "section",
@@ -70,6 +72,7 @@ function ModelList({ items, total, go, selected }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function ShareList({ title, items, total, label, filter, selected, go }) {
   return h(
     "section",
@@ -109,6 +112,7 @@ const serviceStates = {
   failed: "en échec",
   activating: "démarrage",
 };
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function ServiceList({ services }) {
   const list = services?.services || [];
   return h(
@@ -141,6 +145,7 @@ function ServiceList({ services }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Calculation({ overview }) {
   const since = overview.sources?.chat?.cost_since;
   return h(

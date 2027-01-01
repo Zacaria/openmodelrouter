@@ -27,7 +27,7 @@ function shiftDay(day, by) {
   return d.toISOString().slice(0, 10);
 }
 const isDay = (day) =>
-  /^\d{4}-\d\d-\d\d$/.test(day) && !isNaN(noon(day)) && shiftDay(day, 0) === day;
+  /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(noon(day).getTime()) && shiftDay(day, 0) === day;
 const localDay = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const projectKey = (p) => p.id ?? "none";
@@ -566,6 +566,7 @@ function RangeForm({ start, end, today, onRange, onUndo }) {
   );
 }
 
+// biome-ignore lint/correctness/noUnusedVariables: the register() wrapper that scripts/build.py adds uses it
 function Page() {
   const [view, setView] = useState(readPage);
   const [loaded, setLoaded] = useState(null);

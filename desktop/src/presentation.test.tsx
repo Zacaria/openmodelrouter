@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Topology, ReceiptDetails } from "./components/observability";
-import type { Config, Receipt } from "./types";
+import type { Config, Receipt, Snapshot } from "./types";
 import App, { ReasoningEffortSettings, AttentionNeeded, restoreConnection } from "./App";
 import { formatDuration, plural } from "./metrics";
 import { version } from "../package.json";
@@ -278,7 +278,7 @@ describe("état et restauration", () => {
     models: [],
   };
   it("affiche uniquement les points à régler", () => {
-    const clean = { config, connection_states: {} } as any;
+    const clean = { config, connection_states: {} } as unknown as Snapshot;
     expect(renderToStaticMarkup(<AttentionNeeded state={clean} navigate={() => {}} />)).toBe("");
     const pending = {
       ...clean,

@@ -186,6 +186,7 @@ export function DeciderPanel({
           <p>
             Destination :{" "}
             <code>
+              {/* biome-ignore lint/style/noNonNullAssertion: Same pure call as the truthiness check just before. */}
               {deciderTarget(config) && "url" in deciderTarget(config)!
                 ? (deciderTarget(config) as { url: string }).url
                 : "connexion à choisir"}

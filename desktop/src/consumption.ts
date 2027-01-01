@@ -46,6 +46,7 @@ export function strongestModel(models: Model[], qualities: Qualities): Model | n
   if (tied.some((m) => m.input_price == null || m.output_price == null)) return null;
   return tied.sort(
     (a, b) =>
+      // biome-ignore lint/style/noNonNullAssertion: The some() above returned early if any price is missing.
       b.input_price! + b.output_price! - (a.input_price! + a.output_price!) ||
       a.id.localeCompare(b.id),
   )[0];
@@ -94,14 +95,17 @@ export function catchups(rows: Receipt[], qualities: Qualities, models: Model[] 
   const byName: Qualities = {};
   for (const m of models) if (m.enabled) byName[m.upstream] = qualities[m.id] ?? m.quality;
   const quality = (r: Receipt): number | undefined =>
+    // biome-ignore lint/style/noNonNullAssertion: A missing route or model only makes the lookup yield undefined.
     r.route_quality ?? qualities[r.route!] ?? byName[r.model_requested!];
   const sessions = new Map<string, Receipt[]>();
   for (const r of rows
     .filter((r) => r.session && r.mode !== "native")
     .slice()
     .sort((a, b) => a.timestamp - b.timestamp)) {
+    // biome-ignore lint/style/noNonNullAssertion: The filter above keeps only receipts with a session.
     const group = sessions.get(r.session!) ?? [];
     group.push(r);
+    // biome-ignore lint/style/noNonNullAssertion: The filter above keeps only receipts with a session.
     sessions.set(r.session!, group);
   }
   const result: { choice: Receipt; caught: boolean | null }[] = [];
@@ -123,7 +127,8 @@ export function catchups(rows: Receipt[], qualities: Qualities, models: Model[] 
         caught:
           q == null || q <= 0 || (next && (nq == null || nq <= 0))
             ? null
-            : !!next && next.timestamp - last <= 600 && nq! > q,
+            : // biome-ignore lint/style/noNonNullAssertion: q > 0 here, and a next receipt without nq > 0 took the null branch.
+              !!next && next.timestamp - last <= 600 && nq! > q,
       });
     }
   }
@@ -185,6 +190,7 @@ export function simulate(
         modelFor(
           Math.max(
             floor,
+            // biome-ignore lint/style/noNonNullAssertion: The loop skips receipts without decision_score.
             levels[r.decision_score! < cuts[0] ? 0 : r.decision_score! < cuts[1] ? 1 : 2],
           ),
         );

@@ -348,6 +348,7 @@ function SetLevels({ section, values, chat, grid, onChange }) {
     }),
   );
 }
+// biome-ignore lint/correctness/noUnusedVariables: used by other files of the bundle scripts/build.py concatenates
 function Settings({ data, reload }) {
   const [sections, setSections] = useState({});
   const [drafts, setDrafts] = useState({});

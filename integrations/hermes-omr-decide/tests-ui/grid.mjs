@@ -31,7 +31,7 @@ async function setup(grid, options = {}) {
   const result = await open({
     query: "?tab=settings",
     ...options,
-    respond: (method, name, url, body) => {
+    respond: (method, name, _url, body) => {
       if (method === "GET" && name === "settings") return { json: state };
       if (method === "POST" && name === "settings/chat") {
         state.chat.values = clone(body.values);

@@ -358,6 +358,7 @@ header {
   color: var(--selected);
   margin-bottom: 12px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: .page-intro .eyebrow is a contextual override and must win. */
 .eyebrow {
   font-size: 10px;
   font-weight: 500;
@@ -383,6 +384,7 @@ header {
   font-size: 11px;
   color: var(--muted);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: .sidebar-bottom .button is a contextual override and must win. */
 .button {
   border-radius: 5px;
   border: 1px solid transparent;
@@ -413,6 +415,7 @@ header {
 .ghost:hover:not(:disabled) {
   background: var(--selected-bg);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: The :hover state must win over this base colour. */
 .ghost {
   background: transparent;
   color: var(--muted);
@@ -538,6 +541,7 @@ header {
   color: var(--text);
   font-weight: 500;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .client-access > summary span {
   margin-left: 14px;
   font-size: 11px;
@@ -615,6 +619,7 @@ header {
 .stat small {
   font-size: 11px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .client-access .columns, so order cannot matter. */
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -847,6 +852,7 @@ textarea::placeholder {
   color: var(--muted);
   font-size: 12px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .context-mode .switch-label, so order cannot matter. */
 .switch-label {
   display: flex;
   align-items: center;
@@ -981,6 +987,7 @@ textarea::placeholder {
   box-shadow: 0 5px 22px #0002;
   flex-wrap: wrap;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .save-bar span {
   flex: 1;
   font-size: 12px;
@@ -1033,6 +1040,7 @@ textarea::placeholder {
   overflow-wrap: anywhere;
   padding: 8px 2px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .model > summary span {
   margin-left: 10px;
 }
@@ -1077,6 +1085,7 @@ textarea::placeholder {
   align-items: center;
   gap: 6px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with input[type="checkbox"]:checked, so order cannot matter. */
 input[type="checkbox"] {
   accent-color: var(--selected);
 }
@@ -1121,6 +1130,7 @@ input[type="checkbox"] {
   font-weight: 600;
   color: var(--muted);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .catalogue-group legend span {
   font-weight: 400;
   margin-left: 8px;
@@ -1247,6 +1257,7 @@ td {
   padding: 16px 12px;
   border-bottom: 1px solid var(--line);
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with the shared monospace rule, so order cannot matter. */
 td small {
   display: block;
   font-size: 10px;
@@ -1308,6 +1319,7 @@ footer {
   color: var(--muted);
   margin-top: 14px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 footer span {
   display: flex;
   gap: 6px;
@@ -1388,6 +1400,7 @@ dd {
   padding-left: 17px;
   margin: 24px 0;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .model[open] > summary, so order cannot matter. */
 summary {
   font-size: 12px;
   color: var(--selected);
@@ -1511,6 +1524,7 @@ summary {
   color: var(--muted);
   font-size: 10px;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .topology-caption span {
   display: inline-flex;
   align-items: center;
@@ -1735,6 +1749,7 @@ summary {
 .consumption-selection .receipt small {
   display: block;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .model[open] > summary, so order cannot matter. */
 .consumption-detail > summary {
   cursor: pointer;
   padding: 14px 0;
@@ -1748,8 +1763,11 @@ summary {
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component transition. */
     transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component animation. */
     animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must beat every component scroll behaviour. */
     scroll-behavior: auto !important;
   }
 }
@@ -1778,6 +1796,7 @@ summary {
   gap: 12px;
   padding: 8px 0;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: No property is shared with .service-strip > span:first-child, so order cannot matter. */
 .revision-row span {
   flex: 1 1 260px;
 }
