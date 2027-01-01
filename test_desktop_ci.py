@@ -407,7 +407,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(required, workflow)
         offline = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
         prerequisite = """      - name: Setup Node for the pinned provider adapter
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24.21.0"
       - name: Build pi-ai transport (synthetic tests; no credentials)
