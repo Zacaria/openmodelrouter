@@ -70,7 +70,8 @@ The gateway supports `/v1/chat/completions`, `/v1/responses` and `/v1/messages`;
 
 ## Contributors
 
-[![Contributors](https://contrib.rocks/image?repo=Zacaria/openmodelrouter)](https://github.com/Zacaria/openmodelrouter/graphs/contributors)
+<!-- contributors:start -->
+<!-- contributors:end -->
 
 ## Releases
 

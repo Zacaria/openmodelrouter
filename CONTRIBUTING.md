@@ -30,6 +30,8 @@ TAURI_CONFIG='{"bundle":{"externalBin":[],"resources":null}}' cargo +1.91.1 clip
 
 The Rust checks require Rust 1.91.1 with rustfmt and Clippy, and the Linux native libraries listed in `.github/workflows/desktop-build.yml` (or the equivalent platform dependencies). Optionally run `lefthook install` once to run the same checks locally: on the staged files and commit messages at commit time, and on the whole repository on push. The hooks run the Rust checks only on Linux when the pinned toolchain, compiler and native libraries are available; otherwise run them separately in a suitable environment. CI always runs them.
 
+The contributor avatars in `README.md` are written by `.github/workflows/contributors.yml` after each push to `main`: do not edit between its two markers. It is the only workflow with write access (`contents: write` on its one job) and never runs on a pull request.
+
 ## Releases
 
 1. Update the version in `desktop/package.json`, `desktop/package-lock.json`, `desktop/src-tauri/Cargo.toml`, `desktop/src-tauri/Cargo.lock` and `desktop/src-tauri/tauri.conf.json`.
