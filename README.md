@@ -71,6 +71,13 @@ The gateway supports `/v1/chat/completions`, `/v1/responses` and `/v1/messages`;
 ## Contributors
 
 <!-- contributors:start -->
+
+<a href="https://github.com/Zacaria"><img src="https://avatars.githubusercontent.com/u/5860751?v=4&s=96" width="48" height="48" alt="Zacaria"></a>
+<a href="https://github.com/sunxiuguo"><img src="https://avatars.githubusercontent.com/u/32354149?v=4&s=96" width="48" height="48" alt="sunxiuguo"></a>
+<a href="https://github.com/Phoenix0531-sudo"><img src="https://avatars.githubusercontent.com/u/102298876?v=4&s=96" width="48" height="48" alt="Phoenix0531-sudo"></a>
+<a href="https://github.com/Sumit-tech01"><img src="https://avatars.githubusercontent.com/u/227530714?v=4&s=96" width="48" height="48" alt="Sumit-tech01"></a>
+<a href="https://github.com/resassance"><img src="https://avatars.githubusercontent.com/u/100444014?v=4&s=96" width="48" height="48" alt="resassance"></a>
+
 <!-- contributors:end -->
 
 ## Releases
